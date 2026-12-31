@@ -10,6 +10,7 @@ dependencies = [
     "uvicorn>=0.35,<1",
     "scikit-fem==13.1.0",
     "meshio==5.3.5",
+    "networkx>=3.5,<4",
 ]
 
 [dependency-groups]

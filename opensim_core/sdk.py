@@ -17,7 +17,13 @@ class Case(Strict):
     solver: str = Field(max_length=48)
     version: str = Field(max_length=24)
     units: Literal["SI"]
-    inputs: dict[str, int | float | str]
+    inputs: dict[str, int | float | str | list[dict[str, int | float | str]]]
+
+    def numeric(self, key: str) -> float:
+        value = self.inputs[key]
+        if not isinstance(value, (int, float)):
+            raise ValueError(f"Expected numeric {key}.")
+        return float(value)
 
 
 class Metric(Strict):
@@ -55,6 +61,19 @@ class Displacement(Strict):
     uy: list[list[float]]
 
 
+class Branch(Strict):
+    flow: float
+    speed: float
+    reynolds: float
+    loss: float
+    factor: float | None
+
+
+class Hydraulics(Strict):
+    pressures: dict[str, float]
+    branches: list[Branch]
+
+
 class Result(Strict):
     metrics: list[Metric]
     curves: list[Curve]
@@ -63,6 +82,7 @@ class Result(Strict):
     states: list[dict[str, float]] = []
     grids: list[ScalarGrid] = []
     displacement: Displacement | None = None
+    network: Hydraulics | None = None
 
 
 class Evidence(Strict):
@@ -100,7 +120,14 @@ class Solver(Generic[T]):
     verify: Callable[[], list[Evidence]]
 
     def input_schema(self) -> dict[str, Any]:
-        return dict(self.model.model_json_schema()["properties"])
+        schema = self.model.model_json_schema()
+        fields = dict(schema["properties"])
+        # The catalog publishes the fields separately, without the schema root.
+        for spec in fields.values():
+            ref = spec.get("items", {}).get("$ref")
+            if ref:
+                spec["items"] = schema["$defs"][ref.rsplit("/", 1)[1]]
+        return fields
 
     def metadata(self) -> dict[str, Any]:
         return {

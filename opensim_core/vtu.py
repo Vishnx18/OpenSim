@@ -10,10 +10,10 @@ from .sdk import Case, Result
 
 
 def encode(case: Case, result: Result) -> bytes:
-    nx, ny = int(case.inputs["nx"]), int(case.inputs["ny"])
+    nx, ny = int(case.numeric("nx")), int(case.numeric("ny"))
     x, y = np.meshgrid(
-        np.linspace(0, float(case.inputs["width"]), nx + 1),
-        np.linspace(0, float(case.inputs["height"]), ny + 1),
+        np.linspace(0, float(case.numeric("width")), nx + 1),
+        np.linspace(0, float(case.numeric("height")), ny + 1),
     )
     points = np.column_stack((x.ravel(), y.ravel(), np.zeros(x.size)))
     # Counterclockwise from each cell's lower-left corner. X varies fastest.

@@ -1,4 +1,20 @@
-export type Data = Record<string, number | string>;
+export type Link = {
+  start: string;
+  end: string;
+  length: number | string;
+  diameter: number | string;
+};
+export type Hydraulics = {
+  pressures: Record<string, number>;
+  branches: {
+    flow: number;
+    speed: number;
+    reynolds: number;
+    loss: number;
+    factor: number | null;
+  }[];
+};
+export type Data = Record<string, number | string | Link[]>;
 export type Case = {
   schema_version: "1";
   solver: string;
@@ -10,7 +26,7 @@ export type Field = {
   title: string;
   group: string;
   unit: string;
-  example: string | number;
+  example: string | number | Link[];
   type?: string;
   enum?: string[];
   minimum?: number;
@@ -74,6 +90,7 @@ export type Run = {
     metrics: Metric[];
     curves: Curve[];
     grids?: ScalarGrid[];
+    network?: Hydraulics | null;
     displacement?: Displacement | null;
     diagnostics: Metric[];
     warnings: string[];
@@ -116,6 +133,14 @@ export function form(s: Solver, inputs: Data = {}): Data {
   return Object.fromEntries(
     Object.entries(s.fields).map(([key, f]) => {
       const v = inputs[key] ?? f.example;
+      if (Array.isArray(v))
+        return [
+          key,
+          v.map((link) => ({
+            ...link,
+            diameter: Number(link.diameter) * 1000,
+          })),
+        ];
       return [
         key,
         typeof v === "string" ? v : display(v, f.unit) / inputScale(key, f),
@@ -129,6 +154,18 @@ export function makeCase(s: Solver, data: Data, original: Data = {}): Case {
     if (!active(f, data)) continue;
     const v = data[key];
     if (v === "") throw Error(f.title + " is required");
+    if (Array.isArray(v)) {
+      const prev = original[key];
+      inputs[key] = v.map((edge, i) => {
+        const old = Array.isArray(prev) ? prev[i] : undefined;
+        const diameter =
+          old && Number(old.diameter) * 1000 === edge.diameter
+            ? old.diameter
+            : Number(edge.diameter) / 1000;
+        return { ...edge, length: Number(edge.length), diameter };
+      });
+      continue;
+    }
     const prev = original[key];
     inputs[key] = f.enum
       ? v
@@ -160,8 +197,55 @@ export function csv(run: Run) {
     ],
   ];
   const base = [run.case.solver, run.case.version, run.fingerprint];
-  for (const [k, v] of Object.entries(run.case.inputs))
-    rows.push([...base, "input", k, run.input_units[k], String(v), "", ""]);
+  for (const [k, v] of Object.entries(run.case.inputs)) {
+    if (Array.isArray(v)) {
+      v.forEach((link, i) => {
+        for (const [key, val] of Object.entries(link))
+          rows.push([
+            ...base,
+            "pipe " + (i + 1) + " input",
+            key,
+            key === "diameter" || key === "length" ? "m" : "1",
+            String(val),
+            "",
+            "",
+          ]);
+      });
+    } else
+      rows.push([...base, "input", k, run.input_units[k], String(v), "", ""]);
+  }
+  if (run.result.network) {
+    const { pressures, branches } = run.result.network;
+    for (const [node, p] of Object.entries(pressures))
+      rows.push([
+        ...base,
+        "node " + node,
+        "total pressure",
+        "Pa",
+        String(p),
+        "",
+        "",
+      ]);
+    const units: Record<string, string> = {
+      flow: "m³/s",
+      speed: "m/s",
+      loss: "Pa",
+      reynolds: "1",
+      factor: "1",
+    };
+    branches.forEach((branch, i) => {
+      for (const [key, val] of Object.entries(branch))
+        rows.push([
+          ...base,
+          "pipe " + (i + 1),
+          key,
+          units[key],
+          val == null ? "" : String(val),
+          "",
+          "",
+        ]);
+    });
+  }
   for (const m of [...run.result.metrics, ...run.result.diagnostics])
     rows.push([...base, "result", m.label, m.unit, String(m.value), "", ""]);
   for (const c of run.result.curves)

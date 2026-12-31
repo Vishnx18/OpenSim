@@ -95,6 +95,24 @@ def measure() -> None:
             result.diagnostics[1].value,
         )
 
+    bridge = Case.model_validate_json(Path("examples/network.json").read_bytes())
+    print("bridge Pa | flow m³/s | A Pa | B Pa | max junction m³/s | power residual W | steps")
+    for pressure in (70, 10000, 100000):
+        bridge.inputs["pressure"] = pressure
+        result = calculate(bridge).result
+        if result.network is None:
+            raise ValueError("Missing network data")
+        pressures = result.network.pressures
+        print(
+            pressure,
+            result.metrics[0].value,
+            pressures["A"],
+            pressures["B"],
+            result.diagnostics[0].value,
+            result.diagnostics[2].value,
+            result.diagnostics[3].value,
+        )
+
 
 if __name__ == "__main__":
     measure()

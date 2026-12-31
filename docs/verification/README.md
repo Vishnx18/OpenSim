@@ -1,5 +1,26 @@
 # Local verification record · 0.1.0a1
 
+## Ten-model build with pipe networks
+
+All 28 runtime references passed on CPython 3.14.11, NumPy 2.6.0, SciPy 1.18.1 and NetworkX 3.7 on Linux x86-64. The earlier nine models retain the checks below. See [per-model errors and benchmark results](ten-models.txt).
+
+| Network reference | Expected supply flow in m³/s | Absolute error in m³/s | Tolerance in m³/s |
+| --- | --- | --- | --- |
+| Two pipes in series | (70/30)π/800000 | 1.69 × 10⁻²¹ | 10⁻¹⁴ |
+| Two pipes in parallel | 10.5π/800000 | 6.78 × 10⁻²¹ | 10⁻¹⁴ |
+| Five-pipe bridge | 5π/800000 | 3.39 × 10⁻²¹ | 10⁻¹⁴ |
+| Manufactured turbulent pair | π/2000 | 2.17 × 10⁻¹⁹ | 10⁻¹³ |
+
+At 70 Pa, 20 mm bore and 0.001 Pa·s viscosity, the laminar flow coefficient is π/800000 m³/s per Pa/m. The series and parallel fixtures use 10 m and 20 m pipes. For the bridge, the exact junction pressures 40 and 30 Pa give pressure gradients 3, 2, 2, 3 and 1 Pa/m in entered order. This satisfies conservation at each junction. At 10,000 and 100,000 Pa, both turbulent bridge cases converged in four Newton updates. The largest observed junction residual over the three runs was 5.42 × 10⁻²⁰ m³/s.
+
+For the turbulent pair, choose roughness to make 1/√f=5 at Re=100,000 by direct substitution into Colebrook. At 5 m/s each 10 m pipe drops 250 kPa. These tolerances allow numerical roundoff and iterative error for these fixtures only. They do not quantify uncertainty in measured friction.
+
+A clean source export passed `python3.14 dev.py setup`, `python3.14 dev.py bench` and `python3.14 dev.py verify`. All 184 pytest, four Vitest and 14 Chromium tests passed. The Starlette test transport warning remains. Checks included the six-node and ten-pipe limit, pressure derivatives, zero and reversed flow, mixed regimes, comparisons to the existing pipe solver and rejected disconnected graphs. Chromium exercised selection by keyboard, edits, mobile layout, saved cases and SI CSV values.
+
+Ruff, mypy, Bandit, ESLint, Prettier, TypeScript and production build passed. Windows-targeted mypy passed on 32 files. All six platform tags listed below resolved 23 runtime wheels with locked hashes. Native Windows 11, macOS and ARM64 checks are pending. NetworkX excludes Python 3.14.1. Use an updated 3.14 patch.
+
+The npm audit reported zero vulnerabilities. All 55 public Python releases in the updated lock were checked against their PyPI JSON records and had no listed active advisories at check time.
+
 ## Nine-model build with open-source integrations
 
 On Linux x86-64 with CPython 3.14.11, the nine models passed all 24 built-in comparisons. See [actual measurements for each solver](nine-models.txt). The preceding eight models still use the reference problems and tolerances tabulated below. The structural checks add the following.

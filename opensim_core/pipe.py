@@ -33,6 +33,14 @@ class Pipe(Strict):
         return self
 
 
+def colebrook(re: float, relative: float) -> tuple[float, float]:
+    def residual(y: float) -> float:
+        return y + 2 * log10(relative / 3.7 + 2.51 * y / re)
+
+    y = brentq(residual, 1.0, 30.0, xtol=1e-12, maxiter=64)
+    return 1 / y**2, abs(residual(y))
+
+
 def solve(p: Pipe, context: Context) -> Result:
     re = p.reynolds()
     relative = p.roughness / p.diameter
@@ -43,13 +51,8 @@ def solve(p: Pipe, context: Context) -> Result:
         if p.roughness:
             warnings.append("Laminar flow uses 64/Re, independent of roughness.")
     else:
-
-        def residual(y: float) -> float:
-            return y + 2 * log10(relative / 3.7 + 2.51 * y / re)
-
-        y = brentq(residual, 1.0, 30.0, xtol=1e-12, maxiter=64)
-        factor = 1 / y**2
-        diagnostics.append(Metric(label="Colebrook residual", value=abs(residual(y)), unit="1"))
+        factor, error = colebrook(re, relative)
+        diagnostics.append(Metric(label="Colebrook residual", value=error, unit="1"))
     context.check()
     flow = pi * p.diameter**2 * p.velocity / 4
     dp = factor * p.length / p.diameter * p.density * p.velocity**2 / 2

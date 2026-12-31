@@ -555,8 +555,15 @@ function Plot({ c }: { c: Curve }) {
   );
 }
 
-export function Charts({ run }: { run: Run }) {
-  const [i, set] = useState(0),
+export function Charts({
+  run,
+  selection,
+}: {
+  run: Run;
+  selection?: [number, (i: number) => void];
+}) {
+  const local = useState(0);
+  const [i, set] = selection ?? local,
     [table, show] = useState(false);
   const c = run.result.curves[i];
   const plot =

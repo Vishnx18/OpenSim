@@ -288,3 +288,78 @@ test("plate field palette and VTU export", async ({ page }) => {
   expect(text).toContain('Name="temperature_K"');
   expect(text).toContain('Name="y_flux_W_m2"');
 });
+test("water bridge, pipe selection, reverse flow and SI downloads", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Examples" }).click();
+  await page.getByRole("button", { name: /Water bridge/ }).click();
+  const map = page.locator(".flowMap");
+  await expect(map).toContainText("40 Pa");
+  await expect(map).toContainText("30 Pa");
+  await expect(page.locator(".metrics")).toContainText("1.1781 L/min");
+  await expect(page.getByLabel("Pipe 1 diameter (mm)")).toHaveValue("20");
+  await page.evaluate(() => document.fonts.ready);
+  if (process.env.CAPTURE)
+    await page.screenshot({ path: "../docs/network.png", fullPage: true });
+  await page.getByRole("button", { name: "Inspect pipe 5" }).press("Enter");
+  await expect(page.getByLabel("Plot", { exact: true })).toHaveValue("4");
+  await expect(page.locator(".probe")).toContainText("0.23562 L/min");
+  await page.getByRole("button", { name: "2 · A → T" }).click();
+  await expect(page.getByLabel("Plot", { exact: true })).toHaveValue("1");
+  await page.getByLabel("Pipe 5 start").selectOption("B");
+  await page.getByLabel("Pipe 5 end").selectOption("A");
+  await page.getByRole("button", { name: "Run simulation" }).click();
+  await page.getByLabel("Plot", { exact: true }).selectOption("4");
+  await expect(page.locator(".probe")).toContainText("-0.23562 L/min");
+  await expect(
+    page.getByRole("button", { name: "Inspect pipe 5" }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Export", exact: true }).click();
+  const next = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Results CSV" }).click();
+  const csv = await readFile(await (await next).path(), "utf8");
+  expect(csv).toContain('"pipe 5 input","diameter","m","0.02"');
+  expect(csv).toContain('"pipe 5","loss","Pa","-');
+  expect(csv).toContain('"node A","total pressure","Pa","40"');
+  expect(csv).not.toContain("[object Object]");
+  await page.reload();
+  await expect(page.getByLabel("Pipe 5 start")).toHaveValue("B");
+  await expect(page.locator(".metrics")).toContainText("1.1781 L/min");
+});
+
+test("network layouts, add and remove pipes, limits and mobile", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Examples" }).click();
+  await page.getByRole("button", { name: /Water bridge/ }).click();
+  const submit = page.getByRole("button", { name: "Run simulation" });
+  const preset = page.getByLabel("Network layout");
+  await preset.selectOption("Series");
+  await submit.click();
+  await expect(page.locator(".metrics")).toContainText("0.549779 L/min");
+  await page.getByRole("button", { name: "Remove pipe 2" }).click();
+  await submit.click();
+  await expect(page.getByRole("status")).toContainText("Disconnected network");
+  await page.getByRole("button", { name: /Add pipe/ }).click();
+  await page.getByLabel("Pipe 2 start").selectOption("A");
+  await submit.click();
+  await expect(page.locator(".flowMap")).toContainText("35 Pa");
+  await preset.selectOption("Parallel");
+  await submit.click();
+  await expect(page.locator(".metrics")).toContainText("2.474 L/min");
+  await preset.selectOption("Water bridge");
+  await page.getByLabel("Supply Δp").fill("2000");
+  await submit.click();
+  await expect(page.getByRole("status")).toContainText(
+    "Pipe 5 is in transition",
+  );
+  await page.getByLabel("Supply Δp").fill("10000");
+  await submit.click();
+  await expect(page.locator(".probe")).toContainText("Turbulent");
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(
+    await page.evaluate(() => document.body.scrollWidth),
+  ).toBeLessThanOrEqual(390);
+});

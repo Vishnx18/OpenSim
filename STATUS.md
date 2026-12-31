@@ -1,9 +1,9 @@
 # OpenSim local alpha · 0.1.0a1
 
 ## Current milestone
-Nine models are available. Rectangular plane-stress FEM uses scikit-fem with a deformed mesh and seven stress and strain fields. Both plane stress and plate conduction support meshio VTU export and D3 color scales. The clean Linux x86-64 build on Python 3.14.11 passed 150 backend, 3 frontend unit and 12 Chromium tests. See [verification](docs/verification/README.md) and [measurements](docs/verification/nine-models.txt). Native Windows 11, macOS and ARM64 runs remain pending.
+Ten models are available. The network solver supports up to ten pipes between S, T and four optional junctions, with laminar and turbulent friction. The clean Python 3.14.11 Linux x86-64 build passed 184 backend, four frontend unit and 14 Chromium tests. See [verification](docs/verification/README.md) and [measurements](docs/verification/ten-models.txt). Native Windows 11, macOS and ARM64 runs remain pending.
 
-The cloud server reported nine solvers and returned both VTU samples. The updated startup instructions are in the cloud draft. Publication remains a user action.
+The cloud server reported all ten models and solved the water bridge. The draft startup check compares the catalog with the example filenames. Publication remains a user action.
 
 To package a local commit run `python scripts/bundle.py ../OpenSim.zip` with a fresh output path. From a new extraction run `python3.14 start.py --check`.
 
@@ -16,7 +16,7 @@ To package a local commit run `python scripts/bundle.py ../OpenSim.zip` with a f
 A clean export of the Git index without generated outputs passed setup and verification with Python 3.12 and Node 24 on Linux. The service ran and returned the documented sample quantities. 65 backend, 2 web unit and 5 Chromium tests passed. See [verification](docs/verification/README.md) and [.opensim/progress.json](.opensim/progress.json). Pre-commit used a writable temporary cache on this cloud machine. The dependency advisory fallback and Starlette warning are documented.
 
 ## Resume
-In the cloud checkout run `.venv/bin/python dev.py verify` then `.venv/bin/python dev.py run` if the server is stopped. Review ROADMAP.md and .opensim/progress.json. The proposed next increment is pipe networks with independent flow balance checks. Keep unverified modules out of the registry.
+In the cloud checkout run `.venv/bin/python dev.py verify` then `.venv/bin/python dev.py run` if the server is stopped. Review ROADMAP.md and .opensim/progress.json. The proposed next increment is closed 2D polygon validation and mesh generation with independent area checks. Keep unverified modules out of the registry.
 
 Before public release, resolve the naming conflict, confirm a private reporting channel, repeat OSV and license checks, obtain independent numerical review and exercise other platforms and accessibility tools. The GitHub repository was empty during setup. Keep a copy of this source before refreshing from the remote.
 
@@ -40,3 +40,7 @@ The harmonic oscillator passed 12 tests including time histories, resonant growt
 ## Open-source integrations
 
 The structural tests cover free rigid motion, an axial patch, bending convergence, supported loads, invalid meshes and deformation limits. The VTU tests check mesh order, values and export restrictions. GitHub projects and their licenses are recorded in docs/dependencies.md. The earlier thermal and vibration checks are preserved in docs/verification/eight-models.txt.
+
+## Pipe networks
+
+The pressure-driven network passed all four reference comparisons. The editor offers four templates and custom connections. The table and plot follow a selected pipe. CSV and run JSON preserve signs and SI dimensions. The upstream NetworkX dependency excludes Python 3.14.1. A newer 3.14 patch is recommended.

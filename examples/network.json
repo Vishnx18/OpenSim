@@ -1,0 +1,13 @@
+{
+  "schema_version": "1", "solver": "network", "version": "1.0.0", "units": "SI",
+  "inputs": {
+    "pressure": 70, "density": 1000, "viscosity": 0.001, "roughness": 0,
+    "links": [
+      {"start":"S","end":"A","length":10,"diameter":0.02},
+      {"start":"A","end":"T","length":20,"diameter":0.02},
+      {"start":"S","end":"B","length":20,"diameter":0.02},
+      {"start":"B","end":"T","length":10,"diameter":0.02},
+      {"start":"A","end":"B","length":10,"diameter":0.02}
+    ]
+  }
+}

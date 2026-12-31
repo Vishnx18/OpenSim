@@ -8,6 +8,7 @@ from time import perf_counter
 from typing import Any, TypeVar
 
 import meshio
+import networkx as nx
 import numpy as np
 import scipy
 import skfem
@@ -20,7 +21,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.responses import Response
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from . import beam, brayton, elastic, forced, heat, pipe, plate, transient, vibration, vtu
+from . import beam, brayton, elastic, forced, heat, network, pipe, plate, transient, vibration, vtu
 from .sdk import Case, Context, Evidence, Result, Solver, Strict
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -43,6 +44,7 @@ registry: dict[str, Solver[Any]] = {
         vibration.plugin,
         forced.plugin,
         pipe.plugin,
+        network.plugin,
     )
 }
 slots = BoundedSemaphore(2)
@@ -195,6 +197,7 @@ def calculate(case: Case) -> Run:
             "python": platform.python_version(),
             "numpy": np.__version__,
             "scipy": scipy.__version__,
+            **({"networkx": nx.__version__} if case.solver == "network" else {}),
             **({"scikit-fem": skfem.__version__} if case.solver == "elastic" else {}),
         },
         fingerprint=hashlib.sha256(payload.encode()).hexdigest(),

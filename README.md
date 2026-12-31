@@ -6,7 +6,7 @@
 
 ## Portable ZIP · Windows, macOS and Linux
 
-Extract the entire ZIP into a writable folder on each computer. Install standard 64-bit CPython 3.14 with pip and venv. Use a native interpreter for your CPU. On distributions that package venv separately, install the matching 3.14 venv package. No Node.js or uv is required for the prebuilt ZIP.
+Extract the entire ZIP into a writable folder on each computer. Install standard 64-bit CPython 3.14 with pip and venv. Use a native interpreter for your CPU. Python 3.14.11 was tested. NetworkX excludes the Python 3.14.1 patch, so upgrade that patch before installing. On distributions that package venv separately, install the matching 3.14 venv package. No Node.js or uv is required for the prebuilt ZIP.
 
 | System | Start in the extracted OpenSim folder | Check examples without starting the server |
 | --- | --- | --- |
@@ -49,8 +49,20 @@ The first visit solves the illustrative aluminum rod. Change the length from 1 t
 | [Harmonic drive](examples/forced.json) | Limiting amplitude 0.0532817 m at 1.5 Hz | Single mass with viscous damping and a cosine load |
 | [Heated plate](examples/plate.json) | Exact center 349.26635 K | 2D finite volumes with a sine source and four fixed edges |
 | [Water line](examples/pipe.json) | Pressure loss 40 Pa | Fully developed flow at Re 1,000 |
+| [Water bridge](examples/network.json) | Junctions A and B at 40 Pa and 30 Pa, supply 1.1781 L/min | Five pipes, fixed supply and outlet total pressure |
 
 Use the time slider on the cooling pulse or oscillator to inspect a saved instant. Switch the water line to 5 m/s for the smooth turbulent example. The pipe model rejects transitional flow.
+
+### Explore a pipe network
+
+Open **Examples → Water bridge**. The 70 Pa supply feeds two paths joined by a cross-pipe. The internal junctions settle at 40 Pa and 30 Pa. Select pipe 5 on the diagram or in the table. The plot follows that pipe and the cross-flow is 0.23562 L/min from A to B.
+
+![Calculated bridge flows and junction pressures in the local workspace](docs/network.png)
+
+- Choose **Series**, **Parallel**, **Split flow** or **Water bridge** to replace the connections. The fluid and supply settings stay in place.
+- Edit the endpoints, length in m and inner diameter in mm. S supplies the total pressure difference and T sets its zero reference. Use A–D for junctions and add up to ten pipes. Each pipe must be connected to the network.
+- Raise supply Δp to 10,000 Pa in the bridge example and run again for turbulent flow. With 2,000 Pa the cross-pipe enters the unsupported transition range. The solver identifies that pipe.
+- A negative flow means the physical direction is opposite to the endpoint order. The arrows show actual flow. A dashed pipe has zero flow. Select **Export → Results CSV** for signed flows in m³/s and pressures in Pa.
 
 ### Try 2D structural analysis
 
@@ -93,6 +105,6 @@ Skip the browser install if /usr/bin/chromium is already available. On Linux lac
 
 [Architecture](docs/architecture.md) · [Theory and references](docs/theory.md) · [Solver tutorial](docs/sdk.md) · [Security](SECURITY.md) · [Dependency notices](docs/dependencies.md) · [Contributing](CONTRIBUTING.md) · [Roadmap](ROADMAP.md) · [Status](STATUS.md)
 
-React, TypeScript and local SVG and canvas views share one FastAPI process with a typed Python registry and SciPy/NumPy. Each request is a bounded synchronous solve. There is no queue, cancellation API or remote storage. The nine models cover steady and transient rods, plate conduction, beams, rectangular plane stress, ideal air cycles, free and forced vibration and pipe friction. General CAD import, 3D solids and CFD remain outside this build.
+React, TypeScript and local SVG and canvas views share one FastAPI process with a typed Python registry and SciPy/NumPy. Each request is a bounded synchronous solve. There is no queue, cancellation API or remote storage. The ten models cover steady and transient rods, plate conduction, beams, rectangular plane stress, ideal air cycles, free and forced vibration, pipe friction and steady pipe networks. General CAD import, 3D solids and CFD remain outside this build.
 
 Original code uses [Apache-2.0](LICENSE) for permissive reuse and its explicit patent grant. Third-party licenses remain in force. Founder and maintainer: Vishnu Karthick Pandian C, B.Tech Mechanical Engineering, Amrita Vishwa Vidyapeetham, Coimbatore, India. This independent project implies no institutional endorsement or employment. The initial implementation and documentation were AI-assisted. See [governance and naming](GOVERNANCE.md) before any release.

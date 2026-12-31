@@ -1,3 +1,4 @@
+import { NetworkWorkspace } from "./Network";
 import { Inputs } from "./Inputs";
 import {
   Guide,
@@ -90,7 +91,11 @@ function Results({ s, run }: { s: Solver; run: Run }) {
               <div>
                 <span>{m.label}</span>
                 <strong>
-                  {s.id === "elastic" && m.unit === "Pa" ? (
+                  {s.id === "network" && m.unit === "m³/s" ? (
+                    <>
+                      {fmt(m.value * 60000)} <em>L/min</em>
+                    </>
+                  ) : s.id === "elastic" && m.unit === "Pa" ? (
                     <>
                       {fmt(m.value / 1e6)} <em>MPa</em>
                     </>
@@ -101,7 +106,7 @@ function Results({ s, run }: { s: Solver; run: Run }) {
                   ) : (
                     <>
                       {fmt(display(m.value, m.unit))}{" "}
-                      <em>{displayUnit(m.unit)}</em>
+                      {m.unit !== "1" && <em>{displayUnit(m.unit)}</em>}
                     </>
                   )}
                 </strong>
@@ -129,7 +134,7 @@ function Results({ s, run }: { s: Solver; run: Run }) {
             ...Object.fromEntries(
               run.result.diagnostics.map((m) => [
                 m.label,
-                fmt(m.value, 3) + " " + m.unit,
+                fmt(m.value, 3) + (m.unit === "1" ? "" : " " + m.unit),
               ]),
             ),
           }).map(([k, v]) => (
@@ -479,8 +484,18 @@ function App({ solvers, initial }: { solvers: Solver[]; initial: Saved }) {
         {run ? (
           <>
             <div className="center" key={run.fingerprint}>
-              <Model run={run} />
-              <Charts run={run} />
+              {run.result.network && Array.isArray(run.case.inputs.links) ? (
+                <NetworkWorkspace
+                  run={run}
+                  links={run.case.inputs.links}
+                  result={run.result.network}
+                />
+              ) : (
+                <>
+                  <Model run={run} />
+                  <Charts run={run} />
+                </>
+              )}
             </div>
             <Results s={s} run={run} />
           </>

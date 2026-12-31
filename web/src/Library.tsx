@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { openDB } from "idb";
 import {
   PanelsTopLeft,
+  Network,
   Grid3X3,
   AudioWaveform,
   Waves,
@@ -45,6 +46,7 @@ export const iconFor = (id: string) =>
     beam: <Ruler />,
     transient: <Timer />,
     pipe: <Waves />,
+    network: <Network />,
     vibration: <Activity />,
     forced: <AudioWaveform />,
   })[id] ?? <Orbit />;

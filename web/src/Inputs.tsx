@@ -1,3 +1,4 @@
+import { LinkInputs } from "./Network";
 import {
   inputScale,
   active,
@@ -26,6 +27,17 @@ export function Inputs({
         {fields
           .filter(([, f]) => f.group === group && active(f, data))
           .map(([k, f]) => {
+            const value = data[k];
+            if (Array.isArray(value) && Array.isArray(f.example))
+              return (
+                <LinkInputs
+                  key={k}
+                  links={value}
+                  example={f.example}
+                  update={(links) => edit({ ...data, [k]: links })}
+                />
+              );
+            if (Array.isArray(value)) return null;
             const title =
               k === "right" && data.boundary === "Convection"
                 ? "Ambient temperature"
@@ -45,7 +57,7 @@ export function Inputs({
                 {f.enum ? (
                   <select
                     aria-label={title}
-                    value={data[k]}
+                    value={value}
                     onChange={(e) => update(e.target.value)}
                   >
                     {f.enum.map((v) => (
@@ -61,7 +73,7 @@ export function Inputs({
                       step={f.type === "integer" ? 1 : "any"}
                       min={low}
                       max={high}
-                      value={data[k]}
+                      value={value}
                       onChange={(e) => update(e.target.value)}
                     />
                     <span>{unit}</span>

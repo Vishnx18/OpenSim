@@ -1029,3 +1029,140 @@ pre {
 .loads {
   margin: 16px 0 20px;
 }
+.linkEditor select,
+.linkEditor input {
+  width: 100%;
+  min-width: 0;
+  padding: 0 4px;
+  font-size: 12px;
+  height: 33px;
+  border: 1px solid #d6deea;
+  border-radius: 6px;
+  color: #233b5b;
+  background: white;
+}
+.linkEditor > select {
+  padding: 0 7px;
+  font-size: 13px;
+  margin-top: 14px;
+}
+.linkEditor p,
+.hydraulic p {
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--muted);
+  margin: 12px 0;
+}
+.linkLine {
+  display: grid;
+  grid-template-columns: 16px 1fr 1fr 1.34fr 1.34fr 20px;
+  align-items: center;
+  gap: 4px;
+  margin: 6px 0;
+  font-size: 12px;
+}
+.linkLine b {
+  font-size: 11px;
+  color: #486286;
+}
+.linkLine button {
+  padding: 0;
+  width: 20px;
+  height: 26px;
+  color: #607593;
+}
+.linkLine button svg.lucide {
+  width: 14px;
+}
+.linkEditor > button {
+  margin-top: 10px;
+  width: 100%;
+  font-size: 12px;
+}
+.linkNames {
+  font-size: 10.5px;
+  color: #627590;
+  font-weight: 600;
+}
+.linkLine input:invalid {
+  border-color: #c4523c;
+}
+.flowMap {
+  background:
+    radial-gradient(#d9e3f2 0.9px, transparent 1px) center/16px 16px,
+    #fafcff;
+  padding: 8px 0;
+}
+.flowMap svg {
+  display: block;
+  width: 100%;
+  max-height: 350px;
+  text-anchor: middle;
+  font-size: 14px;
+  font-weight: 650;
+}
+.pipePath,
+.hydraulic tbody tr {
+  cursor: pointer;
+}
+.pipePath:focus circle,
+.pipePath:hover circle {
+  stroke: #17375f;
+  stroke-width: 3px;
+}
+.hydraulic .scroll {
+  max-height: 405px;
+}
+.hydraulic .probe {
+  border-bottom: 1px solid var(--line);
+}
+.hydraulic table {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.hydraulic th {
+  color: #506583;
+  font-weight: 550;
+  font-size: 11px;
+  padding: 12px 10px;
+}
+.hydraulic td {
+  padding: 4px 10px;
+}
+.hydraulic :is(th, td):first-child {
+  text-align: left;
+  padding-left: 18px;
+}
+.hydraulic :is(th, td):last-child {
+  padding-right: 18px;
+}
+.hydraulic td button {
+  padding: 0;
+  height: 30px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.hydraulic .highlight,
+.hydraulic tr:hover td {
+  background: #eef5ff;
+  color: #164ead;
+}
+.hydraulic p {
+  margin-inline: 18px;
+}
+@media (max-width: 520px) {
+  .flowMap {
+    overflow-x: auto;
+  }
+  .flowMap svg {
+    min-width: 440px;
+  }
+  .hydraulic header {
+    font-size: 13px;
+    gap: 6px;
+    padding: 0 12px;
+  }
+  .hydraulic .modeTag {
+    font-size: 11px;
+  }
+}

@@ -16,3 +16,10 @@
 2. Implement a rectangular plane-stress solver and test constant strains, support reactions, rigid motions and mesh convergence before registration.
 3. Display stress and displacement, show adjustable deformation, and export both structural and thermal meshes with their results for other tools.
 4. Exercise the browser, independently inspect the exports and verify a fresh Python 3.14 bundle. Keep source local.
+
+## Pipe network
+
+1. Add bounded pipe connections and validate a single connected graph with NetworkX. Preserve existing scalar cases.
+2. Solve total-pressure differences with laminar and Colebrook flow laws. Check series, parallel, bridge, zero flow, reversed edges and invalid networks before registration.
+3. Add a pipe editor, templates, flow arrows, branch table and pressure profiles. Keep SI values in CSV and JSON.
+4. Verify the app from a clean checkout and a new Python 3.14 package.

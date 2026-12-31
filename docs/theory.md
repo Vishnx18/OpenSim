@@ -121,3 +121,22 @@ Displacements are nodal. The centerline profile interpolates the two adjacent ro
 **Analytical checks.** With the guide and axial load alone, σₓ=N/(Ht), uₓ=xσₓ/E, uᵧ=−νyσₓ/E. Under pure moment, write I=tH³/12, κ=M/(EI). The solution uₓ=−κx(y−H/2), uᵧ=κ[x²+ν((y−H/2)²−H²/4)]/2 satisfies the supports and imposes σₓ=−M(y−H/2)/I. In particular the bottom right moves vertically by ML²/(2EI). The first field lies in the discrete displacement space. The second tests refinement of a quadratic field.
 
 References include Timoshenko and Goodier, *Theory of Elasticity*, two-dimensional problems, and [Gustafsson and McBain, scikit-fem, JOSS 5(52), 2369](https://doi.org/10.21105/joss.02369). The tests derive expected values directly from the fields above.
+
+## Pressure-driven network · network 1.0.0
+
+Assume steady incompressible flow of a Newtonian fluid through horizontal full circular pipes, constant density ρ and viscosity μ, common absolute roughness ε and ideal junctions. S and T have specified **total** pressures relative to T. A change in speed can change static pressure. This model cannot determine absolute pressure, cavitation, local fitting losses, surge or pump behavior.
+
+For an entered edge from i to j, define Δp=pᵢ−pⱼ, h=|Δp|, area A=πD²/4 and Q=AU. Use the signed Darcy–Weisbach equation Δp=f(L/D)ρU|U|/2. Re=ρ|U|D/μ. The laminar solution is Q=πD⁴Δp/(128μL). For turbulent flow write w=√[2hD/(ρL)]=|U|√f, b=2.51μ/(ρD). Substitution into the Colebrook equation gives
+
+    z = ε/(3.7D) + b/w
+    y = −2 log₁₀(z)
+    Q = sign(Δp) A w y
+    dQ/dΔp = A [w y + 2b/(z ln(10))] / (2h).
+
+The solver evaluates the pressure losses at Re=2,000 and 4,000 and connects the two flow values linearly during iteration. It rejects final flows in this transition interval, with relative tolerance 10⁻¹⁰ at its boundaries. A stagnant edge has zero speed and a null friction factor. The existing single-pipe Colebrook routine supplies the turbulent boundary and independently recovers the final friction factor from Re. See the [single-pipe references](#circular-pipe-friction--pipe-100).
+
+NetworkX assembles an incidence matrix B with each column positive at the entered start and negative at the end after sign reversal. Let C contain its internal rows. With pressure vector p the conservation equation is C Q(Bᵀp)=0. Start with the linear network using conductances Q(Δp_supply)/Δp_supply. The Newton matrix C diag(dQ/dΔp) Cᵀ is positive definite for connected networks with fixed boundary pressures and positive slopes. Halve the step until the residual norm decreases, with at most 20 trial steps per iteration and 40 updates. The stopping tolerance is 10⁻¹¹ times the largest absolute pipe flow. Suppress roundoff only when the loss is within eight floating-point spacings of the supply scale and the flow is within 10⁻¹³ of the largest flow.
+
+The diagnostics report maximum absolute internal flow residual, inlet/outlet flow mismatch, absolute difference between supply power and Σ Q Δp, and Newton updates. With linear friction the starting solution can require zero updates. The plot samples the linear total-pressure change over each uniform pipe in the entered direction. Pipe crossings without a node are separate connections. The schematic is independent of geometric length.
+
+Reference for the nodal formulation and matrix conventions is the [NetworkX incidence matrix documentation](https://networkx.org/documentation/stable/reference/generated/networkx.linalg.graphmatrix.incidence_matrix.html). The analytical reference flows follow from Hagen–Poiseuille resistance and the manufactured Colebrook case described in the verification record.

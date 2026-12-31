@@ -9,3 +9,5 @@ Added a shared desktop ZIP, example check command, cross-platform CI definition,
 Added forced vibration with harmonic loading, a frequency sweep and natural-frequency tuning. Added steady 2D plate conduction with a cell probe, temperature and flux maps, profile plots, and SI field export. Existing case inputs are unchanged.
 
 Added rectangular plane-stress analysis with scikit-fem, guided and clamped supports, three load presets, stress and strain maps, adjustable deformation and SI nodal exports. Added D3 field colors and meshio VTU export for structural and thermal cases.
+
+Added steady pipe networks with editable junctions, signed branch flows, pipe pressure profiles and SI export. NetworkX checks connectivity and assembles the incidence matrix. The desktop launcher flags the unsupported Python 3.14.1 patch.

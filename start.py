@@ -22,6 +22,8 @@ def runtime_dir(requirements: Path) -> Path:
 def prepare() -> Path:
     if sys.version_info[:2] != (3, 14) or sys.implementation.name != "cpython":
         raise SystemExit("Use CPython 3.14. On Windows try py -3.14 start.py")
+    if sys.version_info[:3] == (3, 14, 1):
+        raise SystemExit("NetworkX excludes Python 3.14.1. Update to a newer Python 3.14 patch.")
     if sys.platform == "win32" and sysconfig.get_platform() not in {"win-amd64", "win-arm64"}:
         raise SystemExit("Install the Windows x64 or ARM64 version of Python 3.14.")
     requirements = root / "runtime-requirements.txt"

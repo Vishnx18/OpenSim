@@ -36,3 +36,9 @@ The optional `result.grids` array contains cell-centered fields. An absent or em
 ```sh
 curl -fsS -H 'Content-Type: application/json' --data-binary @examples/elastic.json http://127.0.0.1:8765/api/v1/exports/vtu -o panel.vtu
 ```
+
+## Pipe networks
+
+See [the complete case](../examples/network.json). The scalar inputs are supply total pressure difference in Pa, density in kg/m³, viscosity in Pa·s and common roughness in m. The additional `links` input is an ordered array of 1–10 objects containing `start`, `end`, `length` and `diameter`. Both dimensions are metres in JSON. The editor converts the bore diameter to mm. S and T must be connected and the entire graph must form a single component. Endpoints A–D are optional. Repeated and reversed edges are supported. No pipe can start and end at the same node.
+
+`result.network.pressures` maps node names to total Pa relative to T. Each entry of `result.network.branches` and `result.curves` matches a link at the same index. Branches report signed `flow` (m³/s), signed `speed` (m/s), signed `loss` (Pa), `reynolds` and Darcy `factor`. A stagnant pipe has a null factor, exported as a blank in CSV. CSV also includes each numbered connection and node pressure.

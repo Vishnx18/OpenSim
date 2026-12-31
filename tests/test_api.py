@@ -23,6 +23,7 @@ def test_catalog() -> None:
         "vibration",
         "forced",
         "pipe",
+        "network",
     }
     assert route in client.get("/openapi.json").json()["paths"]
     result = client.post(route, json=sample).json()
@@ -60,3 +61,19 @@ def test_limits() -> None:
 def test_deadline(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr("opensim_core.sdk.perf_counter", lambda: float("inf"))
     assert client.post(route, json=sample).status_code == 503
+
+
+def test_network_data_contract() -> None:
+    case = json.loads(Path("examples/network.json").read_text())
+    schemas = client.get("/api/v1/solvers").json()
+    fields = next(s["fields"] for s in schemas if s["id"] == "network")["links"]
+    assert fields["items"]["properties"]["diameter"]["minimum"] == 0.005
+    assert fields["example"] == case["inputs"]["links"]
+    r = client.post(route, json=case)
+    assert r.status_code == 200
+    data = r.json()
+    assert "networkx" in data["environment"]
+    assert data["result"]["network"]["pressures"]["A"] == pytest.approx(40)
+    assert client.post(route, json=data["case"]).json()["fingerprint"] == data["fingerprint"]
+    case["inputs"]["links"][0]["extra"] = 1
+    assert client.post(route, json=case).status_code == 422

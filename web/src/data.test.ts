@@ -40,3 +40,16 @@ test("elastic modulus uses GPa on screen and Pa in saved data", () => {
   expect(form(s).young).toBe(200);
   expect(makeCase(s, { young: "70.5" }).inputs.young).toBe(70.5e9);
 });
+test("pipe lengths stay in m and diameters round-trip via mm", () => {
+  const links = [{ start: "S", end: "T", length: 10, diameter: 0.02 }];
+  const s = {
+    id: "network",
+    fields: { links: { example: links } },
+  } as unknown as Solver;
+  const values = form(s);
+  expect(values.links).toEqual([{ ...links[0], diameter: 20 }]);
+  expect(makeCase(s, values).inputs.links).toEqual(links);
+  expect(
+    makeCase(s, { links: [{ ...links[0], diameter: "16.5" }] }).inputs.links,
+  ).toEqual([{ ...links[0], diameter: 0.0165 }]);
+});

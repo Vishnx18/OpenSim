@@ -7,6 +7,7 @@ The top-level Apache license applies to original source. Keep upstream notices a
 | FastAPI, Pydantic | 0.170.8, 2.14.4 | MIT |
 | Uvicorn, Starlette | 0.58.0, 1.11.2 | BSD-3-Clause |
 | NumPy, SciPy | 2.6.0, 1.18.1 | BSD-3-Clause with additional component notices including bundled numerical libraries |
+| [NetworkX](https://github.com/networkx/networkx) | 3.7 | BSD-3-Clause |
 | [scikit-fem](https://github.com/kinnala/scikit-fem) | 13.1.0 | BSD-3-Clause |
 | [meshio](https://github.com/nschloe/meshio) | 5.3.5 | MIT |
 | Rich, markdown-it-py, mdurl, Pygments | 15.0.0, 4.4.0, 0.1.2, 2.21.1 | MIT, MIT, MIT, BSD-2-Clause |
@@ -20,3 +21,6 @@ The top-level Apache license applies to original source. Keep upstream notices a
 
 
 The plane-stress solver calls scikit-fem's public tensor mesh, vector element and plane-stress elasticity assembly APIs. OpenSim specifies the support and edge loads and recovers center stresses and reactions. The VTU adapter calls meshio's writer with trusted numerical results. Version 5.3.5 dates from 2024. Recheck compatibility and upstream maintenance when changing NumPy or Python. The frontend uses D3 interpolators for magnitude and signed fields. Versions are pinned through package registries and lockfiles. Launch does not fetch code from repository branches.
+
+
+The network solver uses NetworkX for connectedness and the oriented incidence matrix of a multigraph. The lock selects 3.7 on the tested Python 3.14.11 interpreter and 3.6.1 for the older Python 3.11 source environment. The Python 3.14.1 patch is excluded by NetworkX metadata. The desktop launcher explains how to update.
