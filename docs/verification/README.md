@@ -43,3 +43,9 @@ cp web/package*.json "$stage/web/"
 ```
 
 49 Python distributions and 187 npm packages staged. NumPy, SciPy, Pydantic Core, esbuild and Rollup contained x86-64 PE binaries. Static typing passed for 15 files. The Windows helper exited with status 1 on Linux before installing or running anything, as intended. These checks do not execute the Windows binaries, npm lifecycle scripts or browser. Use Test-Windows11.cmd on a Windows 11 PC to collect actual results.
+
+## Python 3.14.11 bundle
+
+CPython 3.14.11 was the newest stable 3.14 patch listed by uv 0.14.0 and the Python Software Foundation's Windows NuGet package at packaging time. Clean Linux x64 setup and verification with this interpreter passed 65 pytest, 2 Vitest and 5 Playwright tests. A Windows-targeted pip download verified all 16 runtime wheels against lockfile hashes. Native Windows testing remains pending.
+
+To assemble the prebuilt download, use the tracked source files, add web/dist from a clean production build, and include the output of `uv export --frozen --no-dev --no-emit-project --no-header --no-annotate -o runtime-requirements.txt`. Exclude local environments and node_modules.

@@ -1,2 +1,2 @@
-Test-Windows11.cmd text eol=crlf
+*.cmd text eol=crlf
 web/src/** text eol=lf

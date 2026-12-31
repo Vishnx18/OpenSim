@@ -73,9 +73,11 @@
       "49 locked Python packages staged using Windows AMD64 wheels with hash verification",
       "187 npm packages staged with --os=win32 --cpu=x64 --ignore-scripts",
       "mypy --platform win32 passed for 15 source files",
-      "Linux host rejected by Windows launcher"
+      "Linux host rejected by Windows launcher",
+      "CPython 3.14.11 Linux x64 clean setup and verify passed 72 tests. Verified hashes for 16 Windows runtime wheels."
     ],
     "resume": "py -3.14 scripts/check_windows11.py",
-    "output": "windows11-test.log"
+    "output": "windows11-test.log",
+    "bundle_start": "Start-OpenSim.cmd"
   }
 }

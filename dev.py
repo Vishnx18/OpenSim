@@ -22,6 +22,23 @@ def setup() -> None:
     command(npm, "run", "build", cwd=web)
 
 
+def serve(interpreter: Path, port: int) -> None:
+    command(
+        interpreter,
+        "-m",
+        "uvicorn",
+        "opensim_core.api:app",
+        "--host",
+        "127.0.0.1",
+        "--port",
+        str(port),
+        "--no-access-log",
+        "--no-proxy-headers",
+        "--limit-concurrency",
+        "32",
+    )
+
+
 def main() -> None:
     mode = sys.argv[1] if len(sys.argv) > 1 else "run"
     if mode not in {"setup", "run", "verify", "bench", "serve"}:
@@ -29,25 +46,12 @@ def main() -> None:
     if mode == "setup" or not python.exists() or not (web / "dist/index.html").exists():
         setup()
     if mode in ("run", "serve"):
-        command(
-            python,
-            "-m",
-            "uvicorn",
-            "opensim_core.api:app",
-            "--host",
-            "127.0.0.1",
-            "--port",
-            "8765" if mode == "run" else "8766",
-            "--no-access-log",
-            "--no-proxy-headers",
-            "--limit-concurrency",
-            "32",
-        )
+        serve(python, 8765 if mode == "run" else 8766)
     if mode == "verify":
         for args in [
             ["ruff", "check", "."],
             ["ruff", "format", "--check", "."],
-            ["mypy", "opensim_core", "tests", "benchmarks", "dev.py"],
+            ["mypy", "opensim_core", "tests", "benchmarks", "dev.py", "start.py"],
             ["pytest", "-q"],
             ["bandit", "-q", "-r", "opensim_core"],
         ]:

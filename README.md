@@ -4,7 +4,13 @@
 
 ![Actual Chromium session showing the computed 100 to 20 °C rod, temperature distribution and endpoint fluxes](docs/workspace.png)
 
-## Start on a laptop
+## Windows 11 quick start with Python 3.14
+
+For the ready-to-run ZIP, extract all files to a writable folder such as `C:\OpenSim`. Use standard 64-bit x86 CPython 3.14 with pip and venv. Double-click **Start-OpenSim.cmd** or run `py -3.14 start.py`. Open the address printed in the terminal when the server starts. Keep the terminal open and use Ctrl+C to stop it.
+
+The ZIP includes the built interface and runtime-requirements.txt. First startup downloads hash-checked dependencies into .opensim-runtime. It keeps each Python patch version separate from older installations. Later launches with the same interpreter and requirements can run offline. No Node.js or uv is needed for this path. The development test launcher has additional requirements below.
+
+## Start from a source checkout
 
 Install Python 3.14, [uv](https://docs.astral.sh/uv/getting-started/installation/) and Node.js 24 including npm. Run from the folder containing dev.py. The first launch downloads locked open-source dependencies and builds the interface. Subsequent launches reuse local files and can run offline.
 
