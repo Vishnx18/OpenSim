@@ -1,18 +1,22 @@
 # OpenSim local alpha · 0.1.0a1
 
 ## Current milestone
-Six models are available in the desktop bundle. Added transient cooling, damped free vibration and pipe loss after the first three models. The clean Linux x86-64 Python 3.14.11 build passed 100 backend, 2 frontend unit and 8 Chromium tests. See docs/verification/six-models.txt. Package with `python scripts/bundle.py ../OpenSim.zip` from a local commit. Check a fresh extraction with `python3.14 start.py --check`. Native tests on Windows, macOS and ARM64 remain pending.
+Eight models are available. Forced vibration and steady 2D plate conduction join the six earlier solvers. The clean export and cloud checkout passed 129 backend, 2 frontend unit and 10 Chromium tests on Linux x86-64 with Python 3.14.11. See the [current results](docs/verification/README.md) and [raw data](docs/verification/eight-models.txt). Windows, macOS and ARM64 native tests are pending.
+
+The cloud checkout now runs on Python 3.14.11. The draft installation and startup instructions use the same interpreter. The local health, eight-model catalog and plate example passed. The draft awaits user publication. The code remains local.
+
+To package a local commit run `python scripts/bundle.py ../OpenSim.zip` with a fresh output path. From a new extraction run `python3.14 start.py --check`.
 
 ## Earlier milestones
 - Started with an unborn work branch and empty origin. Plan, ADR, local setup and loopback health implemented.
 - Verified the complete steady-rod workflow before adding beam and ideal Brayton. All three have an original example, equations, diagnostics, reference checks and downloadable results.
 - Browser library, wizard, live solver API, SDK tutorial, security limits, documentation, CI definition and licensing are in place. Installation and startup instructions are saved in the cloud draft. No push, publication or release performed.
 
-## Evidence
+## Original three-model evidence
 A clean export of the Git index without generated outputs passed setup and verification with Python 3.12 and Node 24 on Linux. The service ran and returned the documented sample quantities. 65 backend, 2 web unit and 5 Chromium tests passed. See [verification](docs/verification/README.md) and [.opensim/progress.json](.opensim/progress.json). Pre-commit used a writable temporary cache on this cloud machine. The dependency advisory fallback and Starlette warning are documented.
 
 ## Resume
-Run `python dev.py verify` then `python dev.py run` from the root. Review ROADMAP.md. The next numerical increment is harmonically forced vibration with resonance checks. Keep unverified modules out of the registry.
+In the cloud checkout run `.venv/bin/python dev.py verify` then `.venv/bin/python dev.py run` if the server is stopped. Review ROADMAP.md and .opensim/progress.json. The next numerical increment is plane-stress finite elements with patch and equilibrium checks. Keep unverified modules out of the registry.
 
 Before public release, resolve the naming conflict, confirm a private reporting channel, repeat OSV and license checks, obtain independent numerical review and exercise other platforms and accessibility tools. The GitHub repository was empty during setup. Keep a copy of this source before refreshing from the remote.
 
@@ -28,3 +32,7 @@ Start-OpenSim.cmd uses the selected Python 3.14 patch in a separate environment.
 
 ## Desktop packaging
 Added a common Python 3.14 ZIP builder, Windows and POSIX launchers, packaged example checks and a CI matrix. Runtime package downloads passed on six target tags.
+
+## Forced vibration and 2D heat
+
+The harmonic oscillator passed 12 tests including time histories, resonant growth, limiting amplitudes and input validation. The plate passed 15 tests covering linear and sinusoidal solutions, both flux components, conservation, refinement and limits. Added browser tests for tuning, zero damping, the plate field, keyboard navigation, CSV and mobile layout. The earlier six-model results remain in docs/verification/six-models.txt.

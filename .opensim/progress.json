@@ -1,6 +1,6 @@
 {
   "version": "0.1.0a1",
-  "milestone": "six-model desktop alpha",
+  "milestone": "eight-model desktop alpha",
   "publication": "local only",
   "completed": [
     "0: inspection, ADR, locked bootstrap, health, CI definition",
@@ -8,7 +8,10 @@
     "2: beam and Brayton, schema SDK, local case library, wizard and provenance",
     "3: contributor package, notices, docs, screenshot, clean-source checks",
     "Portable bundle and native CI definition for Windows, macOS and Linux",
-    "Verified transient heat, free vibration and pipe flow with interactive views"
+    "Verified transient heat, free vibration and pipe flow with interactive views",
+    "Harmonic forcing, natural-frequency tuning and undamped resonant growth",
+    "2D steady plate conduction with signed fluxes, field probe, profiles, SI CSV and mesh refinement",
+    "Python 3.14.11 cloud installation and startup draft saved, awaiting user publication"
   ],
   "commands": [
     {
@@ -50,12 +53,24 @@
     {
       "command": "python3.14 dev.py bench",
       "result": "docs/verification/six-models.txt"
+    },
+    {
+      "command": ".venv/bin/python dev.py run",
+      "result": "loopback health, eight-model registry and plate solve passed with Python 3.14.11"
+    },
+    {
+      "command": "python3.14 dev.py verify",
+      "result": "141 tests passed on CPython 3.14.11 Linux x86-64 in the clean export and cloud checkout"
+    },
+    {
+      "command": "python3.14 dev.py bench",
+      "result": "docs/verification/eight-models.txt"
     }
   ],
   "tests": {
-    "pytest": 100,
+    "pytest": 129,
     "vitest": 2,
-    "playwright": 8,
+    "playwright": 10,
     "failed": 0,
     "skipped": 0,
     "other": "Ruff, mypy, Bandit, ESLint, Prettier, TypeScript, Vite passed"
@@ -72,8 +87,8 @@
     "independent verification and dependency review",
     "phase 4 research roadmap"
   ],
-  "next": "Verify hosted OS matrix when authorized. Next solver increment: forced vibration with resonance checks.",
-  "resume": "python3.14 dev.py setup && python3.14 dev.py verify",
+  "next": "Implement and independently verify a rectangular plane-stress finite element solver. Keep native Windows 11, macOS and ARM64 tests pending until runners are available.",
+  "resume": ".venv/bin/python dev.py verify",
   "windows11": {
     "target": "Windows 11 x64, CPython 3.14, Node 24",
     "native_run": "pending",
@@ -84,7 +99,8 @@
       "187 npm packages staged with --os=win32 --cpu=x64 --ignore-scripts",
       "mypy --platform win32 passed for 15 source files",
       "Linux host rejected by Windows launcher",
-      "CPython 3.14.11 Linux x64 clean setup and verify passed 72 tests. Verified hashes for 16 Windows runtime wheels."
+      "CPython 3.14.11 Linux x64 clean setup and verify passed 72 tests. Verified hashes for 16 Windows runtime wheels.",
+      "Eight-model build passed mypy --platform win32 on 26 files"
     ],
     "resume": "py -3.14 scripts/check_windows11.py",
     "output": "windows11-test.log",

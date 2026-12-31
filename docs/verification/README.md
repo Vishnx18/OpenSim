@@ -1,5 +1,49 @@
 # Local verification record · 0.1.0a1
 
+## Eight-model desktop build
+
+On Linux x86-64, CPython 3.14.11, NumPy 2.6.0 and SciPy 1.18.1, all 21 built-in comparisons passed. The errors below apply to those reference problems, independently of the user's inputs. See [raw measurements](eight-models.txt) for individual checks, warm timings and refinement data.
+
+| Implemented solver 1.0.0 | Reference cases | Maximum observed absolute error | Absolute tolerance |
+| --- | --- | --- | --- |
+| Steady rod | Linear, generated and Robin | 5.68 × 10⁻¹⁴ K | 10⁻⁹ K |
+| Beam | Two supports × two loads | 0 m | 10⁻¹² m |
+| Ideal Brayton | Efficiency and net work | 7.11 × 10⁻¹⁵ percentage points and 0 J/kg | 10⁻⁹ percentage points and 10⁻⁶ J/kg |
+| Transient rod | Uniform and sine decay | 0 K and 0.0748745 K | 10⁻¹⁰ K and 0.08 K |
+| Free vibration | Quarter cycle, critical and overdamped | 1.11 × 10⁻¹⁶ m | 10⁻¹² m |
+| Pipe friction | Laminar and smooth turbulent friction factors | 0 | 10⁻¹¹ |
+| Forced vibration | Resonance, off resonance and damped steady response | 3.13 × 10⁻¹⁴ m | 10⁻¹¹ m |
+| Steady plate | Insulated strip and sine source | 0 K and 0.0018671 K | 10⁻⁹ K and 0.002 K |
+
+Zeros indicate equal floating-point values for these cases. These limits check the implementation of the equations. They do not establish experimental accuracy.
+
+### Forced vibration
+
+For m=k=1 in SI units, F=2 N and zero damping, the exact displacement from rest at t=π/2 s is π/2 m when ω=1 rad/s and 2/3 m when ω=2 rad/s. With ζ=0.25 and ω=1 rad/s the limiting amplitude is 4 m. The 10⁻¹¹ m allowance accommodates repeated floating-point matrix products. Separate tests compare displacement and velocity with adaptive DOP853 integration within 2 × 10⁻¹⁰ in SI units at six damping and frequency combinations including near resonance. Chromium checks tuning to full precision and the zero-damping warning.
+
+### Steady plate
+
+The 21 × 21 strip reproduces the 350 K linear midpoint. The fixed-edge unit square with G=2π² W/m³ and k=1 W/(m·K) has an exact center of 301 K. For this sine mode the centered operator predicts a relative rise error of [π/(2n sin(π/(2n)))]²−1 on n × n cells, just below 0.002 at n=21. The strip tolerance allows sparse-solve roundoff.
+
+A second case sets G=40π² W/m³, k=20 W/(m·K) and all edges to 293.15 K. Maximum cell temperature errors were 0.0102161, 0.00252304, 0.000633653 and 0.000158595 K on 9, 18, 36 and 72 cells per axis. Tests require successive ratios within 2.5% of four and check both flux components against analytical derivatives. The supplied rectangular example balances energy within 2.55 × 10⁻¹¹ W/m. Its center error of 0.03155 K illustrates why conservation alone cannot establish spatial accuracy.
+
+The plate browser test probes cells with the keyboard, changes the plotted quantity, toggles the mesh, counts 5,355 field rows in the CSV, checks the center coordinates and kelvin value, switches to insulation and checks mobile layout.
+
+### Reproduction
+
+Run these commands from a clean source export with uv, npm, Node 24 and Chromium available.
+
+```sh
+python3.14 dev.py setup
+python3.14 dev.py bench
+python3.14 dev.py verify
+.venv/bin/mypy --platform win32 opensim_core tests benchmarks dev.py start.py scripts
+```
+
+Both the clean export and cloud checkout passed 129 pytest, 2 Vitest and 10 Chromium tests. Ruff, formatting, mypy, Bandit, ESLint, Prettier, TypeScript and the production build passed. A benchmark variable shared between 1D and 2D coordinates initially failed static checking. Separate names fixed that before the successful rerun. The Starlette TestClient deprecation warning remains. Windows-targeted static checking passed for 26 files. Native Windows 11, macOS and ARM64 runs are pending. Use `Test-Windows11.cmd` for a Windows 11 x64 test log.
+
+## Earlier three-model build
+
 Linux x86-64, Python 3.12.14, uv 0.13.9, Node 24.22.3, npm 11.19.1, Chromium 156.0.8078.79. See [measured data](measurements.txt). These are comparisons within specified equations. No experimental validation or professional certification is implied.
 
 | Implemented solver | Independent references | Largest observed reference error | Absolute limit |

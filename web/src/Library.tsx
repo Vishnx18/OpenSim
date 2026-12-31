@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { openDB } from "idb";
 import {
+  PanelsTopLeft,
+  AudioWaveform,
   Waves,
   Timer,
   Activity,
@@ -37,10 +39,12 @@ export type Saved = {
 export const iconFor = (id: string) =>
   ({
     heat: <Flame />,
+    plate: <PanelsTopLeft />,
     beam: <Ruler />,
     transient: <Timer />,
     pipe: <Waves />,
     vibration: <Activity />,
+    forced: <AudioWaveform />,
   })[id] ?? <Orbit />;
 export const fresh = (name: string, item: Case): Saved => ({
   id: crypto.randomUUID(),

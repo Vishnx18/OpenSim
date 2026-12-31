@@ -45,13 +45,21 @@ The first visit solves the illustrative aluminum rod. Change the length from 1 t
 | [Ideal Brayton](examples/brayton.json) | Efficiency 44.7955243% | Constant specific heats, pressure ratio 8 |
 | [Cooling pulse](examples/transient.json) | Exact center 49.8166 °C after 40 s | Backward Euler, 101 nodes and 200 steps |
 | [Damped oscillator](examples/vibration.json) | Undamped natural frequency 1.59155 Hz | Exact linear free response |
+| [Harmonic drive](examples/forced.json) | Limiting amplitude 0.0532817 m at 1.5 Hz | Single mass with viscous damping and a cosine load |
+| [Heated plate](examples/plate.json) | Exact center 349.26635 K | 2D finite volumes with a sine source and four fixed edges |
 | [Water line](examples/pipe.json) | Pressure loss 40 Pa | Fully developed flow at Re 1,000 |
 
 Use the time slider on the cooling pulse or oscillator to inspect a saved instant. Switch the water line to 5 m/s for the smooth turbulent example. The pipe model rejects transitional flow.
 
-![Damped oscillator after 1.5 seconds, with the exact free response plotted below](docs/vibration.png)
+In **Harmonic drive**, select **Frequency response** above the plot. Click **Run at natural frequency** to drive the system at 1.59155 Hz using full precision. The steady amplitude becomes 0.0625 m. Set damping to zero and run again to see the growing oscillations.
 
-**New case** guides model setup. Ranges and defaults appear when a field receives focus. Inputs labeled °C are converted to K. Run details explain signs and verification. Use the selector above the plot, the arrow keys and the table view to inspect values. Only the deflected beam shape is scaled. The rod diameter is schematic.
+![Harmonic drive with the applied force, mass displacement and frequency sweep](docs/forced.png)
+
+Open **Heated plate**. Inspect the temperature with the pointer or focus the map and use the arrow keys. Switch to **X flux** or **Y flux** to inspect signed heat flow. Toggle **Mesh** to see the cell boundaries. The 51 × 35 example predicts 349.29790 K at the center, about 0.032 K above the analytical value. Heat rates are per metre of thickness.
+
+![Steady 2D plate temperature with the center cell selected and its horizontal profile](docs/plate.png)
+
+**New case** guides model setup. Ranges and defaults appear when a field receives focus. Inputs labeled °C are converted to K. Run details explain signs and verification. Use the selector above the plot, the arrow keys and the table view to inspect values. The beam deflection and oscillator travel are scaled for display. The rod diameter is schematic. The field legend flags any axis rescaling.
 
 Each successful solve saves the latest snapshot for that case in IndexedDB at the current browser origin. Duplicate before rerunning to retain both variants. Switching cases discards unsaved edits. Clearing site data, changing browsers or changing port can make cases unavailable. Download case JSON to reopen, run JSON for provenance, or CSV for analysis. Import only case JSON. See [API and formats](docs/api.md).
 
@@ -70,6 +78,6 @@ Skip the browser install if /usr/bin/chromium is already available. On Linux lac
 
 [Architecture](docs/architecture.md) · [Theory and references](docs/theory.md) · [Solver tutorial](docs/sdk.md) · [Security](SECURITY.md) · [Dependency notices](docs/dependencies.md) · [Contributing](CONTRIBUTING.md) · [Roadmap](ROADMAP.md) · [Status](STATUS.md)
 
-React, TypeScript and local SVG views share one FastAPI process with a typed Python registry and SciPy/NumPy. Each request is a bounded synchronous solve. There is no queue, cancellation API or remote storage. The six models cover steady and transient rods, linear slender beams, ideal air cycles, free vibration and pipe friction. No general FEM, CFD or certification is supplied.
+React, TypeScript and local SVG and canvas views share one FastAPI process with a typed Python registry and SciPy/NumPy. Each request is a bounded synchronous solve. There is no queue, cancellation API or remote storage. The eight models cover steady and transient rods, 2D plate conduction, linear slender beams, ideal air cycles, free and forced vibration and pipe friction. No general FEM, CFD or certification is supplied.
 
 Original code uses [Apache-2.0](LICENSE) for permissive reuse and its explicit patent grant. Third-party licenses remain in force. Founder and maintainer: Vishnu Karthick Pandian C, B.Tech Mechanical Engineering, Amrita Vishwa Vidyapeetham, Coimbatore, India. This independent project implies no institutional endorsement or employment. The initial implementation and documentation were AI-assisted. See [governance and naming](GOVERNANCE.md) before any release.

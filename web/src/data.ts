@@ -40,6 +40,13 @@ export type Curve = {
   y: number[];
 };
 export type Metric = { label: string; value: number; unit: string };
+export type ScalarGrid = {
+  label: string;
+  unit: string;
+  x: number[];
+  y: number[];
+  values: number[][];
+};
 export type Run = {
   status: "completed";
   case: Case;
@@ -60,6 +67,7 @@ export type Run = {
   result: {
     metrics: Metric[];
     curves: Curve[];
+    grids?: ScalarGrid[];
     diagnostics: Metric[];
     warnings: string[];
     states: Record<string, number>[];
@@ -160,6 +168,26 @@ export function csv(run: Run) {
       rows.push([...base, "state " + (i + 1), k, "SI", String(v), "", ""]),
     ),
   );
+  if (run.result.grids?.length) {
+    rows[0].push("y", "y_unit");
+    for (const row of rows.slice(1)) row.push("", "");
+    for (const grid of run.result.grids)
+      grid.values.forEach((line, j) =>
+        line.forEach((value, i) => {
+          rows.push([
+            ...base,
+            "field",
+            grid.label,
+            grid.unit,
+            String(value),
+            String(grid.x[i]),
+            "m",
+            String(grid.y[j]),
+            "m",
+          ]);
+        }),
+      );
+  }
   return rows
     .map((r) => r.map((v) => '"' + v.replaceAll('"', '""') + '"').join(","))
     .join("\r\n");

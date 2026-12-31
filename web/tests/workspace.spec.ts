@@ -158,3 +158,56 @@ test("pipe regimes, mobile view and unsupported transition", async ({
   await expect(page.locator(".modeTag")).toHaveText("Turbulent");
   await expect(page.locator(".chart option")).toHaveCount(1);
 });
+test("forced response, tuning and resonant growth", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Examples" }).click();
+  await page.getByRole("button", { name: /Harmonic drive/ }).click();
+  await page
+    .getByLabel("Plot", { exact: true })
+    .selectOption({ label: "Frequency response" });
+  await expect(page.locator(".metrics")).toContainText("Steady amplitude");
+  if (process.env.CAPTURE)
+    await page.screenshot({ path: "../docs/forced.png", fullPage: true });
+  await page.getByRole("button", { name: "Run at natural frequency" }).click();
+  await expect(page.locator(".metrics")).toContainText("0.0625 m");
+  await page.getByLabel("Damping ratio").fill("0");
+  await page.getByRole("button", { name: "Run simulation" }).click();
+  await expect(page.locator(".warning")).toContainText("without bound");
+  await expect(page.locator(".chart option")).toHaveCount(4);
+});
+test("plate cell probe, fluxes, SI export and insulated edges", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Examples" }).click();
+  await page.getByRole("button", { name: /Heated plate/ }).click();
+  await expect(page.locator(".probe")).toContainText("76.148 °C");
+  if (process.env.CAPTURE)
+    await page.screenshot({ path: "../docs/plate.png", fullPage: true });
+  const canvas = page.locator("canvas");
+  await canvas.press("ArrowRight");
+  await expect(page.locator(".probe")).toContainText("0.3118");
+  await page.getByLabel("Field quantity").selectOption({ label: "X flux" });
+  await expect(page.locator(".probe")).toContainText("W/m²");
+  await page.getByRole("button", { name: "Mesh", exact: true }).click();
+  await expect(page.locator(".gridOverlay")).toBeVisible();
+  await page.getByRole("button", { name: "Export", exact: true }).click();
+  const download = page.waitForEvent("download");
+  await page.getByText("Results CSV").click();
+  const csv = await readFile(await (await download).path(), "utf8");
+  const rows = csv.split("\r\n").filter((line) => line.includes('"field"'));
+  expect(rows).toHaveLength(51 * 35 * 3);
+  const mid = rows[17 * 51 + 25].slice(1, -1).split('","');
+  expect(mid[5]).toBe("K");
+  expect(Number(mid[6])).toBeCloseTo(349.2979, 4);
+  expect(Number(mid[7])).toBeCloseTo(0.3);
+  expect(Number(mid[9])).toBeCloseTo(0.2);
+  await page.getByLabel("Top and bottom").selectOption("Insulated");
+  await expect(page.getByLabel("Edge temperature")).toHaveCount(0);
+  await page.getByRole("button", { name: "Run simulation" }).click();
+  await expect(canvas).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(
+    await page.evaluate(() => document.body.scrollWidth),
+  ).toBeLessThanOrEqual(390);
+});

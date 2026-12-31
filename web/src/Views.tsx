@@ -1,3 +1,4 @@
+import { FieldView } from "./FieldView";
 import { useRef, useState, useEffect } from "react";
 import { Box, ChartLine, Maximize2, Minimize2, Table2 } from "lucide-react";
 import { display, displayUnit, fmt, type Run, type Curve } from "./data";
@@ -309,9 +310,18 @@ function States({ run }: { run: Run }) {
   );
 }
 export function Model({ run }: { run: Run }) {
+  if (run.result.grids?.length)
+    return (
+      <FieldView
+        fields={run.result.grids}
+        width={Number(run.case.inputs.width)}
+        height={Number(run.case.inputs.height)}
+      />
+    );
   switch (run.case.solver) {
     case "pipe":
       return <PipeView run={run} />;
+    case "forced":
     case "vibration":
       return <MotionView run={run} />;
     case "transient":
@@ -607,6 +617,8 @@ function MotionView({ run }: { run: Run }) {
   const x = run.result.curves[0];
   const [i, set] = useState(0);
   const peak = Math.max(...x.y.map(Math.abs));
+  const force =
+    run.case.solver === "forced" ? run.result.curves[3].y[i] : undefined;
   const pos = 365 + (peak ? (x.y[i] / peak) * 135 : 0);
   const spring = Array.from({ length: 21 }, (_, j) => {
     const dx = (pos - 145) / 20;
@@ -625,7 +637,8 @@ function MotionView({ run }: { run: Run }) {
     <section className="card">
       <header>
         <Box />
-        Mass and spring<span className="push modeTag">{regime}</span>
+        {force === undefined ? "Mass and spring" : "Harmonic drive"}
+        <span className="push modeTag">{regime}</span>
       </header>
       <div className="rod engineering">
         <svg
@@ -640,6 +653,21 @@ function MotionView({ run }: { run: Run }) {
             fill="none"
           />
           <path d="M365 32V209" stroke="#667b95" strokeDasharray="4 4" />
+          {force !== undefined && (
+            <g fill="#b44317">
+              <text x="56" y="23">
+                F = {fmt(force, 4)} N
+              </text>
+              {force !== 0 && (
+                <path
+                  d={`M${pos} 47h${(75 * force) / Number(run.case.inputs.amplitude)}l${-Math.sign(force) * 6} -4m0 8l${Math.sign(force) * 6} -4`}
+                  stroke="#de5920"
+                  strokeWidth="3"
+                  fill="none"
+                />
+              )}
+            </g>
+          )}
           <text x="365" y="23" textAnchor="middle">
             Equilibrium
           </text>

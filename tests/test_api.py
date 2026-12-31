@@ -15,10 +15,12 @@ def test_catalog() -> None:
     assert client.get("/api/v1/health").json()["status"] == "ok"
     assert set(s["id"] for s in client.get("/api/v1/solvers").json()) == {
         "heat",
+        "plate",
         "beam",
         "brayton",
         "transient",
         "vibration",
+        "forced",
         "pipe",
     }
     assert route in client.get("/openapi.json").json()["paths"]

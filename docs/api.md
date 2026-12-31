@@ -19,3 +19,10 @@ Send a UTF-8 object up to 16 KiB. Every case requires schema_version "1", solver
 Run JSON embeds normalized case, units, theory, software versions, numerical backend source SHA-256, method, elapsed solve milliseconds, metrics, SI curves, optional states, diagnostics, warnings and verification errors with absolute tolerances. Fingerprint is SHA-256 over normalized sorted compact case JSON including versions. Timings and environment are excluded. It identifies inputs, without authenticating results. Compare source digest and environment separately. Use the embedded case for replay. CSV is long-form with metadata, inputs and SI samples. It is for analysis, not reimport.
 
 The interface shows running while awaiting a request and reports errors directly. A failed request has no new saved result. Browser cases keep only the latest successful run. No server-side persistence or background jobs. Shape or meaning changes require a version bump and explicit migration with round-trip fixtures before accepting earlier inputs.
+
+## Fields and harmonic loads
+
+The optional `result.grids` array contains cell-centered fields. An absent or empty array means there are no fields. Each grid has a label, a unit, increasing `x` and `y` coordinates in metres and a rectangular `values` array. Entry `values[j][i]` belongs to `(x[i], y[j])`, with the origin at the lower left. For a field run, CSV adds `y` and `y_unit` after `x_unit`. Nonfield rows leave these cells empty. Each field contributes one row per cell in ascending y and then x order.
+
+- [Plate](../examples/plate.json) returns temperature in K and two signed flux densities in W/m². Use `sides="Fixed"` with a single `edge` temperature for the top and bottom. Omit `edge` when using `sides="Insulated"`.
+- [Forced vibration](../examples/forced.json) takes cosine force amplitude in N and frequency in Hz. Positive damping adds steady response and sweep curves. Use the curve axis labels to distinguish time from frequency. The lag is in radians.

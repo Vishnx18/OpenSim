@@ -36,12 +36,23 @@ class Curve(Strict):
     y: list[float]
 
 
+class ScalarGrid(Strict):
+    """Cell-centered samples in SI. Rows increase in y, columns in x."""
+
+    label: str
+    unit: str
+    x: list[float]
+    y: list[float]
+    values: list[list[float]]
+
+
 class Result(Strict):
     metrics: list[Metric]
     curves: list[Curve]
     diagnostics: list[Metric]
     warnings: list[str] = []
     states: list[dict[str, float]] = []
+    grids: list[ScalarGrid] = []
 
 
 class Evidence(Strict):

@@ -67,3 +67,35 @@ For mean speed U (m/s), length L, internal diameter D, absolute roughness ε (al
 - Reject 2000<Re<4000. For 4000≤Re≤10⁷ and ε/D≤0.05 solve y+2 log₁₀[ε/(3.7D)+2.51y/Re]=0 for y=1/√f using Brent's method on [1,30] with absolute tolerance 10⁻¹². The displayed residual measures the equation error. Hydraulic predictions retain empirical correlation uncertainty.
 
 Entrance length warnings are heuristics. Excludes fittings, elevation head, cavitation, pump efficiency and compressibility. See Colebrook (1939), *Turbulent Flow in Pipes, with Particular Reference to the Transition Region between the Smooth and Rough Pipe Laws*, and White, *Fluid Mechanics*, viscous flow in ducts.
+
+## Harmonic excitation · forced 1.0.0
+
+Let ωₙ=√(k/m), fₙ=ωₙ/(2π), r=f/fₙ and θ=ωₙt. For the same linear spring, mass and viscous damper used in free vibration, apply F cos(2πft) newtons from t=0. Rightward is positive. Write u=(F/k)cos(rθ) and w=(F/k)sin(rθ). With derivatives taken with respect to θ the four-state equation is
+
+    x′ = v/ωₙ
+    (v/ωₙ)′ = −x − 2ζ(v/ωₙ) + u
+    u′ = −r w
+    w′ = r u.
+
+Advance by the matrix exponential of this constant generator times Δθ. This includes the specified initial displacement and velocity even at exact resonance. The drive diagnostic compares ku with the direct cosine evaluation. Sampling uses at least 40 intervals per natural and forcing period, subject to the time-window limit. A sampled peak can miss an extremum between samples.
+
+For positive damping the limiting response is X cos(2πft−φ). Substitution into the equation of motion gives
+
+    X = (F/k) / hypot(1−r², 2ζr)
+    φ = atan2(2ζr, 1−r²).
+
+Differentiating the squared denominator gives a positive-frequency maximum at r=√(1−2ζ²) only when ζ<1/√2. The sweep includes this peak and r=1. It covers 0≤r≤3 even when the chosen drive lies outside the sweep. Near-zero positive damping below 10⁻⁸ is excluded to limit numerical sensitivity. At zero damping the initial motion persists. At r=1 the response from rest is F t sin(ωₙt)/(2mωₙ). The time trace remains finite over any finite interval, and the long-time amplitude diverges. See Inman, *Engineering Vibration*, harmonic excitation.
+
+## Rectangular plate · plate 1.0.0
+
+Use width W and height H in metres with a lower-left origin, constant conductivity k and no loss through the broad faces. Prescribe left and right temperatures. The top and bottom have a common fixed temperature or zero normal flux. Steady conservation with volumetric generation g in W/m³ gives −k∇²T=g and q=−k∇T. Choose g=G or g=G sin(πx/W)sin(πy/H).
+
+Integrate over one rectangular cell per unit thickness. Across a vertical interior face the outward rate is k Δy (T_cell−T_neighbor)/Δx. For a prescribed face replace the neighbor temperature by the boundary value and use Δx/2. Insulated faces contribute zero. Swap x and y for horizontal faces. The four outward rates sum to g_center Δx Δy. A sparse direct solve gives the temperature rise above the left boundary.
+
+Summing all cells cancels internal face fluxes. Compare net outward boundary heat with the discrete source integral in W/m. This balance tests conservation separately from spatial accuracy. Flux maps average the two signed faces for each component. Discontinuous corner data can give mesh-dependent local fluxes. Extrema exclude boundary faces. Profiles use the central cell row or column, choosing the higher coordinate for even counts.
+
+For equal fixed edges T₀ and the sine source, direct differentiation gives
+
+    T = T₀ + G sin(πx/W) sin(πy/H) / [kπ²(W⁻² + H⁻²)].
+
+For a source-free plate with insulated top and bottom, T=T_left+(T_right−T_left)x/W. See Versteeg and Malalasekera, *An Introduction to Computational Fluid Dynamics: The Finite Volume Method*, diffusion problems.

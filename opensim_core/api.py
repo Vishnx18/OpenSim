@@ -17,7 +17,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.responses import Response
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from . import beam, brayton, heat, pipe, transient, vibration
+from . import beam, brayton, forced, heat, pipe, plate, transient, vibration
 from .sdk import Case, Context, Evidence, Result, Solver, Strict
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -32,10 +32,12 @@ registry: dict[str, Solver[Any]] = {
     s.id: s
     for s in (
         heat.plugin,
+        plate.plugin,
         beam.plugin,
         brayton.plugin,
         transient.plugin,
         vibration.plugin,
+        forced.plugin,
         pipe.plugin,
     )
 }

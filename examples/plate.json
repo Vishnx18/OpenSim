@@ -1,0 +1,1 @@
+{"schema_version":"1","solver":"plate","version":"1.0.0","units":"SI","inputs":{"width":0.6,"height":0.4,"conductivity":20,"pattern":"Sine product","generation":100000,"left":293.15,"right":293.15,"sides":"Fixed","edge":293.15,"nx":51,"ny":35}}

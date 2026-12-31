@@ -382,6 +382,25 @@ function App({ solvers, initial }: { solvers: Solver[]; initial: Saved }) {
               {s.name}
             </div>
             <Inputs s={s} data={data} edit={edit} />
+            {s.id === "forced" && run && (
+              <button
+                type="button"
+                className="outline tune"
+                onClick={() => {
+                  const tuned = {
+                    ...data,
+                    frequency: run.result.metrics[0].value,
+                  };
+                  edit(tuned);
+                  void solve({
+                    ...current,
+                    item: makeCase(s, tuned, current.item.inputs),
+                  });
+                }}
+              >
+                Run at natural frequency
+              </button>
+            )}
           </fieldset>
         </form>
         {run ? (

@@ -61,6 +61,17 @@ def measure() -> None:
             result.diagnostics[0].value,
         )
 
+    plate = Case.model_validate_json(Path("examples/plate.json").read_text())
+    plate.inputs.update(width=1.0, height=1.0, generation=40 * pi**2)
+    print("cells per axis | max temperature error K | energy imbalance W/m (sine plate)")
+    for n in [9, 18, 36, 72]:
+        plate.inputs.update(nx=n, ny=n)
+        result = calculate(plate).result
+        field = result.grids[0]
+        grid_x, grid_y = np.meshgrid(field.x, field.y)
+        exact = 293.15 + np.sin(pi * grid_x) * np.sin(pi * grid_y)
+        print(n, np.max(abs(field.values - exact)), result.diagnostics[0].value)
+
 
 if __name__ == "__main__":
     measure()

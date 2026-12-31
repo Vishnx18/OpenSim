@@ -5,3 +5,5 @@
 Initial local workbench with bounded steady heat, beam and ideal Brayton calculations, API v1, schema-driven inputs, IndexedDB snapshots, visualizations, run manifests, verification cases, contributor exercise and local tooling.
 
 Added a shared desktop ZIP, example check command, cross-platform CI definition, transient rod cooling with a time slider, free vibration with an interactive spring and circular pipe friction with laminar and turbulent regimes.
+
+Added forced vibration with harmonic loading, a frequency sweep and natural-frequency tuning. Added steady 2D plate conduction with a cell probe, temperature and flux maps, profile plots, and SI field export. Existing case inputs are unchanged.
