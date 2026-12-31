@@ -1,0 +1,1 @@
+{"schema_version":"1","solver":"pipe","version":"1.0.0","units":"SI","inputs":{"length":10,"diameter":0.02,"roughness":0,"density":1000,"viscosity":0.001,"velocity":0.05}}

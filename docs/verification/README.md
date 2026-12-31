@@ -55,3 +55,17 @@ To assemble the prebuilt download, use the tracked source files, add web/dist fr
 Python 3.14.11 pip downloaded 16 runtime wheels per target, enforcing the SHA-256 hashes exported from uv.lock. The selected platform tags were win_amd64, win_arm64, macosx_14_0_arm64, macosx_14_0_x86_64, manylinux_2_28_x86_64 and manylinux_2_28_aarch64. Linux also allowed the matching manylinux2014 compatibility tag. This checks distribution availability only. Linux x86-64 is the sole native runtime tested here. CI now specifies Ubuntu, macOS and Windows hosted runners for Python 3.14 plus a Linux 3.12 source regression. Windows hosted CI is not a Windows 11 desktop test. No remote CI run is claimed.
 
 Run `python scripts/bundle.py ../OpenSim.zip` with Git, uv, Node and npm available. The script archives committed HEAD, builds web assets in temporary storage, adds hash-locked runtime requirements and checks archive integrity. Choose a new output filename each time. No publishing is performed.
+
+## Six-model desktop build
+
+From a clean source export on Linux x86-64 and CPython 3.14.11, `python3.14 dev.py setup`, `python3.14 dev.py bench` and `python3.14 dev.py verify` passed. The expanded suite includes 100 pytest, 2 Vitest and 8 Chromium tests, with the existing Starlette warning. Lint, formatting, static checks, Bandit and production build passed. [Measurements](six-models.txt) include all six examples. The earlier three-model checks and measurements above describe the previous milestone.
+
+| Additional solver | Independent checks | Largest live reference error | Limit for those fixtures |
+| --- | --- | --- | --- |
+| Transient rod 1.0.0 | Isothermal and first sine mode at 40 s | 0.0748745 K | 0.08 K for the pulse, 10⁻¹⁰ K for zero amplitude |
+| Free vibration 1.0.0 | Quarter period, critical decay, two exponential modes | 1.11×10⁻¹⁶ m | 10⁻¹² m |
+| Pipe friction 1.0.0 | Laminar f=0.064 and smooth turbulent f≈0.01798977308427 | 0 in these binary64 comparisons | 10⁻¹¹ dimensionless |
+
+For the pulse, the exact center is 20 + 80 exp(−π²/10) °C, and the reported 49.8915 °C differs by under 0.1% of the initial rise. The discrete heat imbalance was 6.78×10⁻⁷ J/m² over 1.276×10⁷ J/m² removed. At fixed 101 nodes the time error relative to continuous-time discrete-space evolution dropped from 0.57139 K to 0.03626 K over 25 to 400 steps. At fixed 200 steps the spatial error compared with backward Euler on the continuous spatial mode dropped from 0.24161 K to 0.000943 K over 11 to 161 nodes. Tests require refinement ratios within 2% of 2 and 4 respectively for the selected meshes.
+
+Vibration checks compare x and v against a separate state-matrix exponential across eight damping ratios with 2×10⁻¹² absolute tolerance. Mechanical energy must be nonincreasing within 10⁻¹² J. Pipe tests separately use Hagen–Poiseuille flow and choose roughness to yield known 1/√f values of 4, 5, 6 and 7. The near-roundoff limits check the algebra and scalar root, not measured material or friction accuracy. The browser tests include the transient field slider, rejected grids, a damping change, a run export, mobile pipe flow and rejected transitional flow.

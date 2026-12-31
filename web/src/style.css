@@ -807,3 +807,40 @@ pre {
 .scroll th {
   padding: 12px 10px;
 }
+.scrub {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 15px 20px;
+  margin: 0;
+  border-top: 1px solid var(--line);
+  background: white;
+}
+.scrub input {
+  flex: 1;
+  min-width: 80px;
+  accent-color: var(--blue);
+}
+.scrub span {
+  min-width: 118px;
+  font-variant-numeric: tabular-nums;
+}
+.modeTag {
+  color: #1a5db1;
+  font-size: 12px;
+  font-weight: 550;
+  letter-spacing: 0;
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: #edf5ff;
+}
+.engineering {
+  font-size: 16px;
+  fill: #304967;
+  font-weight: 520;
+  padding-top: 16px;
+}
+.chart select {
+  min-width: 0;
+  max-width: 57%;
+}

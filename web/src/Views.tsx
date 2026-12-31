@@ -13,10 +13,9 @@ const colors = [
   "#ff5021",
   "#dd2029",
 ];
-function Rod({ run, mesh }: { run: Run; mesh: boolean }) {
-  const c = run.result.curves[0];
-  const min = Math.min(...c.y),
-    max = Math.max(...c.y);
+function Rod({ c, mesh, scale }: { c: Curve; mesh: boolean; scale: Curve }) {
+  const min = Math.min(...scale.y),
+    max = Math.max(...scale.y);
   const color = (t: number) => {
     const z =
       ((t - min < 0 ? 0 : t - min) /
@@ -311,6 +310,11 @@ function States({ run }: { run: Run }) {
 }
 export function Model({ run }: { run: Run }) {
   switch (run.case.solver) {
+    case "pipe":
+      return <PipeView run={run} />;
+    case "vibration":
+      return <MotionView run={run} />;
+    case "transient":
     case "heat":
       return <HeatModel run={run} />;
     case "beam":
@@ -327,6 +331,11 @@ export function Model({ run }: { run: Run }) {
 }
 
 function HeatModel({ run }: { run: Run }) {
+  const frames =
+    run.case.solver === "transient"
+      ? run.result.curves.slice(2)
+      : [run.result.curves[0]];
+  const [frame, setFrame] = useState(frames.length - 1);
   const [mesh, setMesh] = useState(false),
     [full, setFull] = useState(false);
   return (
@@ -358,7 +367,21 @@ function HeatModel({ run }: { run: Run }) {
           {full ? <Minimize2 /> : <Maximize2 />}
         </button>
       </header>
-      <Rod run={run} mesh={mesh} />
+      <Rod c={frames[frame]} mesh={mesh} scale={frames[0]} />
+      {frames.length > 1 && (
+        <label className="scrub">
+          <span>{frames[frame].title}</span>
+          <input
+            type="range"
+            aria-label="Cooling snapshot"
+            aria-valuetext={frames[frame].title}
+            min="0"
+            max={frames.length - 1}
+            value={frame}
+            onChange={(e) => setFrame(Number(e.target.value))}
+          />
+        </label>
+      )}
     </section>
   );
 }
@@ -576,6 +599,160 @@ export function Charts({ run }: { run: Run }) {
       ) : (
         <Plot key={i} c={c} />
       )}
+    </section>
+  );
+}
+
+function MotionView({ run }: { run: Run }) {
+  const x = run.result.curves[0];
+  const [i, set] = useState(0);
+  const peak = Math.max(...x.y.map(Math.abs));
+  const pos = 365 + (peak ? (x.y[i] / peak) * 135 : 0);
+  const spring = Array.from({ length: 21 }, (_, j) => {
+    const dx = (pos - 145) / 20;
+    return 74 + j * dx + "," + (j === 0 || j === 20 ? 92 : j % 2 ? 73 : 111);
+  }).join(" ");
+  const z = Number(run.case.inputs.damping);
+  const regime =
+    z === 0
+      ? "Undamped"
+      : z === 1
+        ? "Critical"
+        : z < 1
+          ? "Underdamped"
+          : "Overdamped";
+  return (
+    <section className="card">
+      <header>
+        <Box />
+        Mass and spring<span className="push modeTag">{regime}</span>
+      </header>
+      <div className="rod engineering">
+        <svg
+          viewBox="0 0 640 240"
+          role="img"
+          aria-label={`Spring displacement ${fmt(x.y[i])} m at ${fmt(x.x[i])} s, travel scaled for display`}
+        >
+          <path
+            d="M50 40V190H580"
+            stroke="#556b85"
+            strokeWidth="7"
+            fill="none"
+          />
+          <path d="M365 32V209" stroke="#667b95" strokeDasharray="4 4" />
+          <text x="365" y="23" textAnchor="middle">
+            Equilibrium
+          </text>
+          <path
+            d={`M50 92H74M${pos - 71} 92h22`}
+            stroke="#306ace"
+            strokeWidth="4"
+          />
+          <polyline
+            points={spring}
+            fill="none"
+            stroke="#306ace"
+            strokeWidth="3.5"
+            strokeLinejoin="round"
+          />
+          {z > 0 && (
+            <g stroke="#516889" strokeWidth="4" fill="none">
+              <path d={`M50 148H100m${pos - 166} -17H100v34H${pos - 66}`} />
+              <path d={`M${pos - 90} 132v32m0-16h40`} />
+            </g>
+          )}
+          <rect
+            x={pos - 50}
+            y="63"
+            width="100"
+            height="115"
+            rx="9"
+            fill="#235fce"
+          />
+          <text x={pos} y="124" textAnchor="middle" fill="white">
+            {fmt(Number(run.case.inputs.mass), 4)} kg
+          </text>
+          <circle cx={pos - 33} cy="181" r="6" fill="#344866" />
+          <circle cx={pos + 33} cy="181" r="6" fill="#344866" />
+          <text x="320" y="227" textAnchor="middle">
+            x = {fmt(x.y[i])} m · Travel scaled for display
+          </text>
+        </svg>
+      </div>
+      <label className="scrub">
+        <span>Time {fmt(x.x[i])} s</span>
+        <input
+          type="range"
+          aria-label="Motion time"
+          aria-valuetext={fmt(x.x[i]) + " s"}
+          min="0"
+          max={x.x.length - 1}
+          value={i}
+          onChange={(e) => set(Number(e.target.value))}
+        />
+      </label>
+    </section>
+  );
+}
+
+function PipeView({ run }: { run: Run }) {
+  const velocity = run.result.curves[1];
+  const input = run.case.inputs;
+  const loss = run.result.curves[0].y.at(-1)!;
+  return (
+    <section className="card">
+      <header>
+        <Box />
+        Pipe flow
+        <span className="push modeTag">
+          {velocity ? "Laminar" : "Turbulent"}
+        </span>
+      </header>
+      <div className="rod engineering">
+        <svg
+          viewBox="0 0 640 260"
+          role="img"
+          aria-label={`Pressure decreases by ${fmt(loss)} Pa over ${input.length} m`}
+        >
+          <defs>
+            <linearGradient id="pressure">
+              <stop stopColor="#2363c8" />
+              <stop offset="1" stopColor="#a1dafa" />
+            </linearGradient>
+          </defs>
+          <text x="62" y="42">
+            Inlet · 0 Pa
+          </text>
+          <text x="578" y="42" textAnchor="end">
+            Outlet · −{fmt(loss)} Pa
+          </text>
+          <rect x="60" y="68" width="520" height="118" fill="url(#pressure)" />
+          <path d="M56 67H584M56 187H584" stroke="#455b74" strokeWidth="9" />
+          {Array.from({ length: velocity ? 9 : 1 }, (_, i) => {
+            const y = velocity ? 80 + i * 11.75 : 127;
+            const len = velocity
+              ? (132 * velocity.y[10 + i * 10]) / Number(input.velocity)
+              : 220;
+            return (
+              <path
+                key={i}
+                d={`M180 ${y}h${len}m-8 -4l8 4-8 4`}
+                fill="none"
+                stroke="white"
+                strokeWidth="2.4"
+              />
+            );
+          })}
+          <text x="320" y="218" textAnchor="middle">
+            {fmt(Number(input.length))} m long · Ø {fmt(Number(input.diameter))}{" "}
+            m
+          </text>
+          <text x="320" y="244" textAnchor="middle">
+            Pressure relative to inlet ·{" "}
+            {velocity ? "Scaled velocity profile" : "Flow direction"}
+          </text>
+        </svg>
+      </div>
     </section>
   );
 }

@@ -17,7 +17,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.responses import Response
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from . import beam, brayton, heat
+from . import beam, brayton, heat, pipe, transient, vibration
 from .sdk import Case, Context, Evidence, Result, Solver, Strict
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -28,7 +28,17 @@ SOURCE = hashlib.sha256(
         for path in sorted((ROOT / "opensim_core").glob("*.py"))
     )
 ).hexdigest()
-registry: dict[str, Solver[Any]] = {s.id: s for s in (heat.plugin, beam.plugin, brayton.plugin)}
+registry: dict[str, Solver[Any]] = {
+    s.id: s
+    for s in (
+        heat.plugin,
+        beam.plugin,
+        brayton.plugin,
+        transient.plugin,
+        vibration.plugin,
+        pipe.plugin,
+    )
+}
 slots = BoundedSemaphore(2)
 
 

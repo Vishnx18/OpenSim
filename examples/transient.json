@@ -1,0 +1,1 @@
+{"schema_version":"1","solver":"transient","version":"1.0.0","units":"SI","inputs":{"length":0.2,"conductivity":200,"density":2500,"capacity":800,"sink":293.15,"amplitude":80,"duration":40,"nodes":101,"steps":200}}

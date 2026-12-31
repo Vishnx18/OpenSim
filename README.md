@@ -43,6 +43,13 @@ The first visit solves the illustrative aluminum rod. Change the length from 1 t
 | [Rod](examples/heat.json) | Midpoint 333.15 K | Steady finite differences, 373.15 and 293.15 K ends |
 | [Steel beam](examples/beam.json) | Center sag 0.000125 m | Simple supports, central 1,200 N |
 | [Ideal Brayton](examples/brayton.json) | Efficiency 44.7955243% | Constant specific heats, pressure ratio 8 |
+| [Cooling pulse](examples/transient.json) | Exact center 49.8166 °C after 40 s | Backward Euler, 101 nodes and 200 steps |
+| [Damped oscillator](examples/vibration.json) | Undamped natural frequency 1.59155 Hz | Exact linear free response |
+| [Water line](examples/pipe.json) | Pressure loss 40 Pa | Fully developed flow at Re 1,000 |
+
+Use the time slider on the cooling pulse or oscillator to inspect a saved instant. Switch the water line to 5 m/s for the smooth turbulent example. The pipe model rejects transitional flow.
+
+![Damped oscillator after 1.5 seconds, with the exact free response plotted below](docs/vibration.png)
 
 **New case** guides model setup. Ranges and defaults appear when a field receives focus. Inputs labeled °C are converted to K. Run details explain signs and verification. Use the selector above the plot, the arrow keys and the table view to inspect values. Only the deflected beam shape is scaled. The rod diameter is schematic.
 
@@ -63,6 +70,6 @@ Skip the browser install if /usr/bin/chromium is already available. On Linux lac
 
 [Architecture](docs/architecture.md) · [Theory and references](docs/theory.md) · [Solver tutorial](docs/sdk.md) · [Security](SECURITY.md) · [Dependency notices](docs/dependencies.md) · [Contributing](CONTRIBUTING.md) · [Roadmap](ROADMAP.md) · [Status](STATUS.md)
 
-React, TypeScript and local SVG views share one FastAPI process with a typed Python registry and SciPy/NumPy. Each request is a bounded synchronous solve. There is no queue, cancellation API or remote storage. The three models cover steady rods, linear slender beams and ideal air cycles. No general FEM, CFD, transient solver or certification is supplied.
+React, TypeScript and local SVG views share one FastAPI process with a typed Python registry and SciPy/NumPy. Each request is a bounded synchronous solve. There is no queue, cancellation API or remote storage. The six models cover steady and transient rods, linear slender beams, ideal air cycles, free vibration and pipe friction. No general FEM, CFD or certification is supplied.
 
 Original code uses [Apache-2.0](LICENSE) for permissive reuse and its explicit patent grant. Third-party licenses remain in force. Founder and maintainer: Vishnu Karthick Pandian C, B.Tech Mechanical Engineering, Amrita Vishwa Vidyapeetham, Coimbatore, India. This independent project implies no institutional endorsement or employment. The initial implementation and documentation were AI-assisted. See [governance and naming](GOVERNANCE.md) before any release.

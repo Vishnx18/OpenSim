@@ -38,3 +38,32 @@ States 1–4 are compressor inlet, compressor outlet, turbine inlet and turbine 
     η = w_net/q_in = 1−1/f
 
 These are positive work and heat magnitudes in J/kg. Power needs a mass flow rate. Specific volume v=RT/p (m³/kg). Entropy s=cp ln(T/T₁)−R ln(p/p₁) in J/(kg·K) uses s₁=0. Compression and expansion are isentropic with geometrically spaced pressures. Heat transfer is isobaric with linear temperature sampling. Each path has 40 intervals for display only. Neglect pressure losses and variation in cp. No combustion chemistry, liquid water, phase changes or real turbine efficiencies. See Çengel & Boles, *Thermodynamics: An Engineering Approach*, 8th ed., gas power cycles.
+
+## Transient cooling · transient 1.0.0
+
+The rod has length L (m), density ρ (kg/m³), specific heat cp (J/kg·K), conductivity k (W/m·K) and fixed end temperature Tₑ (K). No generation, radiation or side exchange. Let α=k/(ρcp) and u=T−Tₑ. The initial rise A sin(πx/L) has amplitude A in K. Separation of variables gives
+
+    uₜ = αuₓₓ
+    u(x,t) = A sin(πx/L) exp(−απ²t/L²).
+
+With spacing h and step Δt, r=αΔt/h². Solve (1+2r)uᵢⁿ⁺¹−r(uᵢ₋₁ⁿ⁺¹+uᵢ₊₁ⁿ⁺¹)=uᵢⁿ for the interior using one banded Cholesky factorization. Backward Euler is first order in time and centered differences are second order in space. The time limit αΔtπ²/L² ≤ 1 is an accuracy guard. Stability alone gives no error guarantee.
+
+The discrete heat removed per area (J/m²) sums kΔt(u₁+uₙ₋₂)/h at new time levels. Compare with ρcp h times the sum of lost interior temperature rise. The plotted final flux uses second-order derivatives, positive rightward. Eleven field snapshots share the initial color scale. The final maximum error compares all nodes with the analytic solution. See LeVeque, *Finite Difference Methods for Ordinary and Partial Differential Equations*, diffusion equations.
+
+## Linear free vibration · vibration 1.0.0
+
+A single mass m (kg) moves rightward by x (m) from equilibrium against stiffness k (N/m) and viscous damping c (N·s/m). With ω=√(k/m), ζ=c/(2mω) and a=ζω, the solution to mx″+cx′+kx=0 is
+
+    x = x₀ C + (v₀+a x₀) S
+    v = v₀ C − (a v₀ + ω² x₀) S.
+
+For ζ<1 take b=ω√(1−ζ²), C=e⁻ᵃᵗ cos(bt), S=e⁻ᵃᵗ sin(bt)/b. At critical damping use C=e⁻ᵃᵗ and S=tC. For ζ>1 take b=ω√(ζ²−1) and use cosh and sinh instead, evaluated via decaying exponentials to avoid overflow. The undamped frequency is ω/(2π) Hz. Mechanical energy (mv²+kx²)/2 has derivative −cv². Curves sample the closed form. The schematic scales displacement by the sampled peak. It does not represent physical clearance. Excludes excitation, friction, nonlinearity and other modes. See Inman, *Engineering Vibration*, free vibration.
+
+## Circular pipe friction · pipe 1.0.0
+
+For mean speed U (m/s), length L, internal diameter D, absolute roughness ε (all m), density ρ (kg/m³) and dynamic viscosity μ (Pa·s), define Re=ρUD/μ. Assume fully developed single-phase incompressible Newtonian flow in a horizontal straight pipe. Darcy friction loss is Δp=f(L/D)ρU²/2 (Pa). Wall shear magnitude is ΔpD/(4L), flow Q=πD²U/4 and hydraulic power ΔpQ (W). The diagram references inlet pressure, without an absolute pressure prediction.
+
+- For Re≤2000 use f=64/Re and u(y)=2U[1−(2y/D)²] on −D/2≤y≤D/2.
+- Reject 2000<Re<4000. For 4000≤Re≤10⁷ and ε/D≤0.05 solve y+2 log₁₀[ε/(3.7D)+2.51y/Re]=0 for y=1/√f using Brent's method on [1,30] with absolute tolerance 10⁻¹². The displayed residual measures the equation error. Hydraulic predictions retain empirical correlation uncertainty.
+
+Entrance length warnings are heuristics. Excludes fittings, elevation head, cavitation, pump efficiency and compressibility. See Colebrook (1939), *Turbulent Flow in Pipes, with Particular Reference to the Transition Region between the Smooth and Rough Pipe Laws*, and White, *Fluid Mechanics*, viscous flow in ducts.

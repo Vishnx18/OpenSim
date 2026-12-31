@@ -1,12 +1,14 @@
 {
   "version": "0.1.0a1",
-  "milestone": "local verified three-model alpha",
+  "milestone": "six-model desktop alpha",
   "publication": "local only",
   "completed": [
     "0: inspection, ADR, locked bootstrap, health, CI definition",
     "1: rod through browser and exports, independent profiles and refinement",
     "2: beam and Brayton, schema SDK, local case library, wizard and provenance",
-    "3: contributor package, notices, docs, screenshot, clean-source checks"
+    "3: contributor package, notices, docs, screenshot, clean-source checks",
+    "Portable bundle and native CI definition for Windows, macOS and Linux",
+    "Verified transient heat, free vibration and pipe flow with interactive views"
   ],
   "commands": [
     {
@@ -40,12 +42,20 @@
     {
       "command": ".venv/bin/detect-secrets scan",
       "result": "no matches in tracked files"
+    },
+    {
+      "command": "python3.14 dev.py verify",
+      "result": "110 tests passed on Linux x86-64 CPython 3.14.11 from a clean export"
+    },
+    {
+      "command": "python3.14 dev.py bench",
+      "result": "docs/verification/six-models.txt"
     }
   ],
   "tests": {
-    "pytest": 65,
+    "pytest": 100,
     "vitest": 2,
-    "playwright": 5,
+    "playwright": 8,
     "failed": 0,
     "skipped": 0,
     "other": "Ruff, mypy, Bandit, ESLint, Prettier, TypeScript, Vite passed"
@@ -62,8 +72,8 @@
     "independent verification and dependency review",
     "phase 4 research roadmap"
   ],
-  "next": "Add backward Euler transient conduction with initial conditions and sine-mode convergence tests",
-  "resume": "python dev.py verify && python dev.py run",
+  "next": "Verify hosted OS matrix when authorized. Next solver increment: forced vibration with resonance checks.",
+  "resume": "python3.14 dev.py setup && python3.14 dev.py verify",
   "windows11": {
     "target": "Windows 11 x64, CPython 3.14, Node 24",
     "native_run": "pending",
@@ -79,5 +89,21 @@
     "resume": "py -3.14 scripts/check_windows11.py",
     "output": "windows11-test.log",
     "bundle_start": "Start-OpenSim.cmd"
+  },
+  "desktop": {
+    "python": "3.14",
+    "native_passed": [
+      "linux-x86_64"
+    ],
+    "wheel_targets": [
+      "win_amd64",
+      "win_arm64",
+      "macosx_14_0_arm64",
+      "macosx_14_0_x86_64",
+      "manylinux_2_28_aarch64",
+      "manylinux_2_28_x86_64"
+    ],
+    "package": "python scripts/bundle.py ../OpenSim.zip",
+    "check": "python3.14 start.py --check"
   }
 }

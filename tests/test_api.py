@@ -13,7 +13,14 @@ sample = json.loads(Path("examples/heat.json").read_text())
 
 def test_catalog() -> None:
     assert client.get("/api/v1/health").json()["status"] == "ok"
-    assert set(s["id"] for s in client.get("/api/v1/solvers").json()) == {"heat", "beam", "brayton"}
+    assert set(s["id"] for s in client.get("/api/v1/solvers").json()) == {
+        "heat",
+        "beam",
+        "brayton",
+        "transient",
+        "vibration",
+        "pipe",
+    }
     assert route in client.get("/openapi.json").json()["paths"]
     result = client.post(route, json=sample).json()
     assert client.post("/api/v1/validate", json=result["case"]).json() == sample

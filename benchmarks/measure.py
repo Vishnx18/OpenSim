@@ -3,6 +3,7 @@
 import json
 import platform
 import statistics
+from math import exp, pi, sin
 from pathlib import Path
 from time import perf_counter
 
@@ -26,6 +27,22 @@ def measure() -> None:
         print("20 warm calculate() calls, median ms", statistics.median(timings))
         print(json.dumps([e.model_dump() for e in run.verification]))
         print("diagnostics", run.result.diagnostics)
+    pulse = Case.model_validate_json(Path("examples/transient.json").read_text())
+    print("time steps | nodal amplitude time error K | final continuous error K (101 nodes)")
+    exact_discrete = 80 * exp(-4000 * sin(pi / 200) ** 2)
+    for steps in [25, 50, 100, 200, 400]:
+        pulse.inputs.update(steps=steps)
+        result = calculate(pulse).result
+        print(
+            steps,
+            abs(result.metrics[0].value - 293.15 - exact_discrete),
+            result.diagnostics[0].value,
+        )
+    print("nodes | spatial error K vs backward Euler with exact spatial mode (200 steps)")
+    for nodes in [11, 21, 41, 81, 161]:
+        pulse.inputs.update(steps=200, nodes=nodes)
+        result = calculate(pulse).result
+        print(nodes, abs(result.metrics[0].value - 293.15 - 80 * (1 + pi**2 / 2000) ** (-200)))
     print("nodes | max nodal K | max midpoint interpolation K | max flux W/m² | balance W/m²")
     rod = Case.model_validate_json(Path("examples/heat.json").read_text())
     rod.inputs.update(length=2, conductivity=4, generation=400, left=380, right=300)

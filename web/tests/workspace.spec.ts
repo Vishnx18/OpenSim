@@ -92,12 +92,69 @@ test("convection, verification, plot values and import errors", async ({
   await page.getByLabel("Show table").click();
   await expect(page.locator("tbody tr")).toHaveCount(51);
   await page.getByText("Case library").click();
-  await page
-    .locator("input[type=file]")
-    .setInputFiles({
-      name: "bad.json",
-      mimeType: "application/json",
-      buffer: Buffer.from('{"schema_version":"999"}'),
-    });
+  await page.locator("input[type=file]").setInputFiles({
+    name: "bad.json",
+    mimeType: "application/json",
+    buffer: Buffer.from('{"schema_version":"999"}'),
+  });
   await expect(page.getByRole("alert")).toContainText("Invalid case");
+});
+test("cooling pulse shows a time history and selectable fields", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Examples" }).click();
+  await page.getByText("Cooling pulse").click();
+  await expect(page.locator(".metrics")).toContainText("49.8915");
+  await expect(page.getByLabel("Cooling snapshot")).toHaveValue("10");
+  await page.getByLabel("Cooling snapshot").fill("0");
+  await expect(page.locator(".scrub")).toContainText("Field at 0 s");
+  await page
+    .getByLabel("Plot", { exact: true })
+    .selectOption({ label: "Final heat flux" });
+  await page.getByLabel("Nodes (odd)").fill("50");
+  await page.getByRole("button", { name: "Run simulation" }).click();
+  await expect(page.locator(".empty")).toContainText("odd node count");
+});
+test("inspect motion, change damping and export", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Examples" }).click();
+  await page.getByText("Damped oscillator").click();
+  await expect(page.locator(".metrics")).toContainText("1.59155");
+  await page.getByLabel("Motion time").fill("200");
+  await expect(page.locator(".scrub")).toContainText("1.5 s");
+  if (process.env.CAPTURE)
+    await page.screenshot({ path: "../docs/vibration.png", fullPage: true });
+  await page.getByLabel("Damping ratio").fill("1");
+  await page.getByRole("button", { name: "Run simulation" }).click();
+  await expect(page.locator(".modeTag")).toHaveText("Critical");
+  await page.getByRole("button", { name: "Export", exact: true }).click();
+  const wait = page.waitForEvent("download");
+  await page.getByText("Run manifest").click();
+  const data = JSON.parse(await readFile(await (await wait).path(), "utf8"));
+  expect(data.case.inputs.damping).toBe(1);
+  expect(data.result.curves[0].y[0]).toBe(0.05);
+});
+test("pipe regimes, mobile view and unsupported transition", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Examples" }).click();
+  await page.getByText("Water line").click();
+  await expect(page.locator(".metrics")).toContainText("40 Pa");
+  await page
+    .getByLabel("Plot", { exact: true })
+    .selectOption({ label: "Velocity profile" });
+  expect(
+    await page.evaluate(() => document.body.scrollWidth),
+  ).toBeLessThanOrEqual(390);
+  await page.getByText("Model setup").click();
+  await page.getByLabel("Mean speed").fill(".15");
+  await page.getByRole("button", { name: "Run simulation" }).click();
+  await expect(page.locator(".empty")).toContainText("Transition region");
+  await page.getByLabel("Mean speed").fill("5");
+  await page.getByRole("button", { name: "Run simulation" }).click();
+  await expect(page.locator(".modeTag")).toHaveText("Turbulent");
+  await expect(page.locator(".chart option")).toHaveCount(1);
 });

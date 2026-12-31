@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { openDB } from "idb";
 import {
+  Waves,
+  Timer,
+  Activity,
   Copy,
   Download,
   Flame,
@@ -32,7 +35,13 @@ export type Saved = {
   updated: number;
 };
 export const iconFor = (id: string) =>
-  id === "heat" ? <Flame /> : id === "beam" ? <Ruler /> : <Orbit />;
+  ({
+    heat: <Flame />,
+    beam: <Ruler />,
+    transient: <Timer />,
+    pipe: <Waves />,
+    vibration: <Activity />,
+  })[id] ?? <Orbit />;
 export const fresh = (name: string, item: Case): Saved => ({
   id: crypto.randomUUID(),
   name,

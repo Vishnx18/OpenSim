@@ -1,0 +1,1 @@
+{"schema_version":"1","solver":"vibration","version":"1.0.0","units":"SI","inputs":{"mass":2,"stiffness":200,"damping":0.08,"displacement":0.05,"velocity":0,"duration":3}}

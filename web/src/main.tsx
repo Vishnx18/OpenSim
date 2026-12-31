@@ -76,7 +76,7 @@ function Results({ s, run }: { s: Solver; run: Run }) {
           {run.result.metrics.map((m, i) => (
             <div className="metric" key={m.label}>
               <div className={"symbol s" + i}>
-                {s.id === "heat" ? (
+                {s.discipline === "Heat transfer" ? (
                   i < 2 ? (
                     <Thermometer />
                   ) : (
