@@ -2,7 +2,7 @@
 
 ## Configurable solids and 3D views
 
-[All 38 live comparisons](solid-checks.md) passed on Linux x86-64 with CPython 3.14.11. The [complete measurements](fourteen-tools.txt) include solver timings and the refinement series. Both a clean source export and the checkout passed 227 pytest, 6 Vitest and 21 Chromium tests after a test helper's return type was corrected. Ruff, mypy, Bandit, ESLint, Prettier, TypeScript and Vite passed. The 3D component is loaded on demand and exceeds Vite's default 500 kB chunk advisory at approximately 613 kB before compression. The existing Starlette client deprecation and optional ezdxf cache warning persist. npm audit reported no vulnerabilities.
+[All 38 live comparisons](solid-checks.md) passed on Linux x86-64 with CPython 3.14.11. The [complete measurements](fourteen-tools.txt) include solver timings and the refinement series. Both a clean source export and the checkout passed 227 pytest, 7 Vitest and 21 Chromium tests after a test helper's return type was corrected. Ruff, mypy, Bandit, ESLint, Prettier, TypeScript and Vite passed. The 3D component is loaded on demand and exceeds Vite's default 500 kB chunk advisory at approximately 613 kB before compression. The existing Starlette client deprecation and optional ezdxf cache warning persist. npm audit reported no vulnerabilities.
 
 | Example | Coarse | Medium | Fine |
 | --- | ---: | ---: | ---: |
@@ -14,7 +14,7 @@ The analytical two-layer test uses copper and steel blocks of lengths 0.1 and 0.
 
 The varying-profile examples have no asserted analytical field solution. Refinement, end-flow balance, signed axial and transverse fluxes, a zero-drop case, and invalid or disconnected profiles are covered. At medium resolution the heat and current examples have relative end-flow imbalances below 10⁻¹³. Check refinement for each new design. Local gradients near corners can remain sensitive to cell size.
 
-Browser tests cover each earlier model's 3D view, camera rotation, custom section editing, split, reorder, property transfer, saving and reloading, small screens, fallback without WebGL, sample probes and downloads. A signed-volume integral of the extruded bracket STL matches 29,200 mm² times its 50 mm depth. meshio readback checks hexahedral ordering, positive volumes, section ownership and density for all three assemblies. No CAD, slicer or ParaView GUI was used. Check STL topology before any fabrication.
+A geometry test checks that the cell overlay has four edges per quadrilateral while the surface retains two rendering triangles. Browser tests cover each earlier model's 3D view, camera rotation, custom section editing, split, reorder, property transfer, saving and reloading, small screens, fallback without WebGL, sample probes and downloads. A signed-volume integral of the extruded bracket STL matches 29,200 mm² times its 50 mm depth. meshio readback checks hexahedral ordering, positive volumes, section ownership and density for all three assemblies. No CAD, slicer or ParaView GUI was used. Check STL topology before any fabrication.
 
 Windows-targeted mypy passed on 36 Python files. The desktop Python requirements are byte-identical to the preceding verified 27-wheel list for six target platforms. Three.js is in the prebuilt web assets. Native testing remains limited to Linux x86-64.
 

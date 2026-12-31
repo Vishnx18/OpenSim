@@ -18,15 +18,22 @@ export class Faces {
   positions: number[] = [];
   colors: number[] = [];
   ids: number[] = [];
-  triangle(a: Point, b: Point, c: Point, color: string, id = -1) {
+  private perimeter: number[] = [];
+  private append(a: Point, b: Point, c: Point, color: string, id: number) {
     this.positions.push(...a, ...b, ...c);
     const rgb = new T.Color(color).toArray();
     this.colors.push(...rgb, ...rgb, ...rgb);
     this.ids.push(id);
   }
+  triangle(a: Point, b: Point, c: Point, color: string, id = -1) {
+    this.append(a, b, c, color, id);
+    this.perimeter.push(...a, ...b, ...b, ...c, ...c, ...a);
+  }
   quad(a: Point, b: Point, c: Point, d: Point, color: string, id = -1) {
-    this.triangle(a, b, c, color, id);
-    this.triangle(a, c, d, color, id);
+    // Keep the triangulation required by WebGL and STL out of the cell overlay.
+    this.append(a, b, c, color, id);
+    this.append(a, c, d, color, id);
+    this.perimeter.push(...a, ...b, ...b, ...c, ...c, ...d, ...d, ...a);
   }
   finish(wire: boolean) {
     const g = new T.BufferGeometry();
@@ -47,11 +54,16 @@ export class Faces {
     group.add(body);
     group.add(
       new T.LineSegments(
-        new T.EdgesGeometry(g, wire ? 0 : 15),
+        wire
+          ? new T.BufferGeometry().setAttribute(
+              "position",
+              new T.Float32BufferAttribute(this.perimeter, 3),
+            )
+          : new T.EdgesGeometry(g, 15),
         new T.LineBasicMaterial({
           color: "#162f50",
           transparent: true,
-          opacity: wire ? 0.32 : 0.55,
+          opacity: wire ? 0.24 : 0.55,
         }),
       ),
     );

@@ -123,7 +123,7 @@
     },
     {
       "command": "python3.14 dev.py setup and python3.14 dev.py verify",
-      "result": "Linux CPython 3.14.11 checkout and clean export passed 254 tests after correcting a test helper type annotation."
+      "result": "Linux CPython 3.14.11 checkout and clean export passed 255 tests after correcting a test helper type annotation."
     },
     {
       "command": "python3.14 dev.py bench",
@@ -140,7 +140,7 @@
   ],
   "tests": {
     "pytest": 227,
-    "vitest": 6,
+    "vitest": 7,
     "playwright": 21,
     "failed": 0,
     "skipped": 0,
