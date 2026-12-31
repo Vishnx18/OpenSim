@@ -147,9 +147,19 @@ A simple polygon encloses one connected planar region with straight sides. Use e
 
 Refinement splits each edge once at its midpoint and joins the three midpoints in each parent. Caching an undirected node pair shares the new node between adjacent triangles. Each child is similar to its parent and has a quarter of its area. With n input vertices and r levels, the triangle count is T = (n − 2)4ʳ and the boundary has B = n·2ʳ edges. Counting triangle sides and applying Euler's formula for a disk gives V = (T + B + 2)/2 nodes.
 
-For vertices u, v, w the signed area is A = det(v − u, w − u)/2. Every A must be positive. The sum of areas and the symmetric difference of the union against the original outline must agree with the domain within 10⁻⁹ of the outline area. GEOS also checks matching edges and overlap. These are geometric tests. A separate physical problem would need boundary assignments, material definitions and solution verification.
+For vertices u, v, w the signed area is A = det(v − u, w − u)/2. Every A must be positive. The sum of areas and the symmetric difference of the union against the original outline must agree with the domain within 10⁻⁹ of the outline area. GEOS also checks matching edges and overlap. The polygon heat solver uses the validated mesh with additional material and boundary data.
 
 Shape quality q = 4√3 A/(a² + b² + c²) uses side lengths a, b and c. A regular triangle scores 1. Thin elements approach 0. The warning below 0.30 is a heuristic. A high score alone cannot establish a sufficient mesh resolution. See [verification](verification/README.md) for the L-bracket comparison.
+
+## Steady conduction on a polygon
+
+For constant conductivity k, thickness t and volumetric generation Q, the planar equation is −∇·(k∇T) = Q. The front and back are insulated. Each original boundary segment becomes an ordered chain of mesh edges when refined. The sign of a specified inward heat flux f is independent of vertex winding.
+
+Each triangle has three linear shape functions Nᵢ with constant gradients. For area A the local stiffness entry is k t A ∇Nᵢ·∇Nⱼ. Each node receives Q t A / 3 from generation. A boundary segment of length L adds f t L / 2 to each endpoint. Insulation contributes zero. Eliminate prescribed nodal temperatures and solve the remaining sparse system for offsets from the first fixed temperature.
+
+The exported Fourier vector is −k∇T in W/m². It is constant on each triangle and can jump between elements. The mean over a triangle equals the mean of its nodal temperatures. Weight these means by area for the panel mean. The extruded view repeats each triangle value through the specified thickness.
+
+At constrained nodes the entries of K T − F are the powers supplied by the temperature boundaries. The positive and negative sums give incoming and outgoing watts. Net reaction plus applied flux power plus generated power must vanish. The acceptance limit for both absolute imbalance and maximum free-node residual is 10⁻⁸ times the larger of 1 W and the combined sums of absolute reactions and nodal loads. Check convergence separately, especially at reentrant corners. See the [linear patch and heated strip](verification/polygon-checks.md).
 
 ## Configurable 3D assemblies
 

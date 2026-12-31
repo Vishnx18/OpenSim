@@ -52,8 +52,9 @@ class Sketch(Strict):
 
 def triangulate(
     points: list[Point], outline: sh.Polygon, levels: int, ctx: Context
-) -> TriangleMesh:
+) -> tuple[TriangleMesh, list[list[int]]]:
     # Preserve the input order for CAD and append new nodes once per shared edge.
+    paths = [[i, (i + 1) % len(points)] for i in range(len(points))]
     indices = {p: i for i, p in enumerate(points)}
     cells: list[list[int]] = []
     for shape in sh.constrained_delaunay_triangles(outline).geoms:
@@ -79,6 +80,12 @@ def triangulate(
             ab, bc, ca = midpoint(a, b), midpoint(b, c), midpoint(c, a)
             refined.extend([[a, ab, ca], [ab, b, bc], [ca, bc, c], [ab, bc, ca]])
         cells = refined
+        # Follow each labelled outline edge through the same conforming splits.
+        for i, path in enumerate(paths):
+            chain = [path[0]]
+            for a, b in zip(path[:-1], path[1:], strict=True):
+                chain.extend((midpoints[min(a, b), max(a, b)], b))
+            paths[i] = chain
 
     ctx.check()
     triangles = np.asarray(points)[cells]
@@ -97,17 +104,17 @@ def triangulate(
     q = np.minimum(1.0, 4 * sqrt(3) * areas / (edges**2).sum(axis=(1, 2)))
     return TriangleMesh(
         points=[list(p) for p in points], triangles=cells, areas=areas.tolist(), quality=q.tolist()
-    )
+    ), paths
 
 
-def solve(p: Sketch, ctx: Context) -> Result:
+def generate(p: Sketch, ctx: Context) -> tuple[Result, list[list[int]]]:
     ctx.check()
     if sh.geos_version < (3, 12, 0):
         raise ValueError("Mesh coverage requires GEOS 3.12 or newer. Use the locked Shapely wheel.")
     points = p.coordinates()
     outline = sh.Polygon(points)
     try:
-        grid = triangulate(points, outline, p.levels, ctx)
+        grid, paths = triangulate(points, outline, p.levels, ctx)
     except GEOSException as exc:
         raise ValueError("Cannot mesh this outline. Check the spacing between edges.") from exc
     least = min(grid.quality)
@@ -135,7 +142,11 @@ def solve(p: Sketch, ctx: Context) -> Result:
         if least < 0.30
         else [],
         curves=[],
-    )
+    ), paths
+
+
+def solve(p: Sketch, ctx: Context) -> Result:
+    return generate(p, ctx)[0]
 
 
 def verify() -> list[Evidence]:

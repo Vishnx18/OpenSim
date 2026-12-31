@@ -1,9 +1,22 @@
+import { EdgeControls, edgeName } from "./Boundary";
+import { panelRange, thermalPalette, triangleFields } from "./triangleFields";
 import { memo, useMemo, useState } from "react";
 import { Grid2X2, Plus, X, Triangle } from "lucide-react";
 import { interpolateViridis } from "d3-scale-chromatic";
-import { fmt, millimetres, type Mesh, type Vertex } from "./data";
+import {
+  fmt,
+  millimetres,
+  display,
+  displayUnit,
+  type Boundary,
+  type Mesh,
+  type Vertex,
+} from "./data";
 
-type Editor = { vertices: Vertex[]; update: (vertices: Vertex[]) => void };
+type Editor = {
+  vertices: Vertex[];
+  update: (vertices: Vertex[], index?: number) => void;
+};
 const coords = (points: number[][]) => points.map(([x, y]) => ({ x, y }));
 export function VertexInputs({
   vertices,
@@ -42,7 +55,7 @@ export function VertexInputs({
       x: (Number(a.x) + Number(b.x)) / 2,
       y: (Number(a.y) + Number(b.y)) / 2,
     };
-    update([...vertices.slice(0, i + 1), middle, ...vertices.slice(i + 1)]);
+    update([...vertices.slice(0, i + 1), middle, ...vertices.slice(i + 1)], i);
   };
   return (
     <div className="linkEditor vertices">
@@ -102,7 +115,12 @@ export function VertexInputs({
             aria-label={"Remove vertex " + (i + 1)}
             title="Remove vertex"
             disabled={vertices.length <= 3}
-            onClick={() => update(vertices.filter((_, j) => i !== j))}
+            onClick={() =>
+              update(
+                vertices.filter((_, j) => i !== j),
+                i,
+              )
+            }
           >
             <X />
           </button>
@@ -189,7 +207,9 @@ const Elements = memo(function Elements({
   grid,
   view,
   select,
+  colors,
 }: {
+  colors?: string[];
   grid: Mesh;
   view: Frame;
   select: (i: number) => void;
@@ -208,11 +228,61 @@ const Elements = memo(function Elements({
         <polygon
           key={i}
           points={ids.map((id) => coordinates[id]).join(" ")}
-          fill={color(grid.quality[i])}
+          fill={colors?.[i] ?? color(grid.quality[i])}
           onPointerEnter={() => select(i)}
           onClick={() => select(i)}
         />
       ))}
+    </g>
+  );
+});
+const FluxArrows = memo(function FluxArrows({
+  grid,
+  view,
+  peak,
+}: {
+  grid: Mesh;
+  view: Frame;
+  peak: number;
+}) {
+  const centers: Point[] = [];
+  return (
+    <g className="fluxArrows" pointerEvents="none" aria-hidden="true">
+      {grid.thermal?.flux.map(([qx, qy], i) => {
+        if (Math.hypot(qx, qy) <= peak * 1e-9) return null;
+        const [a, b, c] = grid.triangles[i].map((id) => grid.points[id]);
+        const center = project(view, {
+          x: (1000 * (a[0] + b[0] + c[0])) / 3,
+          y: (1000 * (a[1] + b[1] + c[1])) / 3,
+        });
+        if (
+          centers.some(
+            (p) => (p.x - center.x) ** 2 + (p.y - center.y) ** 2 < 25 ** 2,
+          )
+        )
+          return null;
+        centers.push(center);
+        const angle = (Math.atan2(-qy, qx) * 180) / Math.PI;
+        return (
+          <path
+            key={i}
+            transform={
+              "translate(" +
+              center.x +
+              " " +
+              center.y +
+              ") rotate(" +
+              angle +
+              ")"
+            }
+            d="M-8 -1.7H1V-5L9 0 1 5V1.7H-8Z"
+            fill="#132a46"
+            stroke="#fff"
+            strokeWidth="1.2"
+            strokeLinejoin="round"
+          />
+        );
+      })}
     </g>
   );
 });
@@ -230,13 +300,40 @@ export function SketchView({
   update,
   mesh,
   busy,
-}: Editor & { mesh?: Mesh | null; busy: boolean }) {
+  edges,
+  setEdges,
+}: Editor & {
+  edges?: Boundary[];
+  setEdges: (edges: Boundary[]) => void;
+  mesh?: Mesh | null;
+  busy: boolean;
+}) {
   const [drag, hold] = useState<{
     index: number;
     view: Frame;
     pointer: number;
   } | null>(null);
-  const [mode, show] = useState(true);
+  const [mode, show] = useState(edges ? "Temperature" : "Quality");
+  const [selection, selectEdge] = useState(0);
+  const selected = Math.min(selection, (edges?.length ?? 1) - 1);
+  const fields = useMemo(() => (mesh ? triangleFields(mesh) : []), [mesh]);
+  const field =
+    mode === "Temperature"
+      ? fields[0]
+      : mode === "Flux"
+        ? fields[1]
+        : undefined;
+  const range = useMemo(() => {
+    if (!field) return undefined;
+    const { min, max } = panelRange(field);
+    return {
+      min,
+      max,
+      colors: field.values.map((v) =>
+        thermalPalette(max === min ? 0.5 : (v - min) / (max - min)),
+      ),
+    };
+  }, [field]);
   const [probe, inspect] = useState(0);
   const points = useMemo(
     () =>
@@ -249,7 +346,7 @@ export function SketchView({
   const view = useMemo(() => drag?.view ?? frame(points), [drag, points]);
   const projected = points.map((p) => project(view, p));
   const polygon = projected.map((p) => p.x + "," + p.y).join(" ");
-  const grid = mode ? mesh : null;
+  const grid = mode === "Outline" ? null : mesh;
   const index = grid ? Math.min(probe, grid.triangles.length - 1) : 0;
   function move(i: number, x: number, y: number) {
     update(
@@ -261,27 +358,46 @@ export function SketchView({
     <section className="card sketch">
       <header>
         <Grid2X2 />
-        Sketch &amp; mesh
+        {edges ? "Heat flow" : "Sketch & mesh"}
         <div className="push">
-          <button aria-pressed={!grid} onClick={() => show(false)}>
-            Outline
-          </button>
-          <button
-            aria-pressed={!!grid}
-            disabled={!mesh}
-            onClick={() => show(true)}
-          >
-            Quality
-          </button>
+          {(edges
+            ? ["Outline", "Temperature", "Flux", "Quality"]
+            : ["Outline", "Quality"]
+          ).map((name) => (
+            <button
+              key={name}
+              aria-pressed={grid ? mode === name : name === "Outline"}
+              disabled={name !== "Outline" && !mesh}
+              onClick={() => show(name)}
+            >
+              {name}
+            </button>
+          ))}
         </div>
       </header>
+      {edges && (
+        <EdgeControls
+          edges={edges}
+          selected={selected}
+          choose={selectEdge}
+          update={setEdges}
+          busy={busy}
+        />
+      )}
       <svg
         className="canvas"
         viewBox={"0 0 " + W + " " + H}
         aria-label="Editable polygon in millimetres"
       >
         <Rulers view={view} />
-        {grid && <Elements grid={grid} view={view} select={inspect} />}
+        {grid && (
+          <Elements
+            grid={grid}
+            view={view}
+            select={inspect}
+            colors={range?.colors}
+          />
+        )}
         {grid && (
           <polygon
             pointerEvents="none"
@@ -305,6 +421,91 @@ export function SketchView({
           strokeLinejoin="round"
           pointerEvents="none"
         />
+        {grid && mode === "Flux" && range && (
+          <FluxArrows grid={grid} view={view} peak={range.max} />
+        )}
+        {edges?.map(({ kind, value }, i) => {
+          const a = projected[i],
+            b = projected[(i + 1) % edges.length];
+          const label = edgeName(i, edges.length);
+          const ink =
+            kind === "Temperature"
+              ? "#c2410c"
+              : kind === "Heat flux"
+                ? "#6d28d9"
+                : "#345277";
+          const description =
+            kind === "Insulated"
+              ? kind
+              : value + (kind === "Temperature" ? " °C" : " W/m²");
+          const coords = { x1: a.x, y1: a.y, x2: b.x, y2: b.y };
+          return (
+            <g
+              key={i}
+              className="edgePick"
+              role="button"
+              tabIndex={0}
+              aria-label={"Select " + label}
+              aria-pressed={i === selected}
+              onClick={() => selectEdge(i)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  selectEdge(i);
+                }
+              }}
+            >
+              <title>
+                {label} · {description}
+              </title>
+              <line {...coords} stroke="transparent" strokeWidth={24} />
+              <line
+                {...coords}
+                className="edgeHalo"
+                stroke={i === selected ? "#3789ff" : "#fff"}
+                strokeWidth={i === selected ? 11 : 6}
+              />
+              <line
+                {...coords}
+                stroke={ink}
+                strokeWidth={4}
+                strokeDasharray={kind === "Insulated" ? "7 4" : undefined}
+              />
+              {kind !== "Insulated" &&
+                Math.hypot(b.x - a.x, b.y - a.y) > 75 && (
+                  <g
+                    transform={
+                      "translate(" +
+                      (a.x + b.x) / 2 +
+                      " " +
+                      (a.y + b.y) / 2 +
+                      ")"
+                    }
+                  >
+                    <rect
+                      x={-39}
+                      y={-12}
+                      width={78}
+                      height={24}
+                      rx={6}
+                      fill="white"
+                      stroke={ink}
+                    />
+                    <text
+                      y={4}
+                      fontSize={12}
+                      fontWeight={650}
+                      textAnchor="middle"
+                      fill={ink}
+                    >
+                      {fmt(Number(value), 4)}
+                      {kind === "Temperature" ? " °C" : " W/m²"}
+                    </text>
+                  </g>
+                )}
+            </g>
+          );
+        })}
         {projected.map(({ x, y }, i) => (
           <g key={i} transform={"translate(" + x + " " + y + ")"}>
             <circle
@@ -366,20 +567,42 @@ export function SketchView({
       <div className="meshSummary">
         {grid ? (
           <>
-            <div className="qualityScale">
-              <span>Quality</span>0{" "}
-              <i
-                style={{
-                  background:
-                    "linear-gradient(90deg," +
-                    Array.from({ length: 11 }, (_, i) => color(i / 10)).join(
-                      ",",
-                    ) +
-                    ")",
-                }}
-              />
-              1
-            </div>
+            {field && range ? (
+              <div className="qualityScale">
+                <span>
+                  {field.label} ({displayUnit(field.unit)})
+                </span>
+                {fmt(display(range.min, field.unit), 4)}
+                <i
+                  style={{
+                    background:
+                      range.min === range.max
+                        ? thermalPalette(0.5)
+                        : "linear-gradient(90deg," +
+                          Array.from({ length: 15 }, (_, i) =>
+                            thermalPalette(i / 14),
+                          ).join(",") +
+                          ")",
+                  }}
+                />
+                {fmt(display(range.max, field.unit), 4)}
+              </div>
+            ) : (
+              <div className="qualityScale">
+                <span>Quality</span>0{" "}
+                <i
+                  style={{
+                    background:
+                      "linear-gradient(90deg," +
+                      Array.from({ length: 11 }, (_, i) => color(i / 10)).join(
+                        ",",
+                      ) +
+                      ")",
+                  }}
+                />
+                1
+              </div>
+            )}
             <div className="elementProbe">
               <Triangle />
               <label>
@@ -401,7 +624,19 @@ export function SketchView({
                 />
               </label>
               <span>{fmt(grid.areas[index] * 1e6)} mm²</span>
-              <span>q = {fmt(grid.quality[index], 4)}</span>
+              {field && grid.thermal ? (
+                <>
+                  <span>
+                    {fmt(display(fields[0].values[index], "K"), 5)} °C
+                  </span>
+                  <span>
+                    qₓ {fmt(grid.thermal.flux[index][0], 4)} · qᵧ{" "}
+                    {fmt(grid.thermal.flux[index][1], 4)} W/m²
+                  </span>
+                </>
+              ) : (
+                <span>q = {fmt(grid.quality[index], 4)}</span>
+              )}
             </div>
           </>
         ) : (
@@ -412,14 +647,26 @@ export function SketchView({
         Drag a numbered vertex or use the arrow keys for 1 mm steps. Enter
         precise coordinates in Model setup.
       </p>
-      {grid && (
+      {grid && !edges && (
         <p>
           Point to a triangle to inspect it. Quality reaches 1 for an
           equilateral triangle. Refinement makes triangles smaller while
           preserving their shape.
         </p>
       )}
-      <p className="meshFoot">Geometry only · DXF in mm · VTU in metres</p>
+      {edges ? (
+        <p className="meshFoot">
+          {mode === "Flux"
+            ? "Arrows show direction at sampled triangles. Color indicates flux magnitude."
+            : mode === "Quality"
+              ? "Quality approaches 1 for equilateral triangles."
+              : "Temperature colors show triangle averages."}{" "}
+          Point to a triangle for its values. Refine before interpreting peaks
+          at corners.
+        </p>
+      ) : (
+        <p className="meshFoot">Geometry only · DXF in mm · VTU in metres</p>
+      )}
     </section>
   );
 }

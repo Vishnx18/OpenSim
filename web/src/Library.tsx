@@ -52,6 +52,7 @@ export const iconFor = (id: string) =>
     pipe: <Waves />,
     network: <Network />,
     mesh: <Pentagon />,
+    thermal2d: <Flame />,
     thermal3d: <Box />,
     electric3d: <Zap />,
     mass3d: <Scale />,
@@ -145,7 +146,12 @@ export function Guide() {
         Open the L-bracket, drag its vertices or enter coordinates in mm. Use +
         to insert a midpoint. Choose Generate mesh to test the polygon and
         inspect triangle quality. Export DXF for the outline in mm or ParaView
-        VTU for triangles in metres. This tool only prepares geometry.
+        VTU for triangles in metres. Use Apply heat flow to copy the outline
+        into a new thermal case. Choose an edge to set its temperature,
+        insulation or inward heat flux. Run again to see the field. Splitting an
+        edge copies its condition to both halves. Removing a vertex keeps the
+        condition from the preceding edge. Replacing the outline resets all
+        edges.
       </p>
       <h3>Local storage</h3>
       <p>

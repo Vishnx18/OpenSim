@@ -100,3 +100,40 @@ test("mixed assembly units and material overrides survive SI round trips", () =>
       .inputs.parts,
   ).toEqual([{ ...parts[0], length: 0.052, k: 200 }]);
 });
+
+test("thermal panel thickness, edge temperatures and signed flux round trip", () => {
+  const edges = [
+    { kind: "Temperature" as const, value: 298.15000000001 },
+    { kind: "Heat flux" as const, value: -1200 },
+    { kind: "Insulated" as const, value: 0 },
+  ];
+  const solver = {
+    id: "thermal2d",
+    fields: {
+      thickness: { group: "Panel", example: 0.012, unit: "m" },
+      edges: { example: edges },
+    },
+  } as unknown as Solver;
+  const values = form(solver);
+  expect(values.thickness).toBe(12);
+  expect(makeCase(solver, values, { edges }).inputs.edges).toEqual(edges);
+  expect(
+    makeCase(solver, {
+      ...values,
+      edges: [{ kind: "Temperature", value: "100" }],
+    }).inputs.edges,
+  ).toEqual([{ kind: "Temperature", value: 373.15 }]);
+  expect(() =>
+    makeCase(solver, { ...values, edges: [{ kind: "Heat flux", value: "" }] }),
+  ).toThrow("edge 1");
+});
+
+test("uniform Fourier flux does not amplify roundoff into a gradient", async () => {
+  const { panelRange } = await import("./triangleFields");
+  const result = panelRange({
+    values: [4000, 3999.99999999999, 4000.00000000011],
+    label: "Heat flux magnitude",
+    unit: "W/m²",
+  });
+  expect(result.min).toBe(result.max);
+});

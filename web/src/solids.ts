@@ -1,6 +1,6 @@
 import * as T from "three";
 import { STLExporter } from "three/examples/jsm/exporters/STLExporter.js";
-import { interpolateTurbo } from "d3-scale-chromatic";
+import { panelRange, thermalPalette, triangleFields } from "./triangleFields";
 import { download, type Mesh, type Part, type Volume } from "./data";
 import { closedSurface } from "./stl";
 import { swatches } from "./Parts";
@@ -11,7 +11,7 @@ export type SceneModel = { object: T.Group; note: string; scale?: Scale };
 export function range(values: number[], label: string, unit: string): Scale {
   return { min: Math.min(...values), max: Math.max(...values), label, unit };
 }
-export const palette = (t: number) => interpolateTurbo(0.08 + 0.85 * t);
+export const palette = thermalPalette;
 export function tint(s: Scale, v: number) {
   return palette(s.max === s.min ? 0.5 : (v - s.min) / (s.max - s.min));
 }
@@ -199,13 +199,21 @@ export function solidModel(
   };
 }
 
-export function extrude(grid: Mesh, depth: number, wire: boolean): SceneModel {
+export function extrude(
+  grid: Mesh,
+  depth: number,
+  wire: boolean,
+  index = 0,
+): SceneModel {
   const faces = new Faces(),
-    edges = new Map<string, [number, number]>();
+    edges = new Map<string, [number, number, string]>();
   const at = (i: number, z: number): Point => [...grid.points[i], z];
-  const scale = range(grid.quality, "Triangle quality", "1");
+  const field = triangleFields(grid)[index];
+  const scale = field
+    ? panelRange(field)
+    : range(grid.quality, "Triangle quality", "1");
   grid.triangles.forEach(([a, b, c], i) => {
-    const color = tint(scale, grid.quality[i]);
+    const color = tint(scale, field?.values[i] ?? grid.quality[i]);
     faces.triangle(at(a, 0), at(c, 0), at(b, 0), color);
     faces.triangle(at(a, depth), at(b, depth), at(c, depth), color);
     for (const [s, t] of [
@@ -215,15 +223,17 @@ export function extrude(grid: Mesh, depth: number, wire: boolean): SceneModel {
     ]) {
       const key = [Math.min(s, t), Math.max(s, t)].join();
       if (edges.has(key)) edges.delete(key);
-      else edges.set(key, [s, t]);
+      else edges.set(key, [s, t, field ? color : "#6d9cbf"]);
     }
   });
-  for (const [s, t] of edges.values())
-    faces.quad(at(s, 0), at(t, 0), at(t, depth), at(s, depth), "#6d9cbf");
+  for (const [s, t, color] of edges.values())
+    faces.quad(at(s, 0), at(t, 0), at(t, depth), at(s, depth), color);
   return {
     object: faces.finish(wire),
     scale,
-    note: "Extruded sketch · depth applies to this view and STL. The saved mesh is planar.",
+    note: field
+      ? "Planar solution at the specified thickness · one color per triangle through the panel."
+      : "Extruded sketch · depth applies to this view and STL. The saved mesh is planar.",
   };
 }
 

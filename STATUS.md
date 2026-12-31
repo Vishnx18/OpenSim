@@ -1,11 +1,11 @@
 # OpenSim local alpha · 0.1.0a1
 
 ## Current milestone
-The 14 tools include three spatial analyses, ten earlier physics models and a polygon mesh editor. All have interactive 3D views. The assembly builder joins 1–8 sections, each with its own length, profile and material. Steady heat and DC conduction solve full volume fields. The mass tool integrates density over the occupied volume. Earlier solvers retain their original equations.
+OpenSim has 15 tools. Choose **Examples → Heated bracket** or **Apply heat flow** from a generated polygon mesh. The new steady thermal solver supports fixed temperatures, signed heat flux, insulated edges, conductivity, uniform generation and physical thickness. Its 3D view extrudes a planar field. The three existing assembly tools retain their volume calculations.
 
-The Linux x86-64 checkout passed 227 pytest, 10 Vitest and 22 Chromium tests with Python 3.14.11. All 38 live references passed on the local server. Windows-targeted static analysis passed on 36 files. Native Windows, macOS and ARM64 runs remain pending. See [verification](docs/verification/README.md), [all comparisons](docs/verification/solid-checks.md) and [benchmarks](docs/verification/fourteen-tools.txt).
+The Linux x86-64 checkout and a clean source export passed 249 pytest, 12 Vitest and 24 Chromium tests on Python 3.14.11. Windows-targeted static analysis passed on 38 files. Native Windows, macOS and ARM64 runs remain pending. See [all 41 comparisons and mesh convergence](docs/verification/polygon-checks.md) and [measurements](docs/verification/fifteen-tools.txt).
 
-The [desktop QA report](docs/verification/desktop-checks.md) covers all 14 wizard flows and every pair of standard 3D profiles. STL export now checks final triangle connectivity and supports individual sections. The browser icon is served with the app.
+The [desktop QA report](docs/verification/desktop-checks.md) covers the earlier 14 wizard flows and every pair of standard 3D profiles. STL export now checks final triangle connectivity and supports individual sections. The browser icon is served with the app.
 
 Source updates go to [Vishnx18/OpenSim on GitHub](https://github.com/Vishnx18/OpenSim) on the `main` branch. The project is an unreleased alpha. The cloud setup draft remains separate from the source repository.
 
@@ -20,7 +20,7 @@ To package a local commit run `python scripts/bundle.py ../OpenSim.zip` with a f
 A clean export of the Git index without generated outputs passed setup and verification with Python 3.12 and Node 24 on Linux. The service ran and returned the documented sample quantities. 65 backend, 2 web unit and 5 Chromium tests passed. See [verification](docs/verification/README.md) and [.opensim/progress.json](.opensim/progress.json). Pre-commit used a writable temporary cache on this cloud machine. The dependency advisory fallback and Starlette warning are documented.
 
 ## Resume
-In the cloud checkout run `.venv/bin/python dev.py verify` then `.venv/bin/python dev.py run` if the server is stopped. Review ROADMAP.md and .opensim/progress.json. The proposed next increment is steady conduction on arbitrary polygon meshes with explicit boundary assignment, patch and flux tests. Keep unverified modules out of the registry.
+In the cloud checkout run `.venv/bin/python dev.py verify` then `.venv/bin/python dev.py run` if the server is stopped. Review ROADMAP.md and .opensim/progress.json. The proposed next increment is convective cooling on individual polygon edges with equilibrium, film resistance and energy balance checks. Keep unverified modules out of the registry.
 
 Before public release, resolve the naming conflict, confirm a private reporting channel, repeat OSV and license checks, obtain independent numerical review and exercise other platforms and accessibility tools.
 

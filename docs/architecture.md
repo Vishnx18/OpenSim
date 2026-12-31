@@ -9,7 +9,7 @@ Phase 3 adds reproducibility gates. Phase 4 requires a new ADR for workers, migr
 
 ## ADR 002 · Geometry as a separate registry tool
 
-A sketch is an ordered list of vertices in metres. Reuse the local run, limits, reference checks, storage and provenance. The optional triangle payload fits alongside existing field results. The web editor previews the outline and renders server-generated connectivity. The backend validates coverage after refinement. CAD output uses the original outline and ParaView output uses the computed elements. Neither operation imports files. Physical solvers retain their own meshes until boundary mapping and numerical verification are available.
+A sketch is an ordered list of vertices in metres. Reuse the local run, limits, reference checks, storage and provenance. The optional triangle payload fits alongside existing field results. The web editor previews the outline and renders server-generated connectivity. The backend validates coverage after refinement. CAD output uses the original outline and ParaView output uses the computed elements. Neither operation imports files. The polygon heat solver reuses this geometry and the ordered chains of refined boundary nodes. It stores temperatures at nodes and Fourier flux vectors on cells. Opening an outline as a thermal case leaves the source sketch intact.
 
 ## ADR 003 · Configurable volume models
 

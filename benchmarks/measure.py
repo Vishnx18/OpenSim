@@ -128,6 +128,24 @@ def measure() -> None:
             min(mesh.quality),
         )
 
+    panel = Case.model_validate_json(Path("examples/thermal2d.json").read_bytes())
+    panel.inputs.update(
+        vertices=[dict(x=x, y=y) for x, y in [(0, 0), (0.2, 0), (0.2, 0.1), (0, 0.1)]],
+        edges=[dict(kind="Insulated", value=0), dict(kind="Temperature", value=293.15)] * 2,
+        conductivity=10,
+        generation=20000,
+        thickness=0.01,
+    )
+    print("Generated panel | level | triangles | mean absolute error K | imbalance W")
+    for level in range(5):
+        panel.inputs["levels"] = level
+        result = calculate(panel).result
+        print(
+            level,
+            2 * 4**level,
+            abs(result.metrics[2].value - 293.15 - 20000 * 0.2**2 / (12 * 10)),
+            result.diagnostics[3].value,
+        )
     for name in ("thermal3d", "electric3d", "mass3d"):
         solid = Case.model_validate_json(Path(f"examples/{name}.json").read_bytes())
         print(name, "resolution | occupied cells | primary result SI | final diagnostic")

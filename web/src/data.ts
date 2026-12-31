@@ -15,7 +15,12 @@ export type Hydraulics = {
   }[];
 };
 export type Vertex = { x: number | string; y: number | string };
+export type Boundary = {
+  kind: "Insulated" | "Temperature" | "Heat flux";
+  value: number | string;
+};
 export type Mesh = {
+  thermal?: { temperature: number[]; flux: [number, number][] } | null;
   points: [number, number][];
   triangles: [number, number, number][];
   areas: number[];
@@ -40,7 +45,13 @@ export type Volume = {
   parts: number[];
   fields: { label: string; unit: string; values: number[] }[];
 };
-export type Data = Record<string, number | string | Link[] | Vertex[] | Part[]>;
+export type Data = Record<
+  string,
+  number | string | Link[] | Vertex[] | Part[] | Boundary[]
+>;
+export function isEdges(value: Data[string]): value is Boundary[] {
+  return Array.isArray(value) && value.length > 0 && "kind" in value[0];
+}
 export function isParts(value: Data[string]): value is Part[] {
   return Array.isArray(value) && value.length > 0 && "material" in value[0];
 }
@@ -172,7 +183,7 @@ export function fmt(n: number, digits = 6) {
   });
 }
 export const inputScale = (key: string, field: Field) =>
-  field.group === "Envelope"
+  field.group === "Envelope" || (field.group === "Panel" && key === "thickness")
     ? 0.001
     : key === "young" && field.unit === "Pa"
       ? 1e9
@@ -181,6 +192,15 @@ export function form(s: Solver, inputs: Data = {}): Data {
   return Object.fromEntries(
     Object.entries(s.fields).map(([key, f]) => {
       const v = inputs[key] ?? f.example;
+      if (isEdges(v))
+        return [
+          key,
+          v.map((e) =>
+            e.kind === "Temperature"
+              ? { ...e, value: display(Number(e.value), "K") }
+              : e,
+          ),
+        ];
       if (isParts(v))
         return [key, v.map((p) => ({ ...p, length: Number(p.length) * 1000 }))];
       if (isVertices(v)) return [key, v.map(millimetres)];
@@ -205,6 +225,21 @@ export function makeCase(s: Solver, data: Data, original: Data = {}): Case {
     if (!active(f, data)) continue;
     const v = data[key];
     if (v === "") throw Error(f.title + " is required");
+    if (isEdges(v)) {
+      const prev = original[key];
+      inputs[key] = v.map(({ kind, value }, i) => {
+        if (value === "" || !Number.isFinite(Number(value)))
+          throw Error("Enter a value for edge " + (i + 1) + ".");
+        const old = isEdges(prev) ? prev[i] : undefined;
+        if (kind === "Temperature") {
+          if (old?.kind === kind && display(Number(old.value), "K") === value)
+            return old;
+          return { kind, value: si(Number(value), "K") };
+        }
+        return { kind, value: Number(value) };
+      });
+      continue;
+    }
     if (isParts(v)) {
       const originalParts = original[key];
       inputs[key] = v.map((p, i) => {
@@ -282,7 +317,19 @@ export function csv(run: Run) {
   ];
   const base = [run.case.solver, run.case.version, run.fingerprint];
   for (const [k, v] of Object.entries(run.case.inputs)) {
-    if (isParts(v)) {
+    if (isEdges(v)) {
+      v.forEach((e, i) =>
+        rows.push([
+          ...base,
+          "edge " + (i + 1) + " input",
+          e.kind,
+          e.kind === "Temperature" ? "K" : "W/m²",
+          String(e.value),
+          "",
+          "",
+        ]),
+      );
+    } else if (isParts(v)) {
       const units: Record<string, string> = {
         density: "kg/m³",
         k: "W/(m·K)",
@@ -332,7 +379,26 @@ export function csv(run: Run) {
       rows.push([...base, "input", k, run.input_units[k], String(v), "", ""]);
   }
   if (run.result.mesh) {
-    const { points, triangles, areas, quality } = run.result.mesh;
+    const { points, triangles, areas, quality, thermal } = run.result.mesh;
+    if (thermal) {
+      thermal.temperature.forEach((t, i) =>
+        rows.push([
+          ...base,
+          "node " + i,
+          "Temperature",
+          "K",
+          String(t),
+          "",
+          "",
+        ]),
+      );
+      thermal.flux.forEach(([x, y], i) =>
+        rows.push(
+          [...base, "triangle " + i, "Heat flux X", "W/m²", String(x), "", ""],
+          [...base, "triangle " + i, "Heat flux Y", "W/m²", String(y), "", ""],
+        ),
+      );
+    }
     points.forEach(([x, y], i) => {
       rows.push(
         [...base, "node " + i, "x", "m", String(x), "", ""],

@@ -33,7 +33,7 @@ The optional `result.grids` array contains cell-centered fields. An absent or em
 
 [Plane stress](../examples/elastic.json) accepts geometry in m, Young's modulus in Pa, signed forces in N and a signed end couple in N·m. The guided support requires zero vertical force. The seven element-centered fields represent von Mises, X, Y and shear stresses in Pa plus three dimensionless strain components. The optional `result.displacement` object contains nodal `x`, `y`, `ux` and `uy` in m. Arrays use the same ordering as the fields with one extra row and column. CSV section `node` gives the two displacement components separately.
 
-`POST /api/v1/exports/vtu` accepts the same case body as a run, for `plate`, `elastic`, `mesh`, `thermal3d`, `electric3d` or `mass3d`. It recomputes the normalized case using the installed solver. Check the source digest in the original run when reproducing older cases. The response is an octet stream with a fixed attachment name, X-Case-Fingerprint and X-Meshio-Version. Geometry uses metres and counterclockwise cells. Plate and plane-stress meshes contain quadrilaterals. Polygon meshes contain triangles. Cell field names include SI units. Structural nodal vectors are named `displacement_m` with a zero z component.
+`POST /api/v1/exports/vtu` accepts the same case body as a run, for `plate`, `elastic`, `mesh`, `thermal2d`, `thermal3d`, `electric3d` or `mass3d`. It recomputes the normalized case using the installed solver. Check the source digest in the original run when reproducing older cases. The response is an octet stream with a fixed attachment name, X-Case-Fingerprint and X-Meshio-Version. Geometry uses metres and counterclockwise cells. Plate and plane-stress meshes contain quadrilaterals. Polygon meshes contain triangles. Cell field names include SI units. Structural nodal vectors are named `displacement_m` with a zero z component.
 
 ```sh
 curl -fsS -H 'Content-Type: application/json' --data-binary @examples/elastic.json http://127.0.0.1:8765/api/v1/exports/vtu -o panel.vtu
@@ -58,6 +58,18 @@ curl -fsS -H 'Content-Type: application/json' --data-binary @examples/mesh.json 
 curl -fsS -H 'Content-Type: application/json' --data-binary @examples/mesh.json http://127.0.0.1:8765/api/v1/exports/vtu -o bracket.vtu
 ```
 
+
+## Steady polygon heat flow
+
+The [thermal2d case](../examples/thermal2d.json) extends the polygon inputs with `thickness` in m (0.00001–1), `conductivity` in W/(m·K) (0.01–5000), `generation` in W/m³ (0–10⁹) and one entry in `edges` for every vertex. Entry i connects vertex i to the next vertex, wrapping around. Each object has exactly `kind` and numeric `value`.
+
+| kind | value |
+| --- | --- |
+| Temperature | Fixed kelvins above 0 and up to 5000 |
+| Heat flux | Signed inward W/m² from −10⁸ to 10⁸ |
+| Insulated | 0 |
+
+At least one edge must fix temperature. Two fixed temperatures at one corner must agree. Invalid absolute temperatures and triangles with quality below 10⁻⁵ are rejected. The optional `result.mesh.thermal` contains `temperature` in K by node and `flux` as pairs of x and y components in W/m² by triangle. The planar VTU adds point data `temperature_K` and a cell vector `heat_flux_W_m2` with zero z component. DXF preserves the original outline. CSV edge numbers start at 1, while mesh indices start at 0.
 
 ## Joined 3D solids
 

@@ -65,6 +65,11 @@ def encode(case: Case, result: Result) -> bytes:
             [("triangle", np.asarray(grid.triangles, dtype=np.int64))],
             cell_data={"quality": [np.asarray(grid.quality)], "area_m2": [np.asarray(grid.areas)]},
         )
+        if grid.thermal:
+            mesh.point_data["temperature_K"] = np.asarray(grid.thermal.temperature)
+            mesh.cell_data["heat_flux_W_m2"] = [
+                np.column_stack((grid.thermal.flux, np.zeros(len(grid.triangles))))
+            ]
     # meshio's XML writer requires a path. Limit lifetime to this request.
     with TemporaryDirectory(prefix="opensim-") as directory:
         output = Path(directory) / "fields.vtu"

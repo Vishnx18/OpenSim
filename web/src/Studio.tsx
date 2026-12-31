@@ -1,3 +1,4 @@
+import { triangleFields } from "./triangleFields";
 import { useMemo, useState } from "react";
 import { Box, Download } from "lucide-react";
 import {
@@ -32,7 +33,7 @@ export default function Studio({ run, assembly }: StudioProps) {
   const [wire, mesh] = useState(false),
     [gap, explode] = useState(false),
     [cut, slice] = useState(100);
-  const [depth, thicken] = useState(25),
+  const [sketchDepth, thicken] = useState(25),
     [step, scrub] = useState(0),
     [selected, choose] = useState(-1);
   const [probe, inspect] = useState<{ index: number; object: object } | null>(
@@ -41,6 +42,9 @@ export default function Studio({ run, assembly }: StudioProps) {
   const parts =
     assembly && isParts(assembly.data.parts) ? assembly.data.parts : undefined;
   const grid = run?.result.mesh;
+  const depth = grid?.thermal
+    ? Number(run?.case.inputs.thickness) * 1000
+    : sketchDepth;
   const data = assembly?.data,
     field = assembly?.field;
   const volume = useMemo(
@@ -56,12 +60,15 @@ export default function Studio({ run, assembly }: StudioProps) {
         : undefined),
     [run, parts, data, field],
   );
-  const fields = volume?.fields ?? run?.result.grids ?? [];
+  const panelFields = useMemo(() => (grid ? triangleFields(grid) : []), [grid]);
+  const fields = grid
+    ? panelFields
+    : (volume?.fields ?? run?.result.grids ?? []);
   const index = volume ? selected : Math.max(0, selected);
   const model = useMemo(() => {
     if (parts && volume)
       return solidModel(volume, parts, index, gap, run ? cut : 100, wire);
-    if (grid) return extrude(grid, depth / 1000, wire);
+    if (grid) return extrude(grid, depth / 1000, wire, index);
     return legacy(run!, step, index, wire);
   }, [parts, volume, grid, run, index, gap, cut, depth, step, wire]);
   const { scale } = model;
@@ -126,11 +133,13 @@ export default function Studio({ run, assembly }: StudioProps) {
           <i
             style={{
               background:
-                "linear-gradient(90deg," +
-                Array.from({ length: 15 }, (_, i) => palette(i / 14)).join(
-                  ",",
-                ) +
-                ")",
+                scale.min === scale.max
+                  ? palette(0.5)
+                  : "linear-gradient(90deg," +
+                    Array.from({ length: 15 }, (_, i) => palette(i / 14)).join(
+                      ",",
+                    ) +
+                    ")",
             }}
           />
           <b>{fmt(display(scale.max, scale.unit), 4)}</b>
@@ -165,7 +174,8 @@ export default function Studio({ run, assembly }: StudioProps) {
             {cut === 100 ? "Full" : cut + "%"}
           </label>
         )}
-        {grid && (
+        {grid?.thermal && <span>Panel · {fmt(depth)} mm</span>}
+        {grid && !grid.thermal && (
           <label>
             Depth
             <input

@@ -1,3 +1,4 @@
+import { defaults } from "./Boundary";
 import { Space, Spatial } from "./Spatial";
 import { SketchView } from "./Sketch";
 import { NetworkWorkspace } from "./Network";
@@ -44,6 +45,7 @@ import {
   exportGeometry,
   isLinks,
   isParts,
+  isEdges,
   isVertices,
   form,
   makeCase,
@@ -440,10 +442,14 @@ function App({ solvers, initial }: { solvers: Solver[]; initial: Saved }) {
           onInvalid={() => collapse(false)}
           onSubmit={(e) => {
             e.preventDefault();
-            void solve({
-              ...current,
-              item: makeCase(s, data, current.item.inputs),
-            });
+            try {
+              void solve({
+                ...current,
+                item: makeCase(s, data, current.item.inputs),
+              });
+            } catch (e) {
+              fail((e as Error).message);
+            }
           }}
         >
           <header>
@@ -577,11 +583,36 @@ function App({ solvers, initial }: { solvers: Solver[]; initial: Saved }) {
               </aside>
             )}
           </>
-        ) : s.id === "mesh" && isVertices(data.vertices) ? (
+        ) : isVertices(data.vertices) ? (
           <>
             <div className="center">
+              {s.id === "mesh" && run && (
+                <button
+                  className="outline heatTransfer"
+                  disabled={busy}
+                  onClick={() => {
+                    const heat = solvers.find((t) => t.id === "thermal2d")!;
+                    if (!isVertices(data.vertices)) return;
+                    const values = {
+                      ...form(heat),
+                      ...data,
+                      edges: defaults(data.vertices),
+                    };
+                    open(
+                      fresh(
+                        "Heat · " + current.name,
+                        makeCase(heat, values, current.item.inputs),
+                      ),
+                    );
+                  }}
+                >
+                  <Thermometer /> Apply heat flow
+                </button>
+              )}
               <Spatial run={run} key={current.id}>
                 <SketchView
+                  edges={isEdges(data.edges) ? data.edges : undefined}
+                  setEdges={(edges) => edit({ ...data, edges })}
                   vertices={data.vertices}
                   update={(vertices) => edit({ ...data, vertices })}
                   mesh={run?.result.mesh}
@@ -595,13 +626,15 @@ function App({ solvers, initial }: { solvers: Solver[]; initial: Saved }) {
               <aside className="card sketchNote" role="status">
                 <header>
                   <Layers />
-                  Mesh results
+                  {s.id === "thermal2d" ? "Heat flow" : "Mesh results"}
                 </header>
                 <p className={error ? "warning" : ""}>
                   {error ||
                     (busy
                       ? "Checking the mesh…"
-                      : "Generate the mesh to check the outline and view element quality.")}
+                      : s.id === "thermal2d"
+                        ? "Run the simulation to update temperatures and heat flux."
+                        : "Generate the mesh to check the outline and view element quality.")}
                 </p>
               </aside>
             )}

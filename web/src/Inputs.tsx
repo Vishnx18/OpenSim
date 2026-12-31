@@ -1,3 +1,4 @@
+import { changeOutline, Conditions } from "./Boundary";
 import { PartInputs } from "./Parts";
 import { VertexInputs } from "./Sketch";
 import { LinkInputs } from "./Network";
@@ -5,6 +6,7 @@ import {
   inputScale,
   active,
   isParts,
+  isEdges,
   isVertices,
   isLinks,
   display,
@@ -25,7 +27,7 @@ export function Inputs({
 }) {
   const fields = Object.entries(s.fields);
   return [...new Set(fields.map(([, f]) => f.group))]
-    .filter((g) => !only || g === only)
+    .filter((g) => (only ? g === only : g !== "Edge conditions"))
     .map((group) => (
       <fieldset key={group}>
         <legend>{group}</legend>
@@ -33,6 +35,14 @@ export function Inputs({
           .filter(([, f]) => f.group === group && active(f, data))
           .map(([k, f]) => {
             const value = data[k];
+            if (isEdges(value))
+              return (
+                <Conditions
+                  key={k}
+                  edges={value}
+                  update={(edges) => edit({ ...data, edges })}
+                />
+              );
             if (isParts(value))
               return (
                 <PartInputs
@@ -48,7 +58,9 @@ export function Inputs({
                   key={k}
                   vertices={value}
                   example={f.example}
-                  update={(vertices) => edit({ ...data, [k]: vertices })}
+                  update={(vertices, index) =>
+                    edit(changeOutline(data, vertices, index))
+                  }
                 />
               );
             if (isLinks(value) && isLinks(f.example))

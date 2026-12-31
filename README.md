@@ -2,6 +2,18 @@
 
 **0.1.0a1 · unreleased · provisional name.** Build a model in your browser, run a numerical or analytical calculation locally, inspect its assumptions and export the case or the entire run. No account, paid services, cloud computation or telemetry. Designed for teaching and exploration. Engineering decisions require independent review.
 
+## Solve heat flow on your outline
+
+Open **Examples → Heated bracket**, or open a polygon case and choose **Apply heat flow** after generating its mesh. This creates a separate case with the same outline and refinement. The example fixes edge 6 → 1 at 100 °C and edge 2 → 3 at 20 °C.
+
+1. Click a side or use **Selected edge**. Choose **Temperature**, **Heat flux** or **Insulated**. Positive flux adds heat. Keep at least one fixed temperature. Fixed edges that meet must agree at the shared vertex.
+2. Set the thickness in mm, conductivity and uniform heat generation. Choose **Run simulation**. Switch between **Temperature**, **Flux** and **Quality**. Arrows show the direction of heat flow. Point to a triangle for the two flux components.
+3. Use **3D view** to inspect the through-thickness extrusion. **STL · mm** uses the specified thickness. The calculation assumes no variation through the thickness. Export **ParaView VTU** or **Results CSV** for the numerical fields.
+
+![Temperature on a sketched bracket](docs/polygon-heat.png)
+
+Splitting a side copies its condition to both halves. Removing a vertex keeps the condition of the preceding side. Replacing the outline resets the edge conditions. Compare several refinement levels before interpreting peak flux near corners. See [checks and errors for all 15 tools](docs/verification/polygon-checks.md).
+
 ## Build a model in sections
 
 Choose **3D builder**. The example joins a 120 mm copper block to a 120 mm aluminium channel. To try two materials with identical geometry, select **Replace assembly → Half copper · half steel**. The length bar shows the proportion occupied by each section.
@@ -66,7 +78,9 @@ The first visit solves the illustrative aluminum rod. Change the length from 1 t
 | [Water bridge](examples/network.json) | Junctions A and B at 40 Pa and 30 Pa, supply 1.1781 L/min | Five pipes, fixed supply and outlet total pressure |
 | [L-bracket](examples/mesh.json) | Area 29,200 mm², perimeter 840 mm | One polygon, 45 nodes and 64 triangles at level 2 |
 
-The three new volume examples use [thermal conduction](examples/thermal3d.json), [DC conduction](examples/electric3d.json) and [mass properties](examples/mass3d.json). The default medium grids give 406.717 W, 499.572 A and 7.2384 kg respectively. Each case has separate [analytical reference checks](docs/verification/solid-checks.md).
+The [heated bracket](examples/thermal2d.json) uses triangular elements. Its mean temperature is 74.2286 °C at level 2.
+
+The three volume examples use [thermal conduction](examples/thermal3d.json), [DC conduction](examples/electric3d.json) and [mass properties](examples/mass3d.json). The default medium grids give 406.717 W, 499.572 A and 7.2384 kg respectively. Each case has separate [analytical reference checks](docs/verification/solid-checks.md).
 
 Use the time slider on the cooling pulse or oscillator to inspect a saved instant. Switch the water line to 5 m/s for the smooth turbulent example. The pipe model rejects transitional flow.
 
@@ -82,7 +96,7 @@ Select **Generate mesh** after editing. **Quality** colours each triangle by sha
 - **Export → ParaView VTU** writes triangles in metres with per-element area and quality. In ParaView, try *Surface With Edges* and colour by *quality*.
 - **Case JSON** saves editable coordinates in metres. **Run manifest** and **Results CSV** also include the mesh and metrics.
 
-Select **3D view**, set a depth and choose **STL · mm** to export a closed extrusion. Depth is a local view setting. Use one simple outline of 3–24 vertices, without holes. This is a geometry tool. The thermal and structural models still use their own rectangular meshes.
+Select **3D view**, set a depth and choose **STL · mm** to export a closed extrusion. Depth is a local view setting. Use one simple outline of 3–24 vertices, without holes. Choose **Apply heat flow** to use these triangles in a thermal analysis with a physical thickness. The rectangular plate and plane stress tools retain their own meshes.
 
 ### Explore a pipe network
 
@@ -136,6 +150,6 @@ Skip the browser install if /usr/bin/chromium is already available. On Linux lac
 
 [Architecture](docs/architecture.md) · [Theory and references](docs/theory.md) · [Solver tutorial](docs/sdk.md) · [Security](SECURITY.md) · [Dependency notices](docs/dependencies.md) · [Contributing](CONTRIBUTING.md) · [Roadmap](ROADMAP.md) · [Status](STATUS.md)
 
-React, TypeScript and local SVG and canvas views share one FastAPI process with a typed Python registry and SciPy/NumPy. Each request is a bounded synchronous solve. There is no queue, cancellation API or remote storage. The ten original physics models cover steady and transient rods, plate conduction, beams, rectangular plane stress, ideal air cycles, free and forced vibration, pipe friction and steady pipe networks. The separate geometry tool uses Shapely and ezdxf. Three.js renders the local 3D views. The assembly solvers use SciPy sparse matrices and NumPy volume integrals.
+React, TypeScript and local SVG and canvas views share one FastAPI process with a typed Python registry and SciPy/NumPy. Each request is a bounded synchronous solve. There is no queue, cancellation API or remote storage. The ten original physics models cover steady and transient rods, plate conduction, beams, rectangular plane stress, ideal air cycles, free and forced vibration, pipe friction and steady pipe networks. The sketch editor uses Shapely and ezdxf. The polygon heat solver assembles linear finite elements on the same triangulation using NumPy and SciPy. Three.js renders the local 3D views. The assembly solvers use SciPy sparse matrices and NumPy volume integrals.
 
 Original code uses [Apache-2.0](LICENSE) for permissive reuse and its explicit patent grant. Third-party licenses remain in force. Founder and maintainer: Vishnu Karthick Pandian C, B.Tech Mechanical Engineering, Amrita Vishwa Vidyapeetham, Coimbatore, India. This independent project implies no institutional endorsement or employment. The initial implementation and documentation were AI-assisted. See [governance and naming](GOVERNANCE.md) before any release.

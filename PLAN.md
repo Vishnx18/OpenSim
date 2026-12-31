@@ -44,3 +44,9 @@
 2. Exercise the wizard, downloads, library, mobile layout and 3D controls for every tool. Reopen and check exported data against the calculations.
 3. Test mixed cross-sections and maximum grid size. Check STL edge and vertex connectivity before download and offer separate section exports for problematic joins.
 4. Rebuild and recheck the corrected archive. Record scope, measured errors and any missing platform coverage.
+
+## Heat conduction on sketched outlines
+
+1. Carry each original edge through refinement and solve steady conduction on the resulting triangular mesh. Include fixed temperature, inward flux, insulation, uniform generation and physical thickness.
+2. Reuse saved outlines, edit edge conditions on the drawing, inspect temperature and heat flux, and export the fields in SI and the solid in mm.
+3. Check an exact linear field, heat balance, refinement, exports and browser workflows. Verify the extracted Python 3.14 package and sync the source to GitHub.

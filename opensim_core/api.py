@@ -34,6 +34,7 @@ from . import (
     pipe,
     plate,
     solid,
+    thermal2d,
     transient,
     vibration,
     vtu,
@@ -65,6 +66,7 @@ registry: dict[str, Solver[Any]] = {
         solid.thermal,
         solid.electric,
         solid.mass,
+        thermal2d.plugin,
     )
 }
 slots = BoundedSemaphore(2)
@@ -219,7 +221,7 @@ def calculate(case: Case) -> Run:
             "scipy": scipy.__version__,
             **(
                 {"shapely": shapely.__version__, "geos": shapely.geos_version_string}
-                if case.solver == "mesh"
+                if case.solver in {"mesh", "thermal2d"}
                 else {}
             ),
             **({"networkx": nx.__version__} if case.solver == "network" else {}),
@@ -257,14 +259,14 @@ def verified_export(case: Case) -> Run:
 
 
 def export_outline(case: Case) -> Response:
-    if case.solver != "mesh":
+    if case.solver not in {"mesh", "thermal2d"}:
         raise HTTPException(422, "DXF requires a polygon mesh case.")
     run = verified_export(case)
     from ezdxf import units
     from ezdxf.filemanagement import new
     from ezdxf.version import __version__ as dxf_version
 
-    sketch = mesh.Sketch.model_validate(run.case.inputs)
+    sketch = registry[case.solver].validate(run.case)
     drawing = new("R2010", units=units.MM)
     drawing.layers.add("OUTLINE")
     drawing.modelspace().add_lwpolyline(
@@ -291,7 +293,15 @@ async def export_dxf(case: Case) -> Response:
 
 
 def export_fields(case: Case) -> Response:
-    if case.solver not in {"plate", "elastic", "mesh", "thermal3d", "electric3d", "mass3d"}:
+    if case.solver not in {
+        "plate",
+        "elastic",
+        "mesh",
+        "thermal2d",
+        "thermal3d",
+        "electric3d",
+        "mass3d",
+    }:
         raise HTTPException(422, "VTU requires a plate, plane-stress, solid or polygon mesh case.")
     run = verified_export(case)
     return Response(

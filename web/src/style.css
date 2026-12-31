@@ -1675,3 +1675,66 @@ nav .builderNav {
   line-height: 1.5;
   margin: 5px 0;
 }
+.heatTransfer {
+  margin: 0 0 10px;
+}
+.edgeTools {
+  padding: 14px 18px 10px;
+  border-bottom: 1px solid var(--line);
+}
+.edgeRow {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1.5fr 1fr 1fr;
+  gap: 8px;
+  font-size: 13px;
+}
+.edgeRow + .edgeRow {
+  margin-top: 8px;
+}
+.edgeRow .number,
+.edgeRow select {
+  min-width: 0;
+  width: 100%;
+}
+.edgeRow .number span {
+  white-space: nowrap;
+}
+.edgeRow .adiabatic {
+  color: #526582;
+  font-size: 12px;
+  text-align: center;
+}
+.sketch .edgeTools p {
+  margin: 7px 0 0;
+  font-size: 12px;
+}
+.edgePick {
+  cursor: pointer;
+}
+.edgePick:hover .edgeHalo,
+.edgePick:focus-visible .edgeHalo {
+  stroke: #69a6ff;
+  stroke-width: 11;
+}
+.sketch header {
+  flex-wrap: wrap;
+  height: auto;
+  min-height: 52px;
+  padding-block: 9px;
+}
+.sketch header .push {
+  display: flex;
+  flex-wrap: wrap;
+}
+@media (max-width: 1100px) {
+  .edgeRow {
+    grid-template-columns: 1fr 1fr;
+  }
+  .edgeRow > :first-child {
+    grid-column: 1/-1;
+  }
+  .sketch header button {
+    padding: 0 6px;
+  }
+}

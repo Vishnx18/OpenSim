@@ -74,6 +74,13 @@ class Hydraulics(Strict):
     branches: list[Branch]
 
 
+class ThermalField(Strict):
+    """Temperature at nodes in K and per-triangle Fourier flux in W/m²."""
+
+    temperature: list[float]
+    flux: list[list[float]]
+
+
 class TriangleMesh(Strict):
     """SI nodes and positively oriented elements with zero-based node indices."""
 
@@ -81,6 +88,7 @@ class TriangleMesh(Strict):
     triangles: list[list[int]]
     areas: list[float]
     quality: list[float]
+    thermal: ThermalField | None = None
 
 
 class CellField(Strict):

@@ -1,5 +1,9 @@
 # Local verification record · 0.1.0a1
 
+## Polygon heat flow
+
+The [15-tool report](polygon-checks.md) includes all 41 numerical checks, heat balance, mesh convergence, field readback and limitations. See the [benchmark log](fifteen-tools.txt).
+
 ## Desktop and export checks
 
 The [follow-up QA report](desktop-checks.md) covers 259 automated checks and 38 numerical references, including individual section downloads, the maximum grid, all combinations of standard profiles and independent checks of the exported files.
