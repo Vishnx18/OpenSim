@@ -6,19 +6,21 @@
 
 ## Start on a laptop
 
-Install Python 3.12, [uv](https://docs.astral.sh/uv/getting-started/installation/) and Node.js 24 including npm. Run from the folder containing dev.py. The first launch downloads locked open-source dependencies and builds the interface. Subsequent launches reuse local files and can run offline.
+Install Python 3.14, [uv](https://docs.astral.sh/uv/getting-started/installation/) and Node.js 24 including npm. Run from the folder containing dev.py. The first launch downloads locked open-source dependencies and builds the interface. Subsequent launches reuse local files and can run offline.
 
 ```sh
 python dev.py run
 ```
 
-Open the loopback address printed by Uvicorn in a modern browser (port 8765). Stop with Ctrl+C. On macOS or Linux use `python3.12` if `python` is unavailable. On Windows PowerShell use `py -3.12 dev.py run`. No shell activation is required. Linux x86-64 with Chromium was tested. Windows and macOS instructions remain unverified.
+Open the loopback address printed by Uvicorn in a modern browser (port 8765). Stop with Ctrl+C. On macOS or Linux use `python3.14` if `python` is unavailable. On Windows PowerShell use `py -3.14 dev.py run`. No shell activation is required. Linux x86-64 with Chromium was tested. Windows and macOS instructions remain unverified.
 
 ### Testing on Windows 11 x64
 
-Use a freshly extracted copy in a writable folder. Install x64 Python 3.12 with the Python launcher, Node.js 24 with npm and uv. Make all three available on PATH. Double-click **Test-Windows11.cmd** or run `py -3.12 scripts/check_windows11.py` in PowerShell. The script checks the Windows client build and interpreter, installs locked dependencies and Playwright Chromium, then runs the full verification suite including the local browser server on port 8766. Internet access is required for downloads. It overwrites windows11-test.log in this folder. Review local paths and diagnostics before sharing the log.
+Use a freshly extracted copy in a writable folder. Install x64 Python 3.14 with the Python launcher, Node.js 24 with npm and uv. Make all three available on PATH. Double-click **Test-Windows11.cmd** or run `py -3.14 scripts/check_windows11.py` in PowerShell. The script checks the Windows client build and interpreter, installs locked dependencies and Playwright Chromium, then runs the full verification suite including the local browser server on port 8766. Internet access is required for downloads. It overwrites windows11-test.log in this folder. Review local paths and diagnostics before sharing the log.
 
-After verification, use `py -3.12 dev.py run` to start the interactive workspace. Native Windows execution is still pending. See [verification](docs/verification/README.md).
+If the Python launcher is absent, use `python` in place of `py -3.14` after checking that `python --version` reports 3.14. The batch file does this automatically.
+
+After verification, use `py -3.14 dev.py run` to start the interactive workspace. Native Windows execution is still pending. See [verification](docs/verification/README.md).
 
 ### Try a case
 

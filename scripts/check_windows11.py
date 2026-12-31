@@ -16,8 +16,8 @@ def check_host() -> str:
     version = sys.getwindowsversion()
     if version.product_type != 1 or version.major != 10 or version.build < 22000:
         raise RuntimeError(f"Expected Windows 11 client. Detected {version}")
-    if sysconfig.get_platform() != "win-amd64" or sys.version_info[:2] != (3, 12):
-        raise RuntimeError("Use 64-bit x86 Python 3.12 for this test.")
+    if sysconfig.get_platform() != "win-amd64" or sys.version_info[:2] not in {(3, 12), (3, 14)}:
+        raise RuntimeError("Use 64-bit x86 Python 3.14 or 3.12 for this test.")
     return f"Windows 11 client build {version.build}, x64, Python {sys.version.split()[0]}"
 
 

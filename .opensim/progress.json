@@ -65,16 +65,17 @@
   "next": "Add backward Euler transient conduction with initial conditions and sine-mode convergence tests",
   "resume": "python dev.py verify && python dev.py run",
   "windows11": {
-    "target": "Windows 11 x64, CPython 3.12, Node 24",
+    "target": "Windows 11 x64, CPython 3.14, Node 24",
     "native_run": "pending",
     "blocker": "Linux workspace with no Windows 11 runner or VM image",
     "preflight": [
+      "CPython 3.14.10 on Linux x64: clean setup and verify passed all 72 tests",
       "49 locked Python packages staged using Windows AMD64 wheels with hash verification",
       "187 npm packages staged with --os=win32 --cpu=x64 --ignore-scripts",
       "mypy --platform win32 passed for 15 source files",
       "Linux host rejected by Windows launcher"
     ],
-    "resume": "py -3.12 scripts/check_windows11.py",
+    "resume": "py -3.14 scripts/check_windows11.py",
     "output": "windows11-test.log"
   }
 }

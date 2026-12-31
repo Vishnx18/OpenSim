@@ -24,14 +24,18 @@ Earlier corrections covered a quadratic reference arithmetic error, a JSX typo, 
 
 A fresh export using `git checkout-index --all --prefix=<empty-directory>/` passed setup and verification without a pre-existing virtual environment, node_modules or web build. Download caches were reused. Both local pre-commit hooks passed after setting PRE_COMMIT_HOME to a writable temporary directory. The detect-secrets scan of tracked files reported no matches.
 
+## Python 3.14 compatibility
+
+On Linux x86-64, a fresh source export using CPython 3.14.10 passed `python3.14 dev.py setup` and `python3.14 dev.py verify` with 65 pytest, 2 Vitest and 5 Chromium tests. The Windows host guard rejected Linux and accepted simulated Windows 11 x64 metadata under Python 3.14. Native Windows execution remains pending. The earlier measurements above remain specific to Python 3.12.
+
 ## Windows 11 x64 preflight
 
-**Native run pending.** This workspace offers Linux without a Windows installation or runner. On Linux, the following checks targeted CPython 3.12 and Windows x64. Use empty staging directories separate from installed dependencies.
+**Native run pending.** This workspace offers Linux without a Windows installation or runner. On Linux, the following checks targeted CPython 3.14 and Windows x64. Use empty staging directories separate from installed dependencies.
 
 ```bash
 stage=$(mktemp -d)
 uv export --frozen --no-emit-project -o "$stage/requirements.txt"
-uv pip install --target "$stage/python" --require-hashes --only-binary=:all: --python-version 3.12 --python-platform x86_64-pc-windows-msvc -r "$stage/requirements.txt"
+uv pip install --target "$stage/python" --require-hashes --only-binary=:all: --python-version 3.14 --python-platform x86_64-pc-windows-msvc -r "$stage/requirements.txt"
 mkdir "$stage/web"
 cp web/package*.json "$stage/web/"
 (cd "$stage/web" && npm ci --os=win32 --cpu=x64 --ignore-scripts --no-fund --no-audit)
