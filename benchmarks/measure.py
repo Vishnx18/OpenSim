@@ -72,6 +72,29 @@ def measure() -> None:
         exact = 293.15 + np.sin(pi * grid_x) * np.sin(pi * grid_y)
         print(n, np.max(abs(field.values - exact)), result.diagnostics[0].value)
 
+    panel = Case.model_validate_json(Path("examples/elastic.json").read_bytes())
+    panel.inputs.update(
+        width=1.0, height=0.25, thickness=0.01, support="Guided", shear=0.0, moment=-1000.0
+    )
+    print(
+        "elements nx ny | lower-right uy m | absolute error m | force residual N | moment residual N·m"
+    )
+    for rows in (4, 8, 16, 24):
+        panel.inputs.update(nx=4 * rows, ny=rows)
+        result = calculate(panel).result
+        motion = result.displacement
+        if motion is None:
+            raise ValueError("Missing displacement field")
+        tip = motion.uy[0][-1]
+        print(
+            4 * rows,
+            rows,
+            tip,
+            abs(tip + 0.000192),
+            result.diagnostics[0].value,
+            result.diagnostics[1].value,
+        )
+
 
 if __name__ == "__main__":
     measure()

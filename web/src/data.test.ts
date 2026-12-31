@@ -32,3 +32,11 @@ test("conditional schema and required fields", () => {
   expect(makeCase(s, form(s)).inputs).toEqual({ temp: 300 });
   expect(() => makeCase(s, { temp: "" })).toThrow("T is required");
 });
+test("elastic modulus uses GPa on screen and Pa in saved data", () => {
+  const s = {
+    id: "elastic",
+    fields: { young: { unit: "Pa", example: 200e9 } },
+  } as unknown as Solver;
+  expect(form(s).young).toBe(200);
+  expect(makeCase(s, { young: "70.5" }).inputs.young).toBe(70.5e9);
+});

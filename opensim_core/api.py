@@ -1,13 +1,16 @@
 import hashlib
 import json
 import platform
+from collections.abc import Callable
 from pathlib import Path
 from threading import BoundedSemaphore
 from time import perf_counter
-from typing import Any
+from typing import Any, TypeVar
 
+import meshio
 import numpy as np
 import scipy
+import skfem
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
@@ -17,7 +20,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.responses import Response
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from . import beam, brayton, forced, heat, pipe, plate, transient, vibration
+from . import beam, brayton, elastic, forced, heat, pipe, plate, transient, vibration, vtu
 from .sdk import Case, Context, Evidence, Result, Solver, Strict
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -34,6 +37,7 @@ registry: dict[str, Solver[Any]] = {
         heat.plugin,
         plate.plugin,
         beam.plugin,
+        elastic.plugin,
         brayton.plugin,
         transient.plugin,
         vibration.plugin,
@@ -191,6 +195,7 @@ def calculate(case: Case) -> Run:
             "python": platform.python_version(),
             "numpy": np.__version__,
             "scipy": scipy.__version__,
+            **({"scikit-fem": skfem.__version__} if case.solver == "elastic" else {}),
         },
         fingerprint=hashlib.sha256(payload.encode()).hexdigest(),
         elapsed_ms=elapsed,
@@ -199,14 +204,43 @@ def calculate(case: Case) -> Run:
     )
 
 
-@app.post("/api/v1/runs")
-async def run(case: Case) -> Run:
+T = TypeVar("T")
+
+
+async def with_slot(fn: Callable[[Case], T], case: Case) -> T:
     if not slots.acquire(blocking=False):
         raise HTTPException(429, "Both local solver slots are busy. Retry shortly.")
     try:
-        return await run_in_threadpool(calculate, case)
+        return await run_in_threadpool(fn, case)
     finally:
         slots.release()
+
+
+@app.post("/api/v1/runs")
+async def run(case: Case) -> Run:
+    return await with_slot(calculate, case)
+
+
+def export_fields(case: Case) -> Response:
+    if case.solver not in {"plate", "elastic"}:
+        raise HTTPException(422, "VTU requires a plate or plane-stress case.")
+    run = calculate(case)
+    if not run.verification or any(r.error > r.tolerance for r in run.verification):
+        raise HTTPException(422, "Reference checks failed. Cannot export this field.")
+    return Response(
+        vtu.encode(run.case, run.result),
+        media_type="application/octet-stream",
+        headers={
+            "Content-Disposition": 'attachment; filename="opensim-fields.vtu"',
+            "X-Case-Fingerprint": run.fingerprint,
+            "X-Meshio-Version": meshio.__version__,
+        },
+    )
+
+
+@app.post("/api/v1/exports/vtu", response_class=Response)
+async def export_vtu(case: Case) -> Response:
+    return await with_slot(export_fields, case)
 
 
 dist = ROOT / "web" / "dist"

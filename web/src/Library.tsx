@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { openDB } from "idb";
 import {
   PanelsTopLeft,
+  Grid3X3,
   AudioWaveform,
   Waves,
   Timer,
@@ -40,6 +41,7 @@ export const iconFor = (id: string) =>
   ({
     heat: <Flame />,
     plate: <PanelsTopLeft />,
+    elastic: <Grid3X3 />,
     beam: <Ruler />,
     transient: <Timer />,
     pipe: <Waves />,
@@ -104,6 +106,14 @@ export function Guide() {
         Use the plot menu to change quantities. Hover or use arrow keys on a
         plot. The table and downloads use SI including absolute K. Run details
         include equations, sign conventions and live reference errors.
+      </p>
+      <h3>Inspect a field</h3>
+      <p>
+        Use the arrow keys on a map to probe cell centers. The structural view
+        scales nodal motion for visibility. Select True scale for physical
+        displacement. ParaView VTU recomputes your case and saves fields in SI.
+        In ParaView, select Warp By Vector and displacement_m to deform the
+        structural mesh.
       </p>
       <h3>Local storage</h3>
       <p>

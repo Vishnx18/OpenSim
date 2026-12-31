@@ -46,6 +46,15 @@ class ScalarGrid(Strict):
     values: list[list[float]]
 
 
+class Displacement(Strict):
+    """Nodal coordinates and motion in metres, row order increasing in y."""
+
+    x: list[float]
+    y: list[float]
+    ux: list[list[float]]
+    uy: list[list[float]]
+
+
 class Result(Strict):
     metrics: list[Metric]
     curves: list[Curve]
@@ -53,6 +62,7 @@ class Result(Strict):
     warnings: list[str] = []
     states: list[dict[str, float]] = []
     grids: list[ScalarGrid] = []
+    displacement: Displacement | None = None
 
 
 class Evidence(Strict):

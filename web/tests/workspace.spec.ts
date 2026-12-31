@@ -211,3 +211,80 @@ test("plate cell probe, fluxes, SI export and insulated edges", async ({
     await page.evaluate(() => document.body.scrollWidth),
   ).toBeLessThanOrEqual(390);
 });
+
+test("plane stress, true scale, probing, SI output and guided support", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Examples" }).click();
+  await page.getByRole("button", { name: /Cantilever panel/ }).click();
+  await expect(page.getByLabel("Young’s modulus")).toHaveValue("200");
+  const map = page.locator(".deformation svg");
+  await expect(map.locator("polygon")).toHaveCount(48 * 12);
+  await expect(page.locator(".metrics")).toContainText("44.5486 MPa");
+  await expect(page.locator(".metrics")).toContainText("-0.265915 mm");
+  await expect(page.locator(".metrics")).toContainText("400 N·m");
+  await page.evaluate(() => document.fonts.ready);
+  if (process.env.CAPTURE)
+    await page.screenshot({ path: "../docs/elastic.png", fullPage: true });
+  const tip = map.locator("polygon").last();
+  const original = await tip.getAttribute("points");
+  await page.getByRole("button", { name: "True scale" }).click();
+  await expect(page.getByLabel("Deformation scale")).toHaveValue("1");
+  await expect(tip).not.toHaveAttribute("points", original!);
+  const base = await tip.getAttribute("fill");
+  await page.getByLabel("Color palette").selectOption("Cividis");
+  await expect(tip).not.toHaveAttribute("fill", base!);
+  await page
+    .getByLabel("Field quantity")
+    .selectOption({ label: "Shear strain" });
+  await map.press("ArrowRight");
+  await expect(page.locator(".probe")).toContainText("0.2125");
+  await expect(page.locator(".probe")).toContainText("µε");
+  for (const option of ["Results CSV", "ParaView VTU"]) {
+    await page.getByRole("button", { name: "Export", exact: true }).click();
+    const next = page.waitForEvent("download");
+    await page.getByRole("button", { name: option }).click();
+    const file = await next;
+    const text = await readFile(await file.path(), "utf8");
+    if (option.endsWith("CSV")) {
+      expect(
+        text.split("\r\n").filter((line) => line.includes('"node"')),
+      ).toHaveLength(49 * 13 * 2);
+      expect(text).toContain('"node","uy","m"');
+    } else {
+      expect(file.suggestedFilename()).toBe("opensim-fields.vtu");
+      expect(text).toContain('Name="displacement_m"');
+      expect(text).toContain('Name="von_mises_Pa"');
+    }
+  }
+  await page.getByLabel("Left edge").selectOption("Guided");
+  await page.getByRole("button", { name: "Run simulation" }).click();
+  await expect(page.getByRole("status")).toContainText(
+    "Set vertical force to zero",
+  );
+  await page.getByLabel("Load preset").selectOption("tension");
+  await expect(page.getByLabel("Vertical force")).toHaveValue("0");
+  await expect(page.getByLabel("Axial force")).toHaveValue("2500");
+  await page.getByRole("button", { name: "Run simulation" }).click();
+  await expect(page.locator(".metrics")).toContainText("5 MPa");
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(
+    await page.evaluate(() => document.body.scrollWidth),
+  ).toBeLessThanOrEqual(390);
+});
+
+test("plate field palette and VTU export", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Examples" }).click();
+  await page.getByRole("button", { name: /Heated plate/ }).click();
+  const palette = page.getByLabel("Color palette");
+  await palette.selectOption("Cividis");
+  await expect(palette).toHaveValue("Cividis");
+  await page.getByRole("button", { name: "Export", exact: true }).click();
+  const next = page.waitForEvent("download");
+  await page.getByRole("button", { name: "ParaView VTU" }).click();
+  const text = await readFile(await (await next).path(), "utf8");
+  expect(text).toContain('Name="temperature_K"');
+  expect(text).toContain('Name="y_flux_W_m2"');
+});

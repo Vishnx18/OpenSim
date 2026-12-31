@@ -1,6 +1,6 @@
 {
   "version": "0.1.0a1",
-  "milestone": "eight-model desktop alpha",
+  "milestone": "nine-model desktop alpha",
   "publication": "local only",
   "completed": [
     "0: inspection, ADR, locked bootstrap, health, CI definition",
@@ -11,7 +11,10 @@
     "Verified transient heat, free vibration and pipe flow with interactive views",
     "Harmonic forcing, natural-frequency tuning and undamped resonant growth",
     "2D steady plate conduction with signed fluxes, field probe, profiles, SI CSV and mesh refinement",
-    "Python 3.14.11 cloud installation and startup draft saved, awaiting user publication"
+    "Python 3.14.11 cloud installation and startup draft saved, awaiting user publication",
+    "Plane-stress quadrilaterals with scikit-fem, axial patch tests, pure bending refinement and clamp equilibrium",
+    "D3 palettes, adjustable displacement scale, load presets and field probes",
+    "VTU export with meshio for structural and thermal fields, checked through API and Chromium"
   ],
   "commands": [
     {
@@ -65,12 +68,24 @@
     {
       "command": "python3.14 dev.py bench",
       "result": "docs/verification/eight-models.txt"
+    },
+    {
+      "command": "python3.14 dev.py verify",
+      "result": "Clean Python 3.14.11 export on Linux x86-64 passed 165 tests"
+    },
+    {
+      "command": "python3.14 dev.py bench",
+      "result": "docs/verification/nine-models.txt"
+    },
+    {
+      "command": "npm --prefix web audit --audit-level=high",
+      "result": "Zero reported vulnerabilities. Separate PyPI JSON check found no active advisories for 53 locked releases."
     }
   ],
   "tests": {
-    "pytest": 129,
-    "vitest": 2,
-    "playwright": 10,
+    "pytest": 150,
+    "vitest": 3,
+    "playwright": 12,
     "failed": 0,
     "skipped": 0,
     "other": "Ruff, mypy, Bandit, ESLint, Prettier, TypeScript, Vite passed"
@@ -79,7 +94,8 @@
     "Linux Chromium tested, remote CI and other platforms untested",
     "Local bounded synchronous requests, cooperative deadline, latest result per browser case",
     "Educational assumptions, no professional validation",
-    "Provisional name conflict, OSV unreachable, Starlette TestClient deprecation"
+    "Provisional name conflict, OSV unreachable, Starlette TestClient deprecation",
+    "Thin rectangular linear plane stress, mesh-dependent clamp corners. VTU round trips tested without the ParaView GUI."
   ],
   "remaining": [
     "cross-platform and accessibility review",
@@ -87,7 +103,7 @@
     "independent verification and dependency review",
     "phase 4 research roadmap"
   ],
-  "next": "Implement and independently verify a rectangular plane-stress finite element solver. Keep native Windows 11, macOS and ARM64 tests pending until runners are available.",
+  "next": "Check native platforms when available. Proposed numerical increment is bounded pipe networks with analytical flow and junction conservation tests.",
   "resume": ".venv/bin/python dev.py verify",
   "windows11": {
     "target": "Windows 11 x64, CPython 3.14, Node 24",
@@ -100,7 +116,8 @@
       "mypy --platform win32 passed for 15 source files",
       "Linux host rejected by Windows launcher",
       "CPython 3.14.11 Linux x64 clean setup and verify passed 72 tests. Verified hashes for 16 Windows runtime wheels.",
-      "Eight-model build passed mypy --platform win32 on 26 files"
+      "Eight-model build passed mypy --platform win32 on 26 files",
+      "Nine-model build passed mypy --platform win32 on 30 files. All 22 runtime wheels staged with hashes for win_amd64 and win_arm64."
     ],
     "resume": "py -3.14 scripts/check_windows11.py",
     "output": "windows11-test.log",
@@ -120,6 +137,7 @@
       "manylinux_2_28_x86_64"
     ],
     "package": "python scripts/bundle.py ../OpenSim.zip",
-    "check": "python3.14 start.py --check"
+    "check": "python3.14 start.py --check",
+    "locked_runtime_wheels_per_target": 22
   }
 }

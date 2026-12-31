@@ -314,6 +314,7 @@ export function Model({ run }: { run: Run }) {
     return (
       <FieldView
         fields={run.result.grids}
+        motion={run.result.displacement}
         width={Number(run.case.inputs.width)}
         height={Number(run.case.inputs.height)}
       />
@@ -558,6 +559,14 @@ export function Charts({ run }: { run: Run }) {
   const [i, set] = useState(0),
     [table, show] = useState(false);
   const c = run.result.curves[i];
+  const plot =
+    run.case.solver !== "elastic"
+      ? c
+      : {
+          ...c,
+          y_unit: c.y_unit === "m" ? "mm" : "MPa",
+          y: c.y.map((v) => (c.y_unit === "m" ? v * 1000 : v / 1e6)),
+        };
   return (
     <section className="card chart">
       <header>
@@ -607,7 +616,7 @@ export function Charts({ run }: { run: Run }) {
           </table>
         </div>
       ) : (
-        <Plot key={i} c={c} />
+        <Plot key={i} c={plot} />
       )}
     </section>
   );

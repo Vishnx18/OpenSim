@@ -7,3 +7,5 @@ Initial local workbench with bounded steady heat, beam and ideal Brayton calcula
 Added a shared desktop ZIP, example check command, cross-platform CI definition, transient rod cooling with a time slider, free vibration with an interactive spring and circular pipe friction with laminar and turbulent regimes.
 
 Added forced vibration with harmonic loading, a frequency sweep and natural-frequency tuning. Added steady 2D plate conduction with a cell probe, temperature and flux maps, profile plots, and SI field export. Existing case inputs are unchanged.
+
+Added rectangular plane-stress analysis with scikit-fem, guided and clamped supports, three load presets, stress and strain maps, adjustable deformation and SI nodal exports. Added D3 field colors and meshio VTU export for structural and thermal cases.

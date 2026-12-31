@@ -26,3 +26,13 @@ The optional `result.grids` array contains cell-centered fields. An absent or em
 
 - [Plate](../examples/plate.json) returns temperature in K and two signed flux densities in W/m². Use `sides="Fixed"` with a single `edge` temperature for the top and bottom. Omit `edge` when using `sides="Insulated"`.
 - [Forced vibration](../examples/forced.json) takes cosine force amplitude in N and frequency in Hz. Positive damping adds steady response and sweep curves. Use the curve axis labels to distinguish time from frequency. The lag is in radians.
+
+## Structural fields and ParaView
+
+[Plane stress](../examples/elastic.json) accepts geometry in m, Young's modulus in Pa, signed forces in N and a signed end couple in N·m. The guided support requires zero vertical force. The seven element-centered fields represent von Mises, X, Y and shear stresses in Pa plus three dimensionless strain components. The optional `result.displacement` object contains nodal `x`, `y`, `ux` and `uy` in m. Arrays use the same ordering as the fields with one extra row and column. CSV section `node` gives the two displacement components separately.
+
+`POST /api/v1/exports/vtu` accepts the same case body as a run, for `plate` and `elastic` only. It recomputes the normalized case using the installed solver. Check the source digest in the original run when reproducing older cases. The response is an octet stream with a fixed attachment name, X-Case-Fingerprint and X-Meshio-Version. Original geometry uses metres and quadrilaterals ordered counterclockwise. Cell field names include SI units. Structural nodal vectors are named `displacement_m` with a zero z component.
+
+```sh
+curl -fsS -H 'Content-Type: application/json' --data-binary @examples/elastic.json http://127.0.0.1:8765/api/v1/exports/vtu -o panel.vtu
+```

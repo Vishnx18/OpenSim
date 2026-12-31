@@ -2,7 +2,15 @@
 name = "opensim-local-workbench"
 version = "0.1.0a1"
 requires-python = ">=3.11,<3.15"
-dependencies = ["fastapi>=0.120,<1", "pydantic>=2.11,<3", "numpy>=2.2,<3", "scipy>=1.15,<2", "uvicorn>=0.35,<1"]
+dependencies = [
+    "fastapi>=0.120,<1",
+    "pydantic>=2.11,<3",
+    "numpy>=2.2,<3",
+    "scipy>=1.15,<2",
+    "uvicorn>=0.35,<1",
+    "scikit-fem==13.1.0",
+    "meshio==5.3.5",
+]
 
 [dependency-groups]
 dev = ["pytest>=8,<10","httpx>=0.28,<1","ruff>=0.12,<1","mypy>=1.16,<2","pre-commit>=4,<5","bandit>=1.8,<2","detect-secrets>=1.5,<2"]

@@ -1,0 +1,38 @@
+"""Write bounded solver output for ParaView. No uploaded meshes or filenames."""
+
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+import meshio
+import numpy as np
+
+from .sdk import Case, Result
+
+
+def encode(case: Case, result: Result) -> bytes:
+    nx, ny = int(case.inputs["nx"]), int(case.inputs["ny"])
+    x, y = np.meshgrid(
+        np.linspace(0, float(case.inputs["width"]), nx + 1),
+        np.linspace(0, float(case.inputs["height"]), ny + 1),
+    )
+    points = np.column_stack((x.ravel(), y.ravel(), np.zeros(x.size)))
+    # Counterclockwise from each cell's lower-left corner. X varies fastest.
+    start = np.arange(x.size).reshape(x.shape)[:-1, :-1].ravel()
+    quads = np.column_stack((start, start + 1, start + nx + 2, start + nx + 1))
+    cells = {}
+    for g in result.grids:
+        unit = {"W/m²": "W_m2", "K": "K", "Pa": "Pa", "1": "1"}[g.unit]
+        name = g.label.lower().replace(" ", "_") + "_" + unit
+        cells[name] = [np.asarray(g.values).ravel()]
+    nodes = {}
+    if result.displacement is not None:
+        d = result.displacement
+        nodes["displacement_m"] = np.column_stack(
+            (np.ravel(d.ux), np.ravel(d.uy), np.zeros(x.size))
+        )
+    mesh = meshio.Mesh(points, [("quad", quads)], point_data=nodes, cell_data=cells)
+    # meshio's XML writer requires a path. Limit lifetime to this request.
+    with TemporaryDirectory(prefix="opensim-") as directory:
+        output = Path(directory) / "fields.vtu"
+        mesh.write(output, file_format="vtu", binary=True)
+        return output.read_bytes()

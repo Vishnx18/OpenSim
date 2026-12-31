@@ -1,5 +1,27 @@
 # Local verification record · 0.1.0a1
 
+## Nine-model build with open-source integrations
+
+On Linux x86-64 with CPython 3.14.11, the nine models passed all 24 built-in comparisons. See [actual measurements for each solver](nine-models.txt). The preceding eight models still use the reference problems and tolerances tabulated below. The structural checks add the following.
+
+| Structural check | Exact value | Observed absolute error | Limit |
+| --- | --- | --- | --- |
+| Guided axial extension | 10 µm | 2.71 × 10⁻²⁰ m | 10⁻¹³ m |
+| Uniform axial stress, max over cells | 2 MPa | 1.77 × 10⁻⁸ Pa | 10⁻⁵ Pa |
+| Guided pure bending, lower-right vertical motion, 32 × 8 | −192 µm | 1.465 µm | 1.92 µm |
+
+The first two tolerances allow sparse arithmetic roundoff for an exactly representable linear field. The bending limit is 1% for this specific mesh. With L=1 m, H=0.25 m, t=0.01 m, E=200 GPa, ν=0.3 and M=−1,000 N·m, errors fell from 5.678 to 1.465, 0.372 and 0.166 µm over 16 × 4, 32 × 8, 64 × 16 and 96 × 24 elements. Tests compare successive error ratios with squared mesh spacing ratios to within 4%. See the [derivation](../theory.md).
+
+The clamped example balances a 1,000 N vertical load with a 1,000 N reaction and a 400 N·m moment. Its force and moment imbalances measured 2.74 × 10⁻¹⁰ N and 1.66 × 10⁻¹⁰ N·m. The 44.55 MPa cell peak is mesh-dependent near the clamp.
+
+The clean export passed `python3.14 dev.py setup`, `python3.14 dev.py bench` and `python3.14 dev.py verify` with 150 pytest, 3 Vitest and 12 Chromium tests. Lint, formatting, static typing, Bandit and the production build passed. Starlette still warns about its test transport. The browser tests exercise probing, magnification, palette selection, an invalid support combination, a tension preset, mobile layout and field downloads.
+
+Both VTU round trips checked cell values, coordinates, connectivity and available nodal motion using meshio 5.3.5. An independent check decoded XML, base64 and zlib arrays in both sample downloads and checked counts, selected values and connectivity bounds. The ParaView GUI was not run.
+
+`.venv/bin/mypy --platform win32 opensim_core tests benchmarks dev.py start.py scripts` passed for 30 files. The six platform tags listed below each resolved 22 runtime wheels against the updated hashes. These checks do not execute platform binaries. Native Windows 11, macOS and ARM64 tests remain pending.
+
+`npm --prefix web audit --audit-level=high` reported zero vulnerabilities. Querying the PyPI JSON records for all 53 locked public releases returned no non-withdrawn advisories at check time. These results are source-specific and can change.
+
 ## Eight-model desktop build
 
 On Linux x86-64, CPython 3.14.11, NumPy 2.6.0 and SciPy 1.18.1, all 21 built-in comparisons passed. The errors below apply to those reference problems, independently of the user's inputs. See [raw measurements](eight-models.txt) for individual checks, warm timings and refinement data.

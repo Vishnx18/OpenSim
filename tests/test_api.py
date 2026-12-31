@@ -17,6 +17,7 @@ def test_catalog() -> None:
         "heat",
         "plate",
         "beam",
+        "elastic",
         "brayton",
         "transient",
         "vibration",

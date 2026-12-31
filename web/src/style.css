@@ -956,3 +956,76 @@ pre {
     font-size: 10px;
   }
 }
+.deformation {
+  background:
+    radial-gradient(#dae3ef 0.8px, transparent 1px) center/16px 16px,
+    #f9fbfe;
+  padding: 4px 12px 12px;
+}
+.deformation svg {
+  display: block;
+  width: 100%;
+  max-height: 335px;
+  cursor: crosshair;
+}
+.shapeNote {
+  text-align: center;
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.deformControls {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 12px 18px;
+  border-top: 1px solid var(--line);
+  margin-bottom: 4px;
+  font-size: 12px;
+}
+.deformControls input {
+  min-width: 40px;
+  flex: 1;
+  accent-color: var(--blue);
+}
+.deformControls button,
+.palette {
+  height: 30px;
+  font-size: 12px;
+}
+.palette {
+  margin-left: 10px;
+  padding: 0 5px;
+}
+.field .ticks span:only-child {
+  margin: auto;
+}
+@media (max-width: 500px) {
+  .field header {
+    gap: 6px;
+    padding-inline: 10px;
+    font-size: 13px;
+  }
+  .deformControls {
+    gap: 6px;
+    padding: 8px;
+    flex-wrap: wrap;
+  }
+  .deformControls button {
+    padding: 0 6px;
+  }
+  .field .ticks span:nth-child(2),
+  .field .ticks span:nth-child(4) {
+    display: none;
+  }
+}
+.field .palette {
+  display: inline-block;
+  vertical-align: middle;
+}
+.deformControls label {
+  margin: 0;
+}
+.loads {
+  margin: 16px 0 20px;
+}

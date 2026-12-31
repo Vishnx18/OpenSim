@@ -47,6 +47,12 @@ export type ScalarGrid = {
   y: number[];
   values: number[][];
 };
+export type Displacement = {
+  x: number[];
+  y: number[];
+  ux: number[][];
+  uy: number[][];
+};
 export type Run = {
   status: "completed";
   case: Case;
@@ -68,6 +74,7 @@ export type Run = {
     metrics: Metric[];
     curves: Curve[];
     grids?: ScalarGrid[];
+    displacement?: Displacement | null;
     diagnostics: Metric[];
     warnings: string[];
     states: Record<string, number>[];
@@ -103,11 +110,16 @@ export function fmt(n: number, digits = 6) {
     maximumFractionDigits: 10,
   });
 }
+export const inputScale = (key: string, field: Field) =>
+  key === "young" && field.unit === "Pa" ? 1e9 : 1;
 export function form(s: Solver, inputs: Data = {}): Data {
   return Object.fromEntries(
     Object.entries(s.fields).map(([key, f]) => {
       const v = inputs[key] ?? f.example;
-      return [key, typeof v === "string" ? v : display(v, f.unit)];
+      return [
+        key,
+        typeof v === "string" ? v : display(v, f.unit) / inputScale(key, f),
+      ];
     }),
   );
 }
@@ -120,9 +132,10 @@ export function makeCase(s: Solver, data: Data, original: Data = {}): Case {
     const prev = original[key];
     inputs[key] = f.enum
       ? v
-      : typeof prev === "number" && v === display(prev, f.unit)
+      : typeof prev === "number" &&
+          v === display(prev, f.unit) / inputScale(key, f)
         ? prev
-        : si(Number(v), f.unit);
+        : si(Number(v) * inputScale(key, f), f.unit);
   }
   return {
     schema_version: "1",
@@ -187,6 +200,25 @@ export function csv(run: Run) {
           ]);
         }),
       );
+    const motion = run.result.displacement;
+    if (motion) {
+      for (const component of ["ux", "uy"] as const)
+        motion[component].forEach((line, j) =>
+          line.forEach((value, i) =>
+            rows.push([
+              ...base,
+              "node",
+              component,
+              "m",
+              String(value),
+              String(motion.x[i]),
+              "m",
+              String(motion.y[j]),
+              "m",
+            ]),
+          ),
+        );
+    }
   }
   return rows
     .map((r) => r.map((v) => '"' + v.replaceAll('"', '""') + '"').join(","))
@@ -194,14 +226,29 @@ export function csv(run: Run) {
 }
 export function download(name: string, value: unknown) {
   const url = URL.createObjectURL(
-    new Blob(
-      [typeof value === "string" ? value : JSON.stringify(value, null, 2)],
-      { type: name.endsWith("csv") ? "text/csv" : "application/json" },
-    ),
+    value instanceof Blob
+      ? value
+      : new Blob(
+          [typeof value === "string" ? value : JSON.stringify(value, null, 2)],
+          { type: name.endsWith("csv") ? "text/csv" : "application/json" },
+        ),
   );
   const a = document.createElement("a");
   a.href = url;
   a.download = "opensim-" + name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+
+export async function exportVTU(run: Run) {
+  const response = await fetch("/api/v1/exports/vtu", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(run.case),
+  });
+  if (!response.ok)
+    throw Error((await response.json()).detail || "Field export failed.");
+  if (response.headers.get("X-Case-Fingerprint") !== run.fingerprint)
+    throw Error("Run the simulation again to update the fields.");
+  download("fields.vtu", await response.blob());
 }

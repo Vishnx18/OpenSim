@@ -37,6 +37,7 @@ import {
 } from "lucide-react";
 import {
   api,
+  exportVTU,
   form,
   makeCase,
   fmt,
@@ -89,7 +90,20 @@ function Results({ s, run }: { s: Solver; run: Run }) {
               <div>
                 <span>{m.label}</span>
                 <strong>
-                  {fmt(display(m.value, m.unit))} <em>{displayUnit(m.unit)}</em>
+                  {s.id === "elastic" && m.unit === "Pa" ? (
+                    <>
+                      {fmt(m.value / 1e6)} <em>MPa</em>
+                    </>
+                  ) : s.id === "elastic" && m.unit === "m" ? (
+                    <>
+                      {fmt(m.value * 1000)} <em>mm</em>
+                    </>
+                  ) : (
+                    <>
+                      {fmt(display(m.value, m.unit))}{" "}
+                      <em>{displayUnit(m.unit)}</em>
+                    </>
+                  )}
                 </strong>
               </div>
             </div>
@@ -185,6 +199,7 @@ function App({ solvers, initial }: { solvers: Solver[]; initial: Saved }) {
     [run, done] = useState<Run | undefined>(current.run),
     [error, fail] = useState(""),
     [busy, loading] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [menu, toggle] = useState(false),
     [modal, show] = useState(""),
     [warning, warn] = useState("");
@@ -311,12 +326,12 @@ function App({ solvers, initial }: { solvers: Solver[]; initial: Saved }) {
         <div className="exports">
           <button
             className="outline"
-            disabled={!run || busy}
+            disabled={!run || busy || exporting}
             onClick={() => toggle(!menu)}
             aria-expanded={menu}
           >
             <Download />
-            Export
+            {exporting ? "Exporting…" : "Export"}
             <ChevronDown />
           </button>
           {menu && run && (
@@ -330,6 +345,24 @@ function App({ solvers, initial }: { solvers: Solver[]; initial: Saved }) {
               <button onClick={() => download("results.csv", csv(run))}>
                 Results CSV
               </button>
+              {!!run.result.grids?.length && (
+                <button
+                  title="Recompute this case for ParaView"
+                  onClick={async () => {
+                    setExporting(true);
+                    warn("");
+                    try {
+                      await exportVTU(run);
+                    } catch (e) {
+                      warn((e as Error).message);
+                    } finally {
+                      setExporting(false);
+                    }
+                  }}
+                >
+                  ParaView VTU
+                </button>
+              )}
             </div>
           )}
         </div>
@@ -381,6 +414,46 @@ function App({ solvers, initial }: { solvers: Solver[]; initial: Saved }) {
               <Layers />
               {s.name}
             </div>
+            {s.id === "elastic" && (
+              <label className="loads">
+                Load preset
+                <select
+                  aria-label="Load preset"
+                  value=""
+                  onChange={(e) => {
+                    const changes =
+                      e.target.value === "tension"
+                        ? {
+                            support: "Guided",
+                            axial: 2500,
+                            shear: 0,
+                            moment: 0,
+                          }
+                        : e.target.value === "bending"
+                          ? {
+                              support: "Guided",
+                              axial: 0,
+                              shear: 0,
+                              moment: -100,
+                            }
+                          : {
+                              support: "Clamped",
+                              axial: 0,
+                              shear: -1000,
+                              moment: 0,
+                            };
+                    edit({ ...data, ...changes });
+                  }}
+                >
+                  <option value="" disabled>
+                    Apply to this panel…
+                  </option>
+                  <option value="shear">Cantilever · −1 kN</option>
+                  <option value="tension">Tension · 2.5 kN</option>
+                  <option value="bending">Pure bending · −100 N·m</option>
+                </select>
+              </label>
+            )}
             <Inputs s={s} data={data} edit={edit} />
             {s.id === "forced" && run && (
               <button

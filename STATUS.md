@@ -1,9 +1,9 @@
 # OpenSim local alpha · 0.1.0a1
 
 ## Current milestone
-Eight models are available. Forced vibration and steady 2D plate conduction join the six earlier solvers. The clean export and cloud checkout passed 129 backend, 2 frontend unit and 10 Chromium tests on Linux x86-64 with Python 3.14.11. See the [current results](docs/verification/README.md) and [raw data](docs/verification/eight-models.txt). Windows, macOS and ARM64 native tests are pending.
+Nine models are available. Rectangular plane-stress FEM uses scikit-fem with a deformed mesh and seven stress and strain fields. Both plane stress and plate conduction support meshio VTU export and D3 color scales. The clean Linux x86-64 build on Python 3.14.11 passed 150 backend, 3 frontend unit and 12 Chromium tests. See [verification](docs/verification/README.md) and [measurements](docs/verification/nine-models.txt). Native Windows 11, macOS and ARM64 runs remain pending.
 
-The cloud checkout now runs on Python 3.14.11. The draft installation and startup instructions use the same interpreter. The local health, eight-model catalog and plate example passed. The draft awaits user publication. The code remains local.
+The cloud server reported nine solvers and returned both VTU samples. The updated startup instructions are in the cloud draft. Publication remains a user action.
 
 To package a local commit run `python scripts/bundle.py ../OpenSim.zip` with a fresh output path. From a new extraction run `python3.14 start.py --check`.
 
@@ -16,7 +16,7 @@ To package a local commit run `python scripts/bundle.py ../OpenSim.zip` with a f
 A clean export of the Git index without generated outputs passed setup and verification with Python 3.12 and Node 24 on Linux. The service ran and returned the documented sample quantities. 65 backend, 2 web unit and 5 Chromium tests passed. See [verification](docs/verification/README.md) and [.opensim/progress.json](.opensim/progress.json). Pre-commit used a writable temporary cache on this cloud machine. The dependency advisory fallback and Starlette warning are documented.
 
 ## Resume
-In the cloud checkout run `.venv/bin/python dev.py verify` then `.venv/bin/python dev.py run` if the server is stopped. Review ROADMAP.md and .opensim/progress.json. The next numerical increment is plane-stress finite elements with patch and equilibrium checks. Keep unverified modules out of the registry.
+In the cloud checkout run `.venv/bin/python dev.py verify` then `.venv/bin/python dev.py run` if the server is stopped. Review ROADMAP.md and .opensim/progress.json. The proposed next increment is pipe networks with independent flow balance checks. Keep unverified modules out of the registry.
 
 Before public release, resolve the naming conflict, confirm a private reporting channel, repeat OSV and license checks, obtain independent numerical review and exercise other platforms and accessibility tools. The GitHub repository was empty during setup. Keep a copy of this source before refreshing from the remote.
 
@@ -36,3 +36,7 @@ Added a common Python 3.14 ZIP builder, Windows and POSIX launchers, packaged ex
 ## Forced vibration and 2D heat
 
 The harmonic oscillator passed 12 tests including time histories, resonant growth, limiting amplitudes and input validation. The plate passed 15 tests covering linear and sinusoidal solutions, both flux components, conservation, refinement and limits. Added browser tests for tuning, zero damping, the plate field, keyboard navigation, CSV and mobile layout. The earlier six-model results remain in docs/verification/six-models.txt.
+
+## Open-source integrations
+
+The structural tests cover free rigid motion, an axial patch, bending convergence, supported loads, invalid meshes and deformation limits. The VTU tests check mesh order, values and export restrictions. GitHub projects and their licenses are recorded in docs/dependencies.md. The earlier thermal and vibration checks are preserved in docs/verification/eight-models.txt.

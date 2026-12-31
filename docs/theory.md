@@ -99,3 +99,25 @@ For equal fixed edges T₀ and the sine source, direct differentiation gives
     T = T₀ + G sin(πx/W) sin(πy/H) / [kπ²(W⁻² + H⁻²)].
 
 For a source-free plate with insulated top and bottom, T=T_left+(T_right−T_left)x/W. See Versteeg and Malalasekera, *An Introduction to Computational Fluid Dynamics: The Finite Volume Method*, diffusion problems.
+
+## 2D plane stress · elastic 1.0.0
+
+For a thin flat rectangle of length L, height H and thickness t, neglect through-thickness stress. Assume static in-plane loading, isotropic linear elasticity, Young's modulus E and Poisson ratio ν. All faces normal to z are traction-free. The weak form uses the integral of t ε(v)ᵀDε(u) over the area, with test displacement v. Using engineering shear, the small-strain relations are
+
+    εₓ = ∂uₓ/∂x,   εᵧ = ∂uᵧ/∂y,   γₓᵧ = ∂uₓ/∂y + ∂uᵧ/∂x
+    σₓ = E(εₓ + νεᵧ)/(1−ν²),    σᵧ = E(εᵧ + νεₓ)/(1−ν²)
+    τ = Eγₓᵧ/[2(1+ν)],   σᵥ = √(σₓ² − σₓσᵧ + σᵧ² + 3τ²).
+
+The left clamp fixes both displacement components. The guided option fixes horizontal motion along the left edge and vertical motion at its bottom corner. It permits transverse contraction. A guided edge with a net vertical force would concentrate reaction at a single point, so that combination is excluded.
+
+On the right edge, an axial force N, vertical force V and counterclockwise couple M give line loads in N/m of
+
+    qₓ(y) = N/H − 12 M (y−H/2)/H³,   qᵧ = V/H.
+
+Their moment about the left midpoint is LV + M. On an edge of length h with endpoint intensities a and b, consistent nodal forces are h(2a+b)/6 and h(a+2b)/6. scikit-fem assembles fully integrated bilinear four-node quadrilaterals with two translational degrees per node. SciPy solves the sparse free system. The constrained components of Ku−f give reactions. The free residual, global balances and strain energy uᵀKu/2 provide diagnostics.
+
+Displacements are nodal. The centerline profile interpolates the two adjacent rows if necessary. Center strains use differences of opposite edge averages divided by their spacing. Center stresses can underresolve gradients. A fully clamped corner can give a mesh-dependent peak. The magnitude is a stress measure, without a yield criterion or allowable stress. Check refinement and material data independently. Buckling, plastic deformation, contact, out-of-plane bending and finite strains are excluded.
+
+**Analytical checks.** With the guide and axial load alone, σₓ=N/(Ht), uₓ=xσₓ/E, uᵧ=−νyσₓ/E. Under pure moment, write I=tH³/12, κ=M/(EI). The solution uₓ=−κx(y−H/2), uᵧ=κ[x²+ν((y−H/2)²−H²/4)]/2 satisfies the supports and imposes σₓ=−M(y−H/2)/I. In particular the bottom right moves vertically by ML²/(2EI). The first field lies in the discrete displacement space. The second tests refinement of a quadratic field.
+
+References include Timoshenko and Goodier, *Theory of Elasticity*, two-dimensional problems, and [Gustafsson and McBain, scikit-fem, JOSS 5(52), 2369](https://doi.org/10.21105/joss.02369). The tests derive expected values directly from the fields above.

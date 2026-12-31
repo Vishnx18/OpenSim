@@ -42,6 +42,7 @@ The first visit solves the illustrative aluminum rod. Change the length from 1 t
 | --- | --- | --- |
 | [Rod](examples/heat.json) | Midpoint 333.15 K | Steady finite differences, 373.15 and 293.15 K ends |
 | [Steel beam](examples/beam.json) | Center sag 0.000125 m | Simple supports, central 1,200 N |
+| [Cantilever panel](examples/elastic.json) | Vertical reaction 1,000 N, support moment 400 N·m | 2D plane stress, 48 × 12 quadrilaterals |
 | [Ideal Brayton](examples/brayton.json) | Efficiency 44.7955243% | Constant specific heats, pressure ratio 8 |
 | [Cooling pulse](examples/transient.json) | Exact center 49.8166 °C after 40 s | Backward Euler, 101 nodes and 200 steps |
 | [Damped oscillator](examples/vibration.json) | Undamped natural frequency 1.59155 Hz | Exact linear free response |
@@ -50,6 +51,20 @@ The first visit solves the illustrative aluminum rod. Change the length from 1 t
 | [Water line](examples/pipe.json) | Pressure loss 40 Pa | Fully developed flow at Re 1,000 |
 
 Use the time slider on the cooling pulse or oscillator to inspect a saved instant. Switch the water line to 5 m/s for the smooth turbulent example. The pipe model rejects transitional flow.
+
+### Try 2D structural analysis
+
+Open **Examples → Cantilever panel**. The default 1,000 N downward load acts across the right edge. The model predicts a 0.266 mm downward movement at the middle of that edge. The dashed rectangle marks the original panel. Use **True scale** or the deformation slider. Select a stress or strain, then move the pointer or focus the mesh and press the arrow keys. The clamp corners can be sensitive to mesh size.
+
+![Plane stress and the computed vertical motion of a loaded cantilever panel](docs/elastic.png)
+
+**Load preset** changes support and load values while keeping your geometry, material and mesh. Try **Tension** and run again. At the default cross-section, 2,500 N gives 5 MPa everywhere. Try **Pure bending** to see tension and compression on opposite faces. Modulus is entered in GPa. Case JSON, result tables and downloads retain SI values in Pa and m.
+
+For a panel or a heated plate choose **Export → ParaView VTU**. The current solver reruns the saved inputs and writes one unscaled mesh with fields. Open the file in [ParaView](https://www.paraview.org/), click **Apply** and select a field under **Coloring**. For a structural file try **Warp By Vector** with `displacement_m` and a scale factor of 1 for physical displacement.
+
+The integration uses [scikit-fem](https://github.com/kinnala/scikit-fem) for element assembly, [meshio](https://github.com/nschloe/meshio) for VTU writing and [D3 Scale Chromatic](https://github.com/d3/d3-scale-chromatic) for field colors. No GitHub account or separate ParaView installation is needed to run the solvers.
+
+### Explore vibrations and heat
 
 In **Harmonic drive**, select **Frequency response** above the plot. Click **Run at natural frequency** to drive the system at 1.59155 Hz using full precision. The steady amplitude becomes 0.0625 m. Set damping to zero and run again to see the growing oscillations.
 
@@ -78,6 +93,6 @@ Skip the browser install if /usr/bin/chromium is already available. On Linux lac
 
 [Architecture](docs/architecture.md) · [Theory and references](docs/theory.md) · [Solver tutorial](docs/sdk.md) · [Security](SECURITY.md) · [Dependency notices](docs/dependencies.md) · [Contributing](CONTRIBUTING.md) · [Roadmap](ROADMAP.md) · [Status](STATUS.md)
 
-React, TypeScript and local SVG and canvas views share one FastAPI process with a typed Python registry and SciPy/NumPy. Each request is a bounded synchronous solve. There is no queue, cancellation API or remote storage. The eight models cover steady and transient rods, 2D plate conduction, linear slender beams, ideal air cycles, free and forced vibration and pipe friction. No general FEM, CFD or certification is supplied.
+React, TypeScript and local SVG and canvas views share one FastAPI process with a typed Python registry and SciPy/NumPy. Each request is a bounded synchronous solve. There is no queue, cancellation API or remote storage. The nine models cover steady and transient rods, plate conduction, beams, rectangular plane stress, ideal air cycles, free and forced vibration and pipe friction. General CAD import, 3D solids and CFD remain outside this build.
 
 Original code uses [Apache-2.0](LICENSE) for permissive reuse and its explicit patent grant. Third-party licenses remain in force. Founder and maintainer: Vishnu Karthick Pandian C, B.Tech Mechanical Engineering, Amrita Vishwa Vidyapeetham, Coimbatore, India. This independent project implies no institutional endorsement or employment. The initial implementation and documentation were AI-assisted. See [governance and naming](GOVERNANCE.md) before any release.

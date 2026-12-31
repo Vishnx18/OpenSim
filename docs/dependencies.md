@@ -7,8 +7,16 @@ The top-level Apache license applies to original source. Keep upstream notices a
 | FastAPI, Pydantic | 0.170.8, 2.14.4 | MIT |
 | Uvicorn, Starlette | 0.58.0, 1.11.2 | BSD-3-Clause |
 | NumPy, SciPy | 2.6.0, 1.18.1 | BSD-3-Clause with additional component notices including bundled numerical libraries |
+| [scikit-fem](https://github.com/kinnala/scikit-fem) | 13.1.0 | BSD-3-Clause |
+| [meshio](https://github.com/nschloe/meshio) | 5.3.5 | MIT |
+| Rich, markdown-it-py, mdurl, Pygments | 15.0.0, 4.4.0, 0.1.2, 2.21.1 | MIT, MIT, MIT, BSD-2-Clause |
+| [D3 Scale Chromatic](https://github.com/d3/d3-scale-chromatic) | 3.1.1 | ISC with ColorBrewer Apache-2.0 notice |
+| D3 support libraries and InternMap | See THIRD_PARTY.txt | ISC |
 | React, React DOM, scheduler | 19.3.1, 19.3.1, 0.28.0 | MIT |
 | Lucide React, idb | 0.540.0, 8.0.4 | ISC, with MIT attribution for Feather portions of Lucide |
 | Inter via Fontsource | 6.0.2 | SIL OFL 1.1 |
 
 [uv.lock](../uv.lock) and [web/package-lock.json](../web/package-lock.json) inventory transitive versions and integrity data. Python wheels are installed separately. Preserve their dist-info licenses, including bundled BLAS/LAPACK and runtime notices if ever redistributing binaries. Browser tooling includes Vite and Vitest (MIT), TypeScript and Playwright (Apache-2.0), ESLint and Prettier (MIT). Developer Python tools include pytest and mypy (MIT), Ruff (MIT), Bandit and detect-secrets (Apache-2.0), pre-commit (MIT). Browser software is separately installed. This inventory does not constitute legal clearance.
+
+
+The plane-stress solver calls scikit-fem's public tensor mesh, vector element and plane-stress elasticity assembly APIs. OpenSim specifies the support and edge loads and recovers center stresses and reactions. The VTU adapter calls meshio's writer with trusted numerical results. Version 5.3.5 dates from 2024. Recheck compatibility and upstream maintenance when changing NumPy or Python. The frontend uses D3 interpolators for magnitude and signed fields. Versions are pinned through package registries and lockfiles. Launch does not fetch code from repository branches.

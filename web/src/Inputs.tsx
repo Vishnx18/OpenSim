@@ -1,4 +1,11 @@
-import { active, display, displayUnit, type Solver, type Data } from "./data";
+import {
+  inputScale,
+  active,
+  display,
+  displayUnit,
+  type Solver,
+  type Data,
+} from "./data";
 export function Inputs({
   s,
   data,
@@ -24,12 +31,14 @@ export function Inputs({
                 ? "Ambient temperature"
                 : f.title;
             const update = (v: string) => edit({ ...data, [k]: v });
+            const scale = inputScale(k, f);
+            const unit = scale === 1e9 ? "GPa" : displayUnit(f.unit);
             const bounds = f.anyOf?.[0] ?? f;
-            const low = display(bounds.minimum!, f.unit),
-              high = display(bounds.maximum!, f.unit);
+            const low = display(bounds.minimum!, f.unit) / scale,
+              high = display(bounds.maximum!, f.unit) / scale;
             const help = f.enum
               ? "Default " + f.example
-              : `Required · ${low} to ${high} · Default ${display(Number(f.example), f.unit)} ${displayUnit(f.unit)}`;
+              : `Required · ${low} to ${high} · Default ${display(Number(f.example), f.unit) / scale} ${unit}`;
             return (
               <label key={k} title={help}>
                 <span>{title}</span>
@@ -55,7 +64,7 @@ export function Inputs({
                       value={data[k]}
                       onChange={(e) => update(e.target.value)}
                     />
-                    <span>{displayUnit(f.unit)}</span>
+                    <span>{unit}</span>
                   </div>
                 )}
                 <small>{help}</small>
