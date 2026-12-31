@@ -7,14 +7,14 @@ The Linux x86-64 checkout passed 227 pytest, 10 Vitest and 22 Chromium tests wit
 
 The [desktop QA report](docs/verification/desktop-checks.md) covers all 14 wizard flows and every pair of standard 3D profiles. STL export now checks final triangle connectivity and supports individual sections. The browser icon is served with the app.
 
-The draft startup check compares the catalog with the example filenames. Publication remains a user action.
+Source updates go to [Vishnx18/OpenSim on GitHub](https://github.com/Vishnx18/OpenSim) on the `main` branch. The project is an unreleased alpha. The cloud setup draft remains separate from the source repository.
 
 To package a local commit run `python scripts/bundle.py ../OpenSim.zip` with a fresh output path. From a new extraction run `python3.14 start.py --check`.
 
 ## Earlier milestones
 - Started with an unborn work branch and empty origin. Plan, ADR, local setup and loopback health implemented.
 - Verified the complete steady-rod workflow before adding beam and ideal Brayton. All three have an original example, equations, diagnostics, reference checks and downloadable results.
-- Browser library, wizard, live solver API, SDK tutorial, security limits, documentation, CI definition and licensing are in place. Installation and startup instructions are saved in the cloud draft. No push, publication or release performed.
+- Browser library, wizard, live solver API, SDK tutorial, security limits, documentation, CI definition and licensing are in place. Installation and startup instructions are saved in the cloud draft.
 
 ## Original three-model evidence
 A clean export of the Git index without generated outputs passed setup and verification with Python 3.12 and Node 24 on Linux. The service ran and returned the documented sample quantities. 65 backend, 2 web unit and 5 Chromium tests passed. See [verification](docs/verification/README.md) and [.opensim/progress.json](.opensim/progress.json). Pre-commit used a writable temporary cache on this cloud machine. The dependency advisory fallback and Starlette warning are documented.
@@ -22,7 +22,7 @@ A clean export of the Git index without generated outputs passed setup and verif
 ## Resume
 In the cloud checkout run `.venv/bin/python dev.py verify` then `.venv/bin/python dev.py run` if the server is stopped. Review ROADMAP.md and .opensim/progress.json. The proposed next increment is steady conduction on arbitrary polygon meshes with explicit boundary assignment, patch and flux tests. Keep unverified modules out of the registry.
 
-Before public release, resolve the naming conflict, confirm a private reporting channel, repeat OSV and license checks, obtain independent numerical review and exercise other platforms and accessibility tools. The GitHub repository was empty during setup. Keep a copy of this source before refreshing from the remote.
+Before public release, resolve the naming conflict, confirm a private reporting channel, repeat OSV and license checks, obtain independent numerical review and exercise other platforms and accessibility tools.
 
 ## Windows 11 follow-up
 

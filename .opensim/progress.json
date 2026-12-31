@@ -1,7 +1,12 @@
 {
   "version": "0.1.0a1",
   "milestone": "14 tools with spatial views and a configurable 3D assembly builder",
-  "publication": "local only",
+  "publication": "GitHub source repository, unreleased alpha",
+  "repository": {
+    "url": "https://github.com/Vishnx18/OpenSim",
+    "branch": "main",
+    "sync": "For each completed project update in this conversation, run relevant checks, commit the changes, push to origin/main and verify the remote commit."
+  },
   "completed": [
     "0: inspection, ADR, locked bootstrap, health, CI definition",
     "1: rod through browser and exports, independent profiles and refinement",
