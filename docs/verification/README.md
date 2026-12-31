@@ -23,3 +23,19 @@ For the 2 m, 1,200 N, EI=1.6×10⁶ N·m² beam, peak values are 0.000125, 0.000
 Earlier corrections covered a quadratic reference arithmetic error, a JSX typo, font import, Vitest picking up browser specs and ambiguous browser locators. All affected suites were rerun. Remote CI, other operating systems, unrelated browsers and screen-reader behavior remain unverified.
 
 A fresh export using `git checkout-index --all --prefix=<empty-directory>/` passed setup and verification without a pre-existing virtual environment, node_modules or web build. Download caches were reused. Both local pre-commit hooks passed after setting PRE_COMMIT_HOME to a writable temporary directory. The detect-secrets scan of tracked files reported no matches.
+
+## Windows 11 x64 preflight
+
+**Native run pending.** This workspace offers Linux without a Windows installation or runner. On Linux, the following checks targeted CPython 3.12 and Windows x64. Use empty staging directories separate from installed dependencies.
+
+```bash
+stage=$(mktemp -d)
+uv export --frozen --no-emit-project -o "$stage/requirements.txt"
+uv pip install --target "$stage/python" --require-hashes --only-binary=:all: --python-version 3.12 --python-platform x86_64-pc-windows-msvc -r "$stage/requirements.txt"
+mkdir "$stage/web"
+cp web/package*.json "$stage/web/"
+(cd "$stage/web" && npm ci --os=win32 --cpu=x64 --ignore-scripts --no-fund --no-audit)
+.venv/bin/mypy --platform win32 opensim_core tests benchmarks dev.py scripts
+```
+
+49 Python distributions and 187 npm packages staged. NumPy, SciPy, Pydantic Core, esbuild and Rollup contained x86-64 PE binaries. Static typing passed for 15 files. The Windows helper exited with status 1 on Linux before installing or running anything, as intended. These checks do not execute the Windows binaries, npm lifecycle scripts or browser. Use Test-Windows11.cmd on a Windows 11 PC to collect actual results.

@@ -12,3 +12,7 @@ A clean export of the Git index without generated outputs passed setup and verif
 Run `python dev.py verify` then `python dev.py run` from the root. Review ROADMAP.md. The next numerical increment is a separately versioned implicit transient rod with sine-mode validation. Keep unverified modules out of the registry.
 
 Before public release, resolve the naming conflict, confirm a private reporting channel, repeat OSV and license checks, obtain independent numerical review and exercise other platforms and accessibility tools. The GitHub repository was empty during setup. Keep a copy of this source before refreshing from the remote.
+
+## Windows 11 follow-up
+
+Windows x64 dependency staging and Windows-targeted static checks passed on Linux. Native execution remains pending because this environment has no Windows 11 runner or VM. Use Test-Windows11.cmd from a clean Windows extraction. Record the OS build and actual suite totals from windows11-test.log before changing the compatibility claim.

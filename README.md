@@ -14,6 +14,12 @@ python dev.py run
 
 Open the loopback address printed by Uvicorn in a modern browser (port 8765). Stop with Ctrl+C. On macOS or Linux use `python3.12` if `python` is unavailable. On Windows PowerShell use `py -3.12 dev.py run`. No shell activation is required. Linux x86-64 with Chromium was tested. Windows and macOS instructions remain unverified.
 
+### Testing on Windows 11 x64
+
+Use a freshly extracted copy in a writable folder. Install x64 Python 3.12 with the Python launcher, Node.js 24 with npm and uv. Make all three available on PATH. Double-click **Test-Windows11.cmd** or run `py -3.12 scripts/check_windows11.py` in PowerShell. The script checks the Windows client build and interpreter, installs locked dependencies and Playwright Chromium, then runs the full verification suite including the local browser server on port 8766. Internet access is required for downloads. It overwrites windows11-test.log in this folder. Review local paths and diagnostics before sharing the log.
+
+After verification, use `py -3.12 dev.py run` to start the interactive workspace. Native Windows execution is still pending. See [verification](docs/verification/README.md).
+
 ### Try a case
 
 The first visit solves the illustrative aluminum rod. Change the length from 1 to 2 m and run again. Flux halves from 16,400 to 8,200 W/m². Try **Examples** or import one of the following via **Case library**.

@@ -9,23 +9,72 @@
     "3: contributor package, notices, docs, screenshot, clean-source checks"
   ],
   "commands": [
-    {"command":"python dev.py setup","result":"passed in checkout and clean source export"},
-    {"command":"python dev.py run","result":"loopback health and all three example POSTs passed"},
-    {"command":"python dev.py verify","result":"passed in checkout and clean source export"},
-    {"command":"python dev.py bench","result":"recorded docs/verification/measurements.txt"},
-    {"command":"npm --prefix web audit --audit-level=high","result":"0 reported vulnerabilities"},
-    {"command":"uv audit --locked","result":"OSV proxy tunnel unavailable, fallback checked 51 pinned PyPI releases, zero listed active advisories"},
-    {"command":"PRE_COMMIT_HOME=/tmp/opensim-hooks UV_CACHE_DIR=/tmp/opensim-uv .venv/bin/pre-commit run --all-files","result":"both hooks passed"},
-    {"command":".venv/bin/detect-secrets scan","result":"no matches in tracked files"}
+    {
+      "command": "python dev.py setup",
+      "result": "passed in checkout and clean source export"
+    },
+    {
+      "command": "python dev.py run",
+      "result": "loopback health and all three example POSTs passed"
+    },
+    {
+      "command": "python dev.py verify",
+      "result": "passed in checkout and clean source export"
+    },
+    {
+      "command": "python dev.py bench",
+      "result": "recorded docs/verification/measurements.txt"
+    },
+    {
+      "command": "npm --prefix web audit --audit-level=high",
+      "result": "0 reported vulnerabilities"
+    },
+    {
+      "command": "uv audit --locked",
+      "result": "OSV proxy tunnel unavailable, fallback checked 51 pinned PyPI releases, zero listed active advisories"
+    },
+    {
+      "command": "PRE_COMMIT_HOME=/tmp/opensim-hooks UV_CACHE_DIR=/tmp/opensim-uv .venv/bin/pre-commit run --all-files",
+      "result": "both hooks passed"
+    },
+    {
+      "command": ".venv/bin/detect-secrets scan",
+      "result": "no matches in tracked files"
+    }
   ],
-  "tests": {"pytest":65,"vitest":2,"playwright":5,"failed":0,"skipped":0,"other":"Ruff, mypy, Bandit, ESLint, Prettier, TypeScript, Vite passed"},
+  "tests": {
+    "pytest": 65,
+    "vitest": 2,
+    "playwright": 5,
+    "failed": 0,
+    "skipped": 0,
+    "other": "Ruff, mypy, Bandit, ESLint, Prettier, TypeScript, Vite passed"
+  },
   "limitations": [
     "Linux Chromium tested, remote CI and other platforms untested",
     "Local bounded synchronous requests, cooperative deadline, latest result per browser case",
     "Educational assumptions, no professional validation",
     "Provisional name conflict, OSV unreachable, Starlette TestClient deprecation"
   ],
-  "remaining": ["cross-platform and accessibility review","private reporting and distinct release name","independent verification and dependency review","phase 4 research roadmap"],
-  "next":"Add backward Euler transient conduction with initial conditions and sine-mode convergence tests",
-  "resume":"python dev.py verify && python dev.py run"
+  "remaining": [
+    "cross-platform and accessibility review",
+    "private reporting and distinct release name",
+    "independent verification and dependency review",
+    "phase 4 research roadmap"
+  ],
+  "next": "Add backward Euler transient conduction with initial conditions and sine-mode convergence tests",
+  "resume": "python dev.py verify && python dev.py run",
+  "windows11": {
+    "target": "Windows 11 x64, CPython 3.12, Node 24",
+    "native_run": "pending",
+    "blocker": "Linux workspace with no Windows 11 runner or VM image",
+    "preflight": [
+      "49 locked Python packages staged using Windows AMD64 wheels with hash verification",
+      "187 npm packages staged with --os=win32 --cpu=x64 --ignore-scripts",
+      "mypy --platform win32 passed for 15 source files",
+      "Linux host rejected by Windows launcher"
+    ],
+    "resume": "py -3.12 scripts/check_windows11.py",
+    "output": "windows11-test.log"
+  }
 }
