@@ -50,8 +50,23 @@ The first visit solves the illustrative aluminum rod. Change the length from 1 t
 | [Heated plate](examples/plate.json) | Exact center 349.26635 K | 2D finite volumes with a sine source and four fixed edges |
 | [Water line](examples/pipe.json) | Pressure loss 40 Pa | Fully developed flow at Re 1,000 |
 | [Water bridge](examples/network.json) | Junctions A and B at 40 Pa and 30 Pa, supply 1.1781 L/min | Five pipes, fixed supply and outlet total pressure |
+| [L-bracket](examples/mesh.json) | Area 29,200 mm², perimeter 840 mm | One polygon, 45 nodes and 64 triangles at level 2 |
 
 Use the time slider on the cooling pulse or oscillator to inspect a saved instant. Switch the water line to 5 m/s for the smooth turbulent example. The pipe model rejects transitional flow.
+
+### Draw an outline and generate triangles
+
+Open **Examples → L-bracket**. The numbered vertices follow the outline. Use **Replace outline** to try a rectangle, taper or U-channel. Drag a vertex, focus it and use arrow keys, or type coordinates in millimetres. Select **+** beside a vertex to split its outgoing edge at the midpoint.
+
+![The L-bracket with a quality map, element inspection and area measurement](docs/mesh.png)
+
+Select **Generate mesh** after editing. **Quality** colours each triangle by shape. Point to one or enter its element number to see its area and quality. Compare levels 2 and 3. The triangle count rises from 64 to 256 and the minimum quality stays near 0.665. Uniform refinement preserves shape, so move vertices to correct slender elements.
+
+- **Export → DXF outline** writes the original closed polyline in millimetres for CAD.
+- **Export → ParaView VTU** writes triangles in metres with per-element area and quality. In ParaView, try *Surface With Edges* and colour by *quality*.
+- **Case JSON** saves editable coordinates in metres. **Run manifest** and **Results CSV** also include the mesh and metrics.
+
+Use one simple outline of 3–24 vertices, without holes. This is a geometry tool. The thermal and structural models still use their own rectangular meshes.
 
 ### Explore a pipe network
 
@@ -105,6 +120,6 @@ Skip the browser install if /usr/bin/chromium is already available. On Linux lac
 
 [Architecture](docs/architecture.md) · [Theory and references](docs/theory.md) · [Solver tutorial](docs/sdk.md) · [Security](SECURITY.md) · [Dependency notices](docs/dependencies.md) · [Contributing](CONTRIBUTING.md) · [Roadmap](ROADMAP.md) · [Status](STATUS.md)
 
-React, TypeScript and local SVG and canvas views share one FastAPI process with a typed Python registry and SciPy/NumPy. Each request is a bounded synchronous solve. There is no queue, cancellation API or remote storage. The ten models cover steady and transient rods, plate conduction, beams, rectangular plane stress, ideal air cycles, free and forced vibration, pipe friction and steady pipe networks. General CAD import, 3D solids and CFD remain outside this build.
+React, TypeScript and local SVG and canvas views share one FastAPI process with a typed Python registry and SciPy/NumPy. Each request is a bounded synchronous solve. There is no queue, cancellation API or remote storage. The ten models cover steady and transient rods, plate conduction, beams, rectangular plane stress, ideal air cycles, free and forced vibration, pipe friction and steady pipe networks. The separate geometry tool uses Shapely and ezdxf. General CAD import, 3D solids and CFD remain outside this build.
 
 Original code uses [Apache-2.0](LICENSE) for permissive reuse and its explicit patent grant. Third-party licenses remain in force. Founder and maintainer: Vishnu Karthick Pandian C, B.Tech Mechanical Engineering, Amrita Vishwa Vidyapeetham, Coimbatore, India. This independent project implies no institutional endorsement or employment. The initial implementation and documentation were AI-assisted. See [governance and naming](GOVERNANCE.md) before any release.

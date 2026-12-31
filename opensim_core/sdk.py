@@ -74,6 +74,15 @@ class Hydraulics(Strict):
     branches: list[Branch]
 
 
+class TriangleMesh(Strict):
+    """SI nodes and positively oriented elements with zero-based node indices."""
+
+    points: list[list[float]]
+    triangles: list[list[int]]
+    areas: list[float]
+    quality: list[float]
+
+
 class Result(Strict):
     metrics: list[Metric]
     curves: list[Curve]
@@ -83,6 +92,7 @@ class Result(Strict):
     grids: list[ScalarGrid] = []
     displacement: Displacement | None = None
     network: Hydraulics | None = None
+    mesh: TriangleMesh | None = None
 
 
 class Evidence(Strict):

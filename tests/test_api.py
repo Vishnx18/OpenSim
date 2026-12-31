@@ -24,6 +24,7 @@ def test_catalog() -> None:
         "forced",
         "pipe",
         "network",
+        "mesh",
     }
     assert route in client.get("/openapi.json").json()["paths"]
     result = client.post(route, json=sample).json()

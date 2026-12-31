@@ -11,3 +11,5 @@ Added forced vibration with harmonic loading, a frequency sweep and natural-freq
 Added rectangular plane-stress analysis with scikit-fem, guided and clamped supports, three load presets, stress and strain maps, adjustable deformation and SI nodal exports. Added D3 field colors and meshio VTU export for structural and thermal cases.
 
 Added steady pipe networks with editable junctions, signed branch flows, pipe pressure profiles and SI export. NetworkX checks connectivity and assembles the incidence matrix. The desktop launcher flags the unsupported Python 3.14.1 patch.
+
+Added a polygon editor, four outline presets, constrained triangulation, conforming midpoint refinement and element quality inspection. Shapely checks geometry. The local export API writes CAD outlines in millimetres through ezdxf and triangular VTU files in metres through meshio.

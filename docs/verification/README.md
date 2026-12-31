@@ -1,5 +1,21 @@
 # Local verification record · 0.1.0a1
 
+## Polygon mesh build
+
+On Linux x86-64 with CPython 3.14.11, the ten physics models and mesh tool passed all 31 live reference checks. See [measurements for every case](eleven-tools.txt) and the [comparison table](reference-checks.md). Constructing and checking the default mesh took a median 2.05 ms over 20 warmed calls to `calculate` on this host, excluding HTTP transport and rendering.
+
+| Reference | Absolute error | Tolerance |
+| --- | --- | --- |
+| L-bracket triangle area sum vs 0.24 × 0.18 − 0.14 × 0.10 m² | 6.94 × 10⁻¹⁸ m² | 10⁻¹² m² |
+| L-bracket nodes by Euler's formula, level 2 | 0 nodes | Exact, 45 nodes |
+| Equilateral quality after midpoint splitting | 1.11 × 10⁻¹⁶ | 10⁻¹² |
+
+The bracket has a perimeter of 0.84 m. For levels 0 through 4, counts were 4, 16, 64, 256 and 1,024 triangles. The minimum shape score remained 0.665108 to six decimals. The benchmark compares the sum to the literal 0.0292, while the runtime reference subtracts two rectangle areas. Floating-point rounding explains the small difference.
+
+Tests exercise both input orientations after translation, edge multiplicity, Euler's formula, union area, collinear boundary points, degenerate or crossing shapes, a deadline failure and the 5,632-triangle limit. DXF readback through ezdxf checked units, a single closed polyline, the vertex coordinates and the drawing audit. VTU readback through meshio checked connectivity, coordinates, quality and area. Chromium exercised the real downloads, editing, inspection, persistence and narrow screen width. CAD and ParaView GUIs remain untested.
+
+A fresh source export passed setup, 210 pytest, 5 Vitest and 16 Playwright tests, formatting, lint, mypy, Bandit and production builds. The existing Starlette TestClient deprecation is still present. The restricted Linux home prevented ezdxf from saving its optional cache. DXF creation succeeded. Windows-targeted mypy passed on 34 files. Hash checks passed for 27 runtime wheels per target on Windows x64 and ARM64, macOS 14 x64 and ARM64 and Linux x64 and ARM64. Only Linux x86-64 ran the application. The npm audit reported zero vulnerabilities. The PyPI release metadata for 59 locked releases listed no active advisories. These automated checks cannot establish security.
+
 ## Ten-model build with pipe networks
 
 All 28 runtime references passed on CPython 3.14.11, NumPy 2.6.0, SciPy 1.18.1 and NetworkX 3.7 on Linux x86-64. The earlier nine models retain the checks below. See [per-model errors and benchmark results](ten-models.txt).

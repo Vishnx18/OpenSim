@@ -13,6 +13,8 @@ curl -fsS -H 'Content-Type: application/json' --data-binary @examples/heat.json 
 | GET /api/v1/solvers | Trusted catalog, methods, assumptions, fields, units, examples and conditional controls |
 | POST /api/v1/validate | Strict case echoed after schema and model checks. Output-dependent checks require solving. |
 | POST /api/v1/runs | Completed Run including checks against separate reference cases |
+| POST /api/v1/exports/vtu | Recompute plate, plane stress or polygon case and download VTU |
+| POST /api/v1/exports/dxf | Recompute polygon case and download the outline in DXF |
 
 Send a UTF-8 object up to 16 KiB. Every case requires schema_version "1", solver ID, exact solver version "1.0.0", units "SI" and inputs. See [examples](../examples). Numeric strings and extra fields are rejected. For heat convection, set boundary to "Convection", supply h and set right to ambient K. Omit h for fixed temperature. Input enum names are case sensitive. Errors use detail, with 400 for malformed JSON, 403 for foreign origins, 413 for size, 415 for media, 422 for incompatible or invalid cases, 429 for occupied slots and 503 for deadline expiry or server saturation. Host rejection can return plain text.
 
@@ -31,7 +33,7 @@ The optional `result.grids` array contains cell-centered fields. An absent or em
 
 [Plane stress](../examples/elastic.json) accepts geometry in m, Young's modulus in Pa, signed forces in N and a signed end couple in N·m. The guided support requires zero vertical force. The seven element-centered fields represent von Mises, X, Y and shear stresses in Pa plus three dimensionless strain components. The optional `result.displacement` object contains nodal `x`, `y`, `ux` and `uy` in m. Arrays use the same ordering as the fields with one extra row and column. CSV section `node` gives the two displacement components separately.
 
-`POST /api/v1/exports/vtu` accepts the same case body as a run, for `plate` and `elastic` only. It recomputes the normalized case using the installed solver. Check the source digest in the original run when reproducing older cases. The response is an octet stream with a fixed attachment name, X-Case-Fingerprint and X-Meshio-Version. Original geometry uses metres and quadrilaterals ordered counterclockwise. Cell field names include SI units. Structural nodal vectors are named `displacement_m` with a zero z component.
+`POST /api/v1/exports/vtu` accepts the same case body as a run, for `plate`, `elastic` or `mesh`. It recomputes the normalized case using the installed solver. Check the source digest in the original run when reproducing older cases. The response is an octet stream with a fixed attachment name, X-Case-Fingerprint and X-Meshio-Version. Geometry uses metres and counterclockwise cells. Plate and plane-stress meshes contain quadrilaterals. Polygon meshes contain triangles. Cell field names include SI units. Structural nodal vectors are named `displacement_m` with a zero z component.
 
 ```sh
 curl -fsS -H 'Content-Type: application/json' --data-binary @examples/elastic.json http://127.0.0.1:8765/api/v1/exports/vtu -o panel.vtu
@@ -42,3 +44,16 @@ curl -fsS -H 'Content-Type: application/json' --data-binary @examples/elastic.js
 See [the complete case](../examples/network.json). The scalar inputs are supply total pressure difference in Pa, density in kg/m³, viscosity in Pa·s and common roughness in m. The additional `links` input is an ordered array of 1–10 objects containing `start`, `end`, `length` and `diameter`. Both dimensions are metres in JSON. The editor converts the bore diameter to mm. S and T must be connected and the entire graph must form a single component. Endpoints A–D are optional. Repeated and reversed edges are supported. No pipe can start and end at the same node.
 
 `result.network.pressures` maps node names to total Pa relative to T. Each entry of `result.network.branches` and `result.curves` matches a link at the same index. Branches report signed `flow` (m³/s), signed `speed` (m/s), signed `loss` (Pa), `reynolds` and Darcy `factor`. A stagnant pipe has a null factor, exported as a blank in CSV. CSV also includes each numbered connection and node pressure.
+
+## Polygon meshes and CAD outlines
+
+The [L-bracket case](../examples/mesh.json) supplies ordered `vertices` with numeric `x` and `y` in metres and integer `levels` from 0 to 4. Include 3–24 distinct points in either orientation. Omit the closing copy of the first point. Each coordinate lies in [−10, 10] m. The minimum edge is 10⁻⁶ m and the minimum area is 10⁻¹² m².
+
+In `result.mesh`, `points` holds pairs in metres starting with the original vertices. Each triple in `triangles` gives zero-based node indices. `areas` in m² and dimensionless `quality` have one entry per triangle. JSON and CSV use zero-based mesh indices. The editor numbers input vertices and element probes from one. This result has no field or curve data. Different GEOS builds can select different diagonals for tied configurations. Keep the run manifest for exact ordering.
+
+`POST /api/v1/exports/dxf` consumes a case, recomputes the mesh and requires passing references. The response has type `application/dxf`, X-Case-Fingerprint and X-Ezdxf-Version. One closed R2010 LWPOLYLINE on OUTLINE contains the original vertices scaled to mm, with $INSUNITS set to 4. VTU stores triangle cell arrays `quality` and `area_m2` on z = 0. Both exports use fixed filenames and server-generated content.
+
+```sh
+curl -fsS -H 'Content-Type: application/json' --data-binary @examples/mesh.json http://127.0.0.1:8765/api/v1/exports/dxf -o bracket.dxf
+curl -fsS -H 'Content-Type: application/json' --data-binary @examples/mesh.json http://127.0.0.1:8765/api/v1/exports/vtu -o bracket.vtu
+```

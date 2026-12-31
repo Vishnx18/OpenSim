@@ -14,7 +14,25 @@ export type Hydraulics = {
     factor: number | null;
   }[];
 };
-export type Data = Record<string, number | string | Link[]>;
+export type Vertex = { x: number | string; y: number | string };
+export type Mesh = {
+  points: [number, number][];
+  triangles: [number, number, number][];
+  areas: number[];
+  quality: number[];
+};
+export type Data = Record<string, number | string | Link[] | Vertex[]>;
+export function isVertices(value: Data[string]): value is Vertex[] {
+  return Array.isArray(value) && value.length > 0 && "x" in value[0];
+}
+export function isLinks(value: Data[string]): value is Link[] {
+  return Array.isArray(value) && value.length > 0 && "start" in value[0];
+}
+export const millimetres = (p: Vertex) => ({
+  x: Number(p.x) * 1000,
+  y: Number(p.y) * 1000,
+});
+
 export type Case = {
   schema_version: "1";
   solver: string;
@@ -26,7 +44,7 @@ export type Field = {
   title: string;
   group: string;
   unit: string;
-  example: string | number | Link[];
+  example: Data[string];
   type?: string;
   enum?: string[];
   minimum?: number;
@@ -91,6 +109,7 @@ export type Run = {
     curves: Curve[];
     grids?: ScalarGrid[];
     network?: Hydraulics | null;
+    mesh?: Mesh | null;
     displacement?: Displacement | null;
     diagnostics: Metric[];
     warnings: string[];
@@ -133,6 +152,7 @@ export function form(s: Solver, inputs: Data = {}): Data {
   return Object.fromEntries(
     Object.entries(s.fields).map(([key, f]) => {
       const v = inputs[key] ?? f.example;
+      if (isVertices(v)) return [key, v.map(millimetres)];
       if (Array.isArray(v))
         return [
           key,
@@ -154,10 +174,26 @@ export function makeCase(s: Solver, data: Data, original: Data = {}): Case {
     if (!active(f, data)) continue;
     const v = data[key];
     if (v === "") throw Error(f.title + " is required");
+    if (isVertices(v)) {
+      const prev = original[key];
+      inputs[key] = v.map((p, i) => {
+        const old = isVertices(prev) ? prev[i] : undefined;
+        function metres(key: keyof Vertex) {
+          const value = p[key];
+          if (value === "" || !Number.isFinite(Number(value)))
+            throw Error("Enter both coordinates for each vertex.");
+          return old && Number(old[key]) * 1000 === value
+            ? old[key]
+            : Number(value) / 1000;
+        }
+        return { x: metres("x"), y: metres("y") };
+      });
+      continue;
+    }
     if (Array.isArray(v)) {
       const prev = original[key];
       inputs[key] = v.map((edge, i) => {
-        const old = Array.isArray(prev) ? prev[i] : undefined;
+        const old = isLinks(prev) ? prev[i] : undefined;
         const diameter =
           old && Number(old.diameter) * 1000 === edge.diameter
             ? old.diameter
@@ -198,7 +234,20 @@ export function csv(run: Run) {
   ];
   const base = [run.case.solver, run.case.version, run.fingerprint];
   for (const [k, v] of Object.entries(run.case.inputs)) {
-    if (Array.isArray(v)) {
+    if (isVertices(v)) {
+      v.forEach((p, i) => {
+        for (const key of ["x", "y"] as const)
+          rows.push([
+            ...base,
+            "vertex " + (i + 1) + " input",
+            key,
+            "m",
+            String(p[key]),
+            "",
+            "",
+          ]);
+      });
+    } else if (Array.isArray(v)) {
       v.forEach((link, i) => {
         for (const [key, val] of Object.entries(link))
           rows.push([
@@ -213,6 +262,25 @@ export function csv(run: Run) {
       });
     } else
       rows.push([...base, "input", k, run.input_units[k], String(v), "", ""]);
+  }
+  if (run.result.mesh) {
+    const { points, triangles, areas, quality } = run.result.mesh;
+    points.forEach(([x, y], i) => {
+      rows.push(
+        [...base, "node " + i, "x", "m", String(x), "", ""],
+        [...base, "node " + i, "y", "m", String(y), "", ""],
+      );
+    });
+    triangles.forEach((indices, i) => {
+      const section = "triangle " + i;
+      indices.forEach((n, j) =>
+        rows.push([...base, section, "node " + j, "1", String(n), "", ""]),
+      );
+      rows.push(
+        [...base, section, "area", "m²", String(areas[i]), "", ""],
+        [...base, section, "quality", "1", String(quality[i]), "", ""],
+      );
+    });
   }
   if (run.result.network) {
     const { pressures, branches } = run.result.network;
@@ -324,15 +392,18 @@ export function download(name: string, value: unknown) {
   setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
 
-export async function exportVTU(run: Run) {
-  const response = await fetch("/api/v1/exports/vtu", {
+export async function exportGeometry(run: Run, format: "vtu" | "dxf") {
+  const response = await fetch("/api/v1/exports/" + format, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(run.case),
   });
   if (!response.ok)
-    throw Error((await response.json()).detail || "Field export failed.");
+    throw Error((await response.json()).detail || "Geometry export failed.");
   if (response.headers.get("X-Case-Fingerprint") !== run.fingerprint)
-    throw Error("Run the simulation again to update the fields.");
-  download("fields.vtu", await response.blob());
+    throw Error("Run this case again to update the export.");
+  download(
+    format === "dxf" ? "outline.dxf" : "fields.vtu",
+    await response.blob(),
+  );
 }

@@ -1,6 +1,6 @@
 {
   "version": "0.1.0a1",
-  "milestone": "ten-model desktop alpha",
+  "milestone": "ten physical models and a verified polygon mesh tool",
   "publication": "local only",
   "completed": [
     "0: inspection, ADR, locked bootstrap, health, CI definition",
@@ -16,7 +16,9 @@
     "D3 palettes, adjustable displacement scale, load presets and field probes",
     "VTU export with meshio for structural and thermal fields, checked through API and Chromium",
     "NetworkX multigraph and nonlinear nodal pressure solver with laminar, turbulent and mixed regimes",
-    "Editable pipe layout, interactive direction and pressure diagram, linked branch plots and SI exports"
+    "Editable pipe layout, interactive direction and pressure diagram, linked branch plots and SI exports",
+    "Constrained triangulation and shared-edge refinement with area, coverage and quality checks",
+    "Four presets, draggable outline, keyboard edits, quality probe, DXF and VTU downloads and readback"
   ],
   "commands": [
     {
@@ -94,15 +96,36 @@
     {
       "command": "npm --prefix web audit --audit-level=high",
       "result": "Zero reported vulnerabilities. No active advisories listed in the 55 PyPI release records."
+    },
+    {
+      "command": "python3.14 dev.py verify",
+      "result": "231 tests passed from clean sources on Linux x86-64, Python 3.14.11"
+    },
+    {
+      "command": "python3.14 dev.py bench",
+      "result": "docs/verification/eleven-tools.txt and docs/verification/reference-checks.md"
+    },
+    {
+      "command": "npm --prefix web audit --audit-level=high",
+      "result": "No reported vulnerabilities. PyPI release metadata listed no active advisories on 59 locked releases."
+    },
+    {
+      "command": ".venv/bin/python dev.py verify",
+      "result": "Checkout passed all 231 tests. Both pre-commit hooks passed and detect-secrets reported no matches."
+    },
+    {
+      "command": ".venv/bin/python dev.py run",
+      "result": "Local health, 11 catalog entries, plate and polygon runs passed on port 8765."
     }
   ],
   "tests": {
-    "pytest": 184,
-    "vitest": 4,
-    "playwright": 14,
+    "pytest": 210,
+    "vitest": 5,
+    "playwright": 16,
     "failed": 0,
     "skipped": 0,
-    "other": "Ruff, mypy, Bandit, ESLint, Prettier, TypeScript, Vite passed"
+    "other": "Ruff, mypy, Bandit, ESLint, Prettier, TypeScript, Vite passed",
+    "live_references": 31
   },
   "limitations": [
     "Linux Chromium tested, remote CI and other platforms untested",
@@ -110,7 +133,8 @@
     "Educational assumptions, no professional validation",
     "Provisional name conflict, OSV unreachable, Starlette TestClient deprecation",
     "Thin rectangular linear plane stress, mesh-dependent clamp corners. VTU round trips tested without the ParaView GUI.",
-    "NetworkX excludes Python 3.14.1. Pipe networks exclude transitional flow, fittings, pumps and elevation changes."
+    "NetworkX excludes Python 3.14.1. Pipe networks exclude transitional flow, fittings, pumps and elevation changes.",
+    "Single polygon only. No holes, CAD import or arbitrary-domain physics. DXF and VTU tested by reading files back, without GUI checks."
   ],
   "remaining": [
     "cross-platform and accessibility review",
@@ -118,7 +142,7 @@
     "independent verification and dependency review",
     "phase 4 research roadmap"
   ],
-  "next": "Verify bounded planar polygon geometry and triangular mesh generation before connecting external geometry to a solver. Keep native platform tests pending.",
+  "next": "Assign boundary conditions by edge and verify steady heat conduction on the polygon mesh with linear patch, flux balance, constraint and convergence tests.",
   "resume": ".venv/bin/python dev.py verify",
   "windows11": {
     "target": "Windows 11 x64, CPython 3.14, Node 24",
@@ -133,7 +157,8 @@
       "CPython 3.14.11 Linux x64 clean setup and verify passed 72 tests. Verified hashes for 16 Windows runtime wheels.",
       "Eight-model build passed mypy --platform win32 on 26 files",
       "Nine-model build passed mypy --platform win32 on 30 files. All 22 runtime wheels staged with hashes for win_amd64 and win_arm64.",
-      "Ten-model build passed mypy --platform win32 on 32 files and hash staging of 23 runtime wheels for each of six targets."
+      "Ten-model build passed mypy --platform win32 on 32 files and hash staging of 23 runtime wheels for each of six targets.",
+      "Polygon build passed mypy --platform win32 on 34 files. Staged 27 runtime wheels with matching hashes for each of six targets."
     ],
     "resume": "py -3.14 scripts/check_windows11.py",
     "output": "windows11-test.log",
@@ -154,6 +179,6 @@
     ],
     "package": "python scripts/bundle.py ../OpenSim.zip",
     "check": "python3.14 start.py --check",
-    "locked_runtime_wheels_per_target": 23
+    "locked_runtime_wheels_per_target": 27
   }
 }

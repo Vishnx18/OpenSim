@@ -6,3 +6,7 @@ Phase 3 adds reproducibility gates. Phase 4 requires a new ADR for workers, migr
 
     browser ─┬─ IndexedDB / JSON / CSV
              └─ /api/v1 → Pydantic → trusted registry → NumPy/SciPy → run envelope
+
+## ADR 002 · Geometry as a separate registry tool
+
+A sketch is an ordered list of vertices in metres. Reuse the local run, limits, reference checks, storage and provenance. The optional triangle payload fits alongside existing field results. The web editor previews the outline and renders server-generated connectivity. The backend validates coverage after refinement. CAD output uses the original outline and ParaView output uses the computed elements. Neither operation imports files. Physical solvers retain their own meshes until boundary mapping and numerical verification are available.

@@ -113,6 +113,21 @@ def measure() -> None:
             result.diagnostics[3].value,
         )
 
+    bracket = Case.model_validate_json(Path("examples/mesh.json").read_bytes())
+    print("bracket levels | nodes | triangles | absolute area error m² | minimum quality")
+    for level in range(5):
+        bracket.inputs["levels"] = level
+        mesh = calculate(bracket).result.mesh
+        if mesh is None:
+            raise ValueError("Missing triangular mesh")
+        print(
+            level,
+            len(mesh.points),
+            len(mesh.triangles),
+            abs(sum(mesh.areas) - 0.0292),
+            min(mesh.quality),
+        )
+
 
 if __name__ == "__main__":
     measure()

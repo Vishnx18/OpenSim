@@ -53,3 +53,23 @@ test("pipe lengths stay in m and diameters round-trip via mm", () => {
     makeCase(s, { links: [{ ...links[0], diameter: "16.5" }] }).inputs.links,
   ).toEqual([{ ...links[0], diameter: 0.0165 }]);
 });
+test("outline coordinates round-trip from SI to mm without altering imported precision", () => {
+  const vertices = [
+    { x: -0.123456789012345, y: 0 },
+    { x: 0.24, y: 0.08 },
+    { x: 0, y: 0 },
+  ];
+  const s = {
+    id: "mesh",
+    fields: { vertices: { example: vertices } },
+  } as unknown as Solver;
+  const values = form(s);
+  expect(values.vertices).toContainEqual({ x: 240, y: 80 });
+  expect(makeCase(s, values, { vertices }).inputs.vertices).toEqual(vertices);
+  expect(
+    makeCase(s, { vertices: [{ x: "-0.2", y: 13 }] }).inputs.vertices,
+  ).toEqual([{ x: -0.0002, y: 0.013 }]);
+  expect(() => makeCase(s, { vertices: [{ x: "", y: 2 }] })).toThrow(
+    "both coordinates",
+  );
+});

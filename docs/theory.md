@@ -140,3 +140,13 @@ NetworkX assembles an incidence matrix B with each column positive at the entere
 The diagnostics report maximum absolute internal flow residual, inlet/outlet flow mismatch, absolute difference between supply power and Σ Q Δp, and Newton updates. With linear friction the starting solution can require zero updates. The plot samples the linear total-pressure change over each uniform pipe in the entered direction. Pipe crossings without a node are separate connections. The schematic is independent of geometric length.
 
 Reference for the nodal formulation and matrix conventions is the [NetworkX incidence matrix documentation](https://networkx.org/documentation/stable/reference/generated/networkx.linalg.graphmatrix.incidence_matrix.html). The analytical reference flows follow from Hagen–Poiseuille resistance and the manufactured Colebrook case described in the verification record.
+
+## 2D polygon mesh
+
+A simple polygon encloses one connected planar region with straight sides. Use either winding and positive y up. The [constrained Delaunay triangulation](https://shapely.readthedocs.io/en/stable/reference/shapely.constrained_delaunay_triangles.html) respects the boundary, including concave notches. All returned elements are reordered counterclockwise. Coordinates are in metres internally. Multiplying a length by 1,000 gives mm. Multiply an area by 10⁶ to get mm².
+
+Refinement splits each edge once at its midpoint and joins the three midpoints in each parent. Caching an undirected node pair shares the new node between adjacent triangles. Each child is similar to its parent and has a quarter of its area. With n input vertices and r levels, the triangle count is T = (n − 2)4ʳ and the boundary has B = n·2ʳ edges. Counting triangle sides and applying Euler's formula for a disk gives V = (T + B + 2)/2 nodes.
+
+For vertices u, v, w the signed area is A = det(v − u, w − u)/2. Every A must be positive. The sum of areas and the symmetric difference of the union against the original outline must agree with the domain within 10⁻⁹ of the outline area. GEOS also checks matching edges and overlap. These are geometric tests. A separate physical problem would need boundary assignments, material definitions and solution verification.
+
+Shape quality q = 4√3 A/(a² + b² + c²) uses side lengths a, b and c. A regular triangle scores 1. Thin elements approach 0. The warning below 0.30 is a heuristic. A high score alone cannot establish a sufficient mesh resolution. See [verification](verification/README.md) for the L-bracket comparison.

@@ -23,3 +23,10 @@
 2. Solve total-pressure differences with laminar and Colebrook flow laws. Check series, parallel, bridge, zero flow, reversed edges and invalid networks before registration.
 3. Add a pipe editor, templates, flow arrows, branch table and pressure profiles. Keep SI values in CSV and JSON.
 4. Verify the app from a clean checkout and a new Python 3.14 package.
+
+## 2D sketch and mesh
+
+1. Verify Python 3.14 package availability and licenses for Shapely and ezdxf.
+2. Validate ordered polygon vertices. Triangulate the interior and refine adjacent elements with shared nodes. Check orientation, coverage, area and quality.
+3. Add a live sketch editor, presets and mesh inspection. Export closed DXF outlines and triangular VTU meshes and test both file formats.
+4. Verify the full app and desktop package. Keep generated geometry separate from physical solvers.

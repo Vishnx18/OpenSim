@@ -2,6 +2,7 @@ import hashlib
 import json
 import platform
 from collections.abc import Callable
+from io import StringIO
 from pathlib import Path
 from threading import BoundedSemaphore
 from time import perf_counter
@@ -11,6 +12,7 @@ import meshio
 import networkx as nx
 import numpy as np
 import scipy
+import shapely
 import skfem
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
@@ -21,7 +23,20 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.responses import Response
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from . import beam, brayton, elastic, forced, heat, network, pipe, plate, transient, vibration, vtu
+from . import (
+    beam,
+    brayton,
+    elastic,
+    forced,
+    heat,
+    mesh,
+    network,
+    pipe,
+    plate,
+    transient,
+    vibration,
+    vtu,
+)
 from .sdk import Case, Context, Evidence, Result, Solver, Strict
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -45,6 +60,7 @@ registry: dict[str, Solver[Any]] = {
         forced.plugin,
         pipe.plugin,
         network.plugin,
+        mesh.plugin,
     )
 }
 slots = BoundedSemaphore(2)
@@ -197,6 +213,11 @@ def calculate(case: Case) -> Run:
             "python": platform.python_version(),
             "numpy": np.__version__,
             "scipy": scipy.__version__,
+            **(
+                {"shapely": shapely.__version__, "geos": shapely.geos_version_string}
+                if case.solver == "mesh"
+                else {}
+            ),
             **({"networkx": nx.__version__} if case.solver == "network" else {}),
             **({"scikit-fem": skfem.__version__} if case.solver == "elastic" else {}),
         },
@@ -224,12 +245,51 @@ async def run(case: Case) -> Run:
     return await with_slot(calculate, case)
 
 
-def export_fields(case: Case) -> Response:
-    if case.solver not in {"plate", "elastic"}:
-        raise HTTPException(422, "VTU requires a plate or plane-stress case.")
+def verified_export(case: Case) -> Run:
     run = calculate(case)
     if not run.verification or any(r.error > r.tolerance for r in run.verification):
         raise HTTPException(422, "Reference checks failed. Cannot export this field.")
+    return run
+
+
+def export_outline(case: Case) -> Response:
+    if case.solver != "mesh":
+        raise HTTPException(422, "DXF requires a polygon mesh case.")
+    run = verified_export(case)
+    from ezdxf import units
+    from ezdxf.filemanagement import new
+    from ezdxf.version import __version__ as dxf_version
+
+    sketch = mesh.Sketch.model_validate(run.case.inputs)
+    drawing = new("R2010", units=units.MM)
+    drawing.layers.add("OUTLINE")
+    drawing.modelspace().add_lwpolyline(
+        [(p.x * 1000, p.y * 1000) for p in sketch.vertices],
+        close=True,
+        dxfattribs={"layer": "OUTLINE"},
+    )
+    stream = StringIO()
+    drawing.write(stream)
+    return Response(
+        stream.getvalue().encode("utf-8"),
+        media_type="application/dxf",
+        headers={
+            "Content-Disposition": 'attachment; filename="opensim-outline.dxf"',
+            "X-Case-Fingerprint": run.fingerprint,
+            "X-Ezdxf-Version": dxf_version,
+        },
+    )
+
+
+@app.post("/api/v1/exports/dxf", response_class=Response)
+async def export_dxf(case: Case) -> Response:
+    return await with_slot(export_outline, case)
+
+
+def export_fields(case: Case) -> Response:
+    if case.solver not in {"plate", "elastic", "mesh"}:
+        raise HTTPException(422, "VTU requires a plate, plane-stress or polygon mesh case.")
+    run = verified_export(case)
     return Response(
         vtu.encode(run.case, run.result),
         media_type="application/octet-stream",

@@ -1,3 +1,4 @@
+import { SketchView } from "./Sketch";
 import { NetworkWorkspace } from "./Network";
 import { Inputs } from "./Inputs";
 import {
@@ -38,7 +39,9 @@ import {
 } from "lucide-react";
 import {
   api,
-  exportVTU,
+  exportGeometry,
+  isLinks,
+  isVertices,
   form,
   makeCase,
   fmt,
@@ -99,7 +102,12 @@ function Results({ s, run }: { s: Solver; run: Run }) {
                     <>
                       {fmt(m.value / 1e6)} <em>MPa</em>
                     </>
-                  ) : s.id === "elastic" && m.unit === "m" ? (
+                  ) : s.id === "mesh" && m.unit === "m²" ? (
+                    <>
+                      {fmt(m.value * 1e6)} <em>mm²</em>
+                    </>
+                  ) : (s.id === "mesh" || s.id === "elastic") &&
+                    m.unit === "m" ? (
                     <>
                       {fmt(m.value * 1000)} <em>mm</em>
                     </>
@@ -209,6 +217,17 @@ function App({ solvers, initial }: { solvers: Solver[]; initial: Saved }) {
     [modal, show] = useState(""),
     [warning, warn] = useState("");
   const [collapsed, collapse] = useState(window.innerWidth <= 800);
+  async function exportFile(result: Run, format: "vtu" | "dxf") {
+    setExporting(true);
+    warn("");
+    try {
+      await exportGeometry(result, format);
+    } catch (e) {
+      warn((e as Error).message);
+    } finally {
+      setExporting(false);
+    }
+  }
   function edit(v: Data) {
     set(v);
     done(undefined);
@@ -350,20 +369,15 @@ function App({ solvers, initial }: { solvers: Solver[]; initial: Saved }) {
               <button onClick={() => download("results.csv", csv(run))}>
                 Results CSV
               </button>
-              {!!run.result.grids?.length && (
+              {run.result.mesh && (
+                <button onClick={() => void exportFile(run, "dxf")}>
+                  DXF outline
+                </button>
+              )}
+              {(!!run.result.grids?.length || run.result.mesh) && (
                 <button
                   title="Recompute this case for ParaView"
-                  onClick={async () => {
-                    setExporting(true);
-                    warn("");
-                    try {
-                      await exportVTU(run);
-                    } catch (e) {
-                      warn((e as Error).message);
-                    } finally {
-                      setExporting(false);
-                    }
-                  }}
+                  onClick={() => void exportFile(run, "vtu")}
                 >
                   ParaView VTU
                 </button>
@@ -373,7 +387,11 @@ function App({ solvers, initial }: { solvers: Solver[]; initial: Saved }) {
         </div>
         <button className="primary" form="inputs" disabled={busy}>
           <Play fill="currentColor" />
-          {busy ? "Running…" : "Run simulation"}
+          {busy
+            ? "Running…"
+            : s.id === "mesh"
+              ? "Generate mesh"
+              : "Run simulation"}
         </button>
       </div>
       {warning && (
@@ -481,10 +499,37 @@ function App({ solvers, initial }: { solvers: Solver[]; initial: Saved }) {
             )}
           </fieldset>
         </form>
-        {run ? (
+        {s.id === "mesh" && isVertices(data.vertices) ? (
+          <>
+            <div className="center">
+              <SketchView
+                vertices={data.vertices}
+                update={(vertices) => edit({ ...data, vertices })}
+                mesh={run?.result.mesh}
+                busy={busy}
+              />
+            </div>
+            {run ? (
+              <Results s={s} run={run} />
+            ) : (
+              <aside className="card sketchNote" role="status">
+                <header>
+                  <Layers />
+                  Mesh results
+                </header>
+                <p className={error ? "warning" : ""}>
+                  {error ||
+                    (busy
+                      ? "Checking the mesh…"
+                      : "Generate the mesh to check the outline and view element quality.")}
+                </p>
+              </aside>
+            )}
+          </>
+        ) : run ? (
           <>
             <div className="center" key={run.fingerprint}>
-              {run.result.network && Array.isArray(run.case.inputs.links) ? (
+              {run.result.network && isLinks(run.case.inputs.links) ? (
                 <NetworkWorkspace
                   run={run}
                   links={run.case.inputs.links}

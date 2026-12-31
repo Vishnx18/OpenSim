@@ -9,6 +9,10 @@ The top-level Apache license applies to original source. Keep upstream notices a
 | NumPy, SciPy | 2.6.0, 1.18.1 | BSD-3-Clause with additional component notices including bundled numerical libraries |
 | [NetworkX](https://github.com/networkx/networkx) | 3.7 | BSD-3-Clause |
 | [scikit-fem](https://github.com/kinnala/scikit-fem) | 13.1.0 | BSD-3-Clause |
+| [Shapely](https://github.com/shapely/shapely) | 2.2.0 | BSD-3-Clause |
+| [GEOS](https://github.com/libgeos/geos) in Shapely wheel | 3.14.1 | LGPL v2.1, see LICENSE_GEOS in the wheel |
+| [ezdxf](https://github.com/mozman/ezdxf) | 1.4.5 | MIT |
+| fontTools, pyparsing | 4.69.1, 3.3.4 | MIT, see also fontTools LICENSE.external |
 | [meshio](https://github.com/nschloe/meshio) | 5.3.5 | MIT |
 | Rich, markdown-it-py, mdurl, Pygments | 15.0.0, 4.4.0, 0.1.2, 2.21.1 | MIT, MIT, MIT, BSD-2-Clause |
 | [D3 Scale Chromatic](https://github.com/d3/d3-scale-chromatic) | 3.1.1 | ISC with ColorBrewer Apache-2.0 notice |
@@ -24,3 +28,5 @@ The plane-stress solver calls scikit-fem's public tensor mesh, vector element an
 
 
 The network solver uses NetworkX for connectedness and the oriented incidence matrix of a multigraph. The lock selects 3.7 on the tested Python 3.14.11 interpreter and 3.6.1 for the older Python 3.11 source environment. The Python 3.14.1 patch is excluded by NetworkX metadata. The desktop launcher explains how to update.
+
+The polygon plugin calls Shapely for constrained triangulation and coverage tests. Source builds need GEOS 3.12 or newer. The desktop ZIP installs the pinned Shapely wheel separately. It contains the GEOS shared library and its license. Review LGPL source and relinking obligations before redistributing that library. The DXF endpoint uses ezdxf only to create a drawing from verified numeric inputs.

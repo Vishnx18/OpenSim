@@ -1,9 +1,9 @@
 # OpenSim local alpha · 0.1.0a1
 
 ## Current milestone
-Ten models are available. The network solver supports up to ten pipes between S, T and four optional junctions, with laminar and turbulent friction. The clean Python 3.14.11 Linux x86-64 build passed 184 backend, four frontend unit and 14 Chromium tests. See [verification](docs/verification/README.md) and [measurements](docs/verification/ten-models.txt). Native Windows 11, macOS and ARM64 runs remain pending.
+Ten physics models and an editable polygon mesh tool are available. The clean Python 3.14.11 Linux x86-64 build passed 210 backend, five frontend unit and 16 Chromium tests. See [verification](docs/verification/README.md) and [measurements](docs/verification/eleven-tools.txt). Native Windows 11, macOS and ARM64 runs remain pending.
 
-The cloud server reported all ten models and solved the water bridge. The draft startup check compares the catalog with the example filenames. Publication remains a user action.
+The draft startup check compares the catalog with the example filenames. Publication remains a user action.
 
 To package a local commit run `python scripts/bundle.py ../OpenSim.zip` with a fresh output path. From a new extraction run `python3.14 start.py --check`.
 
@@ -16,7 +16,7 @@ To package a local commit run `python scripts/bundle.py ../OpenSim.zip` with a f
 A clean export of the Git index without generated outputs passed setup and verification with Python 3.12 and Node 24 on Linux. The service ran and returned the documented sample quantities. 65 backend, 2 web unit and 5 Chromium tests passed. See [verification](docs/verification/README.md) and [.opensim/progress.json](.opensim/progress.json). Pre-commit used a writable temporary cache on this cloud machine. The dependency advisory fallback and Starlette warning are documented.
 
 ## Resume
-In the cloud checkout run `.venv/bin/python dev.py verify` then `.venv/bin/python dev.py run` if the server is stopped. Review ROADMAP.md and .opensim/progress.json. The proposed next increment is closed 2D polygon validation and mesh generation with independent area checks. Keep unverified modules out of the registry.
+In the cloud checkout run `.venv/bin/python dev.py verify` then `.venv/bin/python dev.py run` if the server is stopped. Review ROADMAP.md and .opensim/progress.json. The proposed next increment is steady conduction on these meshes with explicit boundary assignment, patch and flux tests. Keep unverified modules out of the registry.
 
 Before public release, resolve the naming conflict, confirm a private reporting channel, repeat OSV and license checks, obtain independent numerical review and exercise other platforms and accessibility tools. The GitHub repository was empty during setup. Keep a copy of this source before refreshing from the remote.
 
@@ -44,3 +44,7 @@ The structural tests cover free rigid motion, an axial patch, bending convergenc
 ## Pipe networks
 
 The pressure-driven network passed all four reference comparisons. The editor offers four templates and custom connections. The table and plot follow a selected pipe. CSV and run JSON preserve signs and SI dimensions. The upstream NetworkX dependency excludes Python 3.14.1. A newer 3.14 patch is recommended.
+
+## Geometry
+
+The polygon editor handles one ordered outline, up to 24 vertices and four refinement levels. The L-bracket passes area, orientation and node checks. DXF contains the closed outline in millimetres. VTU contains the mesh in metres. Automated file readbacks and browser downloads passed. Existing physical models still use their original domains.

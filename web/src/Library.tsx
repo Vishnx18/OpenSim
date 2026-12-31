@@ -3,6 +3,7 @@ import { openDB } from "idb";
 import {
   PanelsTopLeft,
   Network,
+  Pentagon,
   Grid3X3,
   AudioWaveform,
   Waves,
@@ -47,6 +48,7 @@ export const iconFor = (id: string) =>
     transient: <Timer />,
     pipe: <Waves />,
     network: <Network />,
+    mesh: <Pentagon />,
     vibration: <Activity />,
     forced: <AudioWaveform />,
   })[id] ?? <Orbit />;
@@ -106,8 +108,8 @@ export function Guide() {
       <h3>Inspect and reproduce</h3>
       <p>
         Use the plot menu to change quantities. Hover or use arrow keys on a
-        plot. The table and downloads use SI including absolute K. Run details
-        include equations, sign conventions and live reference errors.
+        plot. JSON and CSV use SI, including absolute K. Run details include
+        equations, sign conventions and live reference errors.
       </p>
       <h3>Inspect a field</h3>
       <p>
@@ -116,6 +118,13 @@ export function Guide() {
         displacement. ParaView VTU recomputes your case and saves fields in SI.
         In ParaView, select Warp By Vector and displacement_m to deform the
         structural mesh.
+      </p>
+      <h3>Sketch an outline</h3>
+      <p>
+        Open the L-bracket, drag its vertices or enter coordinates in mm. Use +
+        to insert a midpoint. Choose Generate mesh to test the polygon and
+        inspect triangle quality. Export DXF for the outline in mm or ParaView
+        VTU for triangles in metres. This tool only prepares geometry.
       </p>
       <h3>Local storage</h3>
       <p>

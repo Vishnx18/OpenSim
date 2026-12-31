@@ -1,7 +1,10 @@
+import { VertexInputs } from "./Sketch";
 import { LinkInputs } from "./Network";
 import {
   inputScale,
   active,
+  isVertices,
+  isLinks,
   display,
   displayUnit,
   type Solver,
@@ -28,7 +31,16 @@ export function Inputs({
           .filter(([, f]) => f.group === group && active(f, data))
           .map(([k, f]) => {
             const value = data[k];
-            if (Array.isArray(value) && Array.isArray(f.example))
+            if (isVertices(value) && isVertices(f.example))
+              return (
+                <VertexInputs
+                  key={k}
+                  vertices={value}
+                  example={f.example}
+                  update={(vertices) => edit({ ...data, [k]: vertices })}
+                />
+              );
+            if (isLinks(value) && isLinks(f.example))
               return (
                 <LinkInputs
                   key={k}

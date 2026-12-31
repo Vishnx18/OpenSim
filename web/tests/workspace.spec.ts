@@ -363,3 +363,91 @@ test("network layouts, add and remove pipes, limits and mobile", async ({
     await page.evaluate(() => document.body.scrollWidth),
   ).toBeLessThanOrEqual(390);
 });
+
+test("bracket mesh inspection, CAD and ParaView downloads", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Examples" }).click();
+  await page.getByRole("button", { name: /L-bracket/ }).click();
+  const cells = page.locator(".elements polygon");
+  await expect(cells).toHaveCount(64);
+  await expect(page.locator(".metrics")).toContainText("29,200 mm²");
+  await expect(page.locator(".metrics")).toContainText("840 mm");
+  await expect(page.getByLabel("Vertex 2 x (mm)")).toHaveValue("240");
+  await page.evaluate(() => document.fonts.ready);
+  if (process.env.CAPTURE)
+    await page.screenshot({ path: "../docs/mesh.png", fullPage: true });
+  await cells.nth(31).hover();
+  await expect(page.getByLabel("Inspect element")).toHaveValue("32");
+  await page.getByRole("button", { name: "Outline", exact: true }).click();
+  await expect(cells).toHaveCount(0);
+  await page.getByRole("button", { name: "Quality", exact: true }).click();
+  for (const [choice, item] of [
+    ["Results CSV", '"vertex 2 input","x","m","0.24"'],
+    ["DXF outline", "LWPOLYLINE"],
+    ["ParaView VTU", 'Name="area_m2"'],
+  ]) {
+    await page.getByRole("button", { name: "Export", exact: true }).click();
+    const file = page.waitForEvent("download");
+    await page.getByText(choice, { exact: true }).click();
+    const contents = await readFile(await (await file).path(), "utf8");
+    expect(contents).toContain(item);
+    if (choice === "Results CSV")
+      expect(contents).toContain('"triangle 63","quality","1"');
+  }
+  await page.getByLabel("Refinement levels").fill("3");
+  await expect(cells).toHaveCount(0);
+  await page.getByRole("button", { name: "Generate mesh" }).click();
+  await expect(cells).toHaveCount(256);
+  await page.reload();
+  await expect(cells).toHaveCount(256);
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(
+    await page.evaluate(() => document.body.scrollWidth),
+  ).toBeLessThanOrEqual(390);
+});
+
+test("bracket drag, keyboard edits, validation and presets", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Examples" }).click();
+  await page.getByRole("button", { name: /L-bracket/ }).click();
+  const cells = page.locator(".elements polygon");
+  await expect(cells).toHaveCount(64);
+  const handle = page.getByRole("button", {
+    name: "Move vertex 2",
+    exact: true,
+  });
+  const x = page.getByLabel("Vertex 2 x (mm)");
+  await handle.press("ArrowLeft");
+  await expect(x).toHaveValue("239");
+  await expect(cells).toHaveCount(0);
+  const box = (await handle.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x - 34, box.y + box.height / 2, { steps: 5 });
+  await page.mouse.up();
+  expect(Number(await x.inputValue())).toBeLessThan(230);
+  const generate = page.getByRole("button", { name: "Generate mesh" });
+  await generate.click();
+  await expect(cells).toHaveCount(64);
+  await x.fill("0");
+  await generate.click();
+  await expect(page.getByRole("status")).toContainText("distinct");
+  await expect(
+    page.getByRole("button", { name: "Export", exact: true }),
+  ).toBeDisabled();
+  await page.getByLabel("Outline preset").selectOption("Rectangle");
+  await page.getByRole("button", { name: "Insert after vertex 1" }).click();
+  await expect(x).toHaveValue("120");
+  await generate.click();
+  await expect(cells).toHaveCount(48);
+  await page.getByRole("button", { name: "Remove vertex 2" }).click();
+  await generate.click();
+  await expect(cells).toHaveCount(32);
+  await page.getByLabel("Outline preset").selectOption("U-channel");
+  await generate.click();
+  await expect(cells).toHaveCount(96);
+});

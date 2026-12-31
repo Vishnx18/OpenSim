@@ -9,7 +9,7 @@ import numpy as np
 from .sdk import Case, Result
 
 
-def encode(case: Case, result: Result) -> bytes:
+def _rectangular(case: Case, result: Result) -> meshio.Mesh:
     nx, ny = int(case.numeric("nx")), int(case.numeric("ny"))
     x, y = np.meshgrid(
         np.linspace(0, float(case.numeric("width")), nx + 1),
@@ -30,7 +30,20 @@ def encode(case: Case, result: Result) -> bytes:
         nodes["displacement_m"] = np.column_stack(
             (np.ravel(d.ux), np.ravel(d.uy), np.zeros(x.size))
         )
-    mesh = meshio.Mesh(points, [("quad", quads)], point_data=nodes, cell_data=cells)
+    return meshio.Mesh(points, [("quad", quads)], point_data=nodes, cell_data=cells)
+
+
+def encode(case: Case, result: Result) -> bytes:
+    grid = result.mesh
+    if grid is None:
+        mesh = _rectangular(case, result)
+    else:
+        points = np.column_stack((grid.points, np.zeros(len(grid.points))))
+        mesh = meshio.Mesh(
+            points,
+            [("triangle", np.asarray(grid.triangles, dtype=np.int64))],
+            cell_data={"quality": [np.asarray(grid.quality)], "area_m2": [np.asarray(grid.areas)]},
+        )
     # meshio's XML writer requires a path. Limit lifetime to this request.
     with TemporaryDirectory(prefix="opensim-") as directory:
         output = Path(directory) / "fields.vtu"

@@ -1166,3 +1166,132 @@ pre {
     font-size: 11px;
   }
 }
+.vertexRow {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 18px 1fr 1fr 26px 26px;
+  gap: 5px;
+  margin-top: 7px;
+  font-size: 12px;
+}
+.vertexRow b {
+  color: #2b578d;
+}
+.vertexRow .icon {
+  width: 26px;
+}
+.sketch header button {
+  font-size: 12px;
+  height: 30px;
+  padding: 0 10px;
+}
+.sketch button[aria-pressed="true"] {
+  background: #e9f1ff;
+  color: #165acb;
+}
+.sketch .canvas {
+  display: block;
+  width: 100%;
+  background: linear-gradient(155deg, #f4f8ff, #fcfdff);
+  user-select: none;
+}
+.sketch .rulers {
+  font-size: 12px;
+  fill: #496283;
+  font-variant-numeric: tabular-nums;
+}
+.sketch .rulers line {
+  stroke: #d7e3f1;
+  stroke-dasharray: 4 3;
+}
+.sketch .rulers line.origin {
+  stroke: #a1b5d1;
+  stroke-dasharray: none;
+}
+.sketch .handle {
+  fill: #194d93;
+  stroke: white;
+  stroke-width: 2;
+  touch-action: none;
+  cursor: grab;
+}
+.sketch .handle:hover,
+.sketch .handle:focus-visible {
+  fill: #0b65e4;
+  stroke: #d5e7ff;
+  stroke-width: 4;
+}
+.sketch .handle:active {
+  cursor: grabbing;
+}
+.sketch .elements {
+  cursor: crosshair;
+}
+.meshSummary,
+.elementProbe,
+.qualityScale {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+.meshSummary {
+  border-block: 1px solid var(--line);
+  padding: 14px 18px;
+  justify-content: space-between;
+}
+.qualityScale i {
+  display: inline-block;
+  width: clamp(75px, 7vw, 170px);
+  height: 9px;
+  border-radius: 4px;
+}
+.qualityScale span,
+.elementProbe label {
+  font-weight: 600;
+  margin: 0;
+}
+.elementProbe svg.lucide {
+  color: var(--blue);
+}
+.elementProbe input {
+  width: 53px;
+  text-align: center;
+  border: 1px solid #cdd9eb;
+  border-radius: 5px;
+  height: 29px;
+}
+.sketch p,
+.sketchNote p {
+  margin: 12px 18px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: #48617c;
+}
+.sketchNote .warning {
+  color: #90250a;
+}
+.sketch .meshFoot {
+  color: var(--muted);
+  font-size: 12px;
+  margin-bottom: 18px;
+}
+@media (max-width: 480px) {
+  .sketch header {
+    flex-wrap: wrap;
+    height: auto;
+    padding: 9px;
+  }
+  .sketch .rulers {
+    font-size: 15px;
+  }
+  .meshSummary {
+    padding: 12px;
+  }
+  .elementProbe {
+    gap: 6px;
+    font-size: 12px;
+  }
+}
