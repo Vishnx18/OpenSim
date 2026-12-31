@@ -1,0 +1,5 @@
+# Roadmap
+
+- Delivered locally: Phase 0 foundation, Phase 1 steady rod and Phase 2 three-model workspace. Phase 3 has docs, local checks and CI definition. Confirm platform coverage, accessibility, independent review, naming and security contact before publishing.
+- Next numerical increment: transient constant-property 1D conduction by backward Euler. Add density, heat capacity, bounded time grid and initial conditions. Verify decay of a sine mode with prescribed ends, temporal order and energy balance. Keep unavailable until those checks pass.
+- Later proposals require individual decisions and evidence. Consider layered and 2D conduction with manufactured solutions, plane-stress patch tests, SDOF vibrations, pipe losses then Poiseuille benchmarks, constrained sweeps and uncertainty-aware calibration. Require validated properties before more cycles. Geometry adapters must distinguish imported surfaces from computational meshes. No general CAD solver, GPU acceleration, digital twins or distributed service is currently provided.

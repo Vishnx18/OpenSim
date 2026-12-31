@@ -1,0 +1,376 @@
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { openDB } from "idb";
+import {
+  Copy,
+  Download,
+  Flame,
+  FolderOpen,
+  Orbit,
+  Pencil,
+  Plus,
+  Ruler,
+  Trash2,
+  Upload,
+  X,
+} from "lucide-react";
+import {
+  api,
+  download,
+  form,
+  makeCase,
+  type Run,
+  type Solver,
+  type Case,
+} from "./data";
+import { Inputs } from "./Inputs";
+
+export type Saved = {
+  id: string;
+  name: string;
+  item: Case;
+  run?: Run;
+  updated: number;
+};
+export const iconFor = (id: string) =>
+  id === "heat" ? <Flame /> : id === "beam" ? <Ruler /> : <Orbit />;
+export const fresh = (name: string, item: Case): Saved => ({
+  id: crypto.randomUUID(),
+  name,
+  item,
+  updated: Date.now(),
+});
+const db = openDB("opensim-local", 1, {
+  upgrade(storage) {
+    storage.createObjectStore("cases", { keyPath: "id" });
+  },
+});
+export async function save(c: Saved) {
+  await (await db).put("cases", c);
+}
+export async function list(): Promise<Saved[]> {
+  const cases: Saved[] = await (await db).getAll("cases");
+  return cases.sort((a, b) => b.updated - a.updated);
+}
+
+export function Modal({
+  title,
+  close,
+  children,
+}: {
+  title: string;
+  close: () => void;
+  children: ReactNode;
+}) {
+  const el = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    el.current?.showModal();
+  }, []);
+  return (
+    <dialog ref={el} onCancel={close} aria-label={title}>
+      <header>
+        {title}
+        <button className="push icon" aria-label="Close" onClick={close}>
+          <X />
+        </button>
+      </header>
+      <div className="modalbody">{children}</div>
+    </dialog>
+  );
+}
+export function Guide() {
+  return (
+    <>
+      <h3>Run a simulation</h3>
+      <p>
+        Open an example or use New case. Edit the model setup and run again to
+        update the plots. Focus a field for limits and defaults. The supplied
+        material values are illustrative.
+      </p>
+      <h3>Inspect and reproduce</h3>
+      <p>
+        Use the plot menu to change quantities. Hover or use arrow keys on a
+        plot. The table and downloads use SI including absolute K. Run details
+        include equations, sign conventions and live reference errors.
+      </p>
+      <h3>Local storage</h3>
+      <p>
+        Each successful run replaces the latest result in that browser case.
+        Duplicate a saved case to compare alternatives. Unsaved edits are lost
+        on switching. Export case JSON to reopen elsewhere. Run manifests are
+        separate archival records.
+      </p>
+      <p>
+        Educational models only. Check assumptions and units before drawing
+        conclusions. No safety certification.
+      </p>
+    </>
+  );
+}
+export function Library({
+  open,
+  newCase,
+  activeId,
+  update,
+}: {
+  open: (s: Saved) => void;
+  newCase: () => void;
+  activeId: string;
+  update: (name: string) => void;
+}) {
+  const [rows, set] = useState<Saved[]>([]),
+    [error, fail] = useState("");
+  const refresh = () =>
+    list()
+      .then(set)
+      .catch(() => fail("Cannot access browser storage."));
+  useEffect(() => {
+    void refresh();
+  }, []);
+  async function change(row: Saved, action: string) {
+    try {
+      if (action === "Delete") {
+        if (!confirm("Delete " + row.name + " and its saved result?")) return;
+        await (await db).delete("cases", row.id);
+      } else if (action === "Rename") {
+        const name = prompt("Case name", row.name)?.trim();
+        if (!name) return;
+        if (name.length > 72) throw Error("Use at most 72 characters.");
+        await save({ ...row, name });
+        if (activeId === row.id) update(name);
+      } else
+        await save({
+          ...row,
+          id: crypto.randomUUID(),
+          name: row.name.slice(0, 65) + " copy",
+          updated: Date.now(),
+        });
+      await refresh();
+    } catch (e) {
+      fail((e as Error).message);
+    }
+  }
+  async function importFile(file: File) {
+    try {
+      if (file.size > 16384 || !file.name.toLowerCase().endsWith(".json"))
+        throw Error("Choose a case .json up to 16 KiB.");
+      const res = await fetch("/api/v1/validate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: file,
+      });
+      const value = await res.json();
+      if (!res.ok) throw Error(value.detail);
+      const item = fresh(
+        file.name.slice(0, -5).slice(0, 72) || "Imported case",
+        value,
+      );
+      await save(item);
+      open(item);
+    } catch (e) {
+      fail((e as Error).message);
+    }
+  }
+  const input = useRef<HTMLInputElement>(null);
+  return (
+    <>
+      <div className="actions">
+        <button className="primary" onClick={newCase}>
+          <Plus />
+          New case
+        </button>
+        <input
+          ref={input}
+          type="file"
+          hidden
+          accept=".json"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) void importFile(file);
+            e.target.value = "";
+          }}
+        />
+        <button className="outline" onClick={() => input.current?.click()}>
+          <Upload />
+          Import case
+        </button>
+      </div>
+      <p>Saved in this browser. Open a case to replace any unsaved edits.</p>
+      {error && <p role="alert">{error}</p>}
+      {!rows.length && <p>No saved cases yet.</p>}
+      {rows.map((r) => (
+        <div className="row" key={r.id}>
+          <button className="caseName" onClick={() => open(r)}>
+            <FolderOpen />
+            {r.name}
+          </button>
+          <button
+            className="icon"
+            aria-label={"Export " + r.name}
+            onClick={() => download("case.json", r.item)}
+          >
+            <Download />
+          </button>
+          {["Rename", "Duplicate", "Delete"].map((a, i) => (
+            <button
+              className="icon"
+              disabled={i === 2 && r.id === activeId}
+              key={a}
+              aria-label={a + " " + r.name}
+              onClick={() => void change(r, a)}
+            >
+              {[<Pencil />, <Copy />, <Trash2 />][i]}
+            </button>
+          ))}
+        </div>
+      ))}
+      <p>Switch to another case before deleting the current one.</p>
+    </>
+  );
+}
+
+type Launch = { solvers: Solver[]; start: (c: Saved) => void };
+export function Examples({ solvers, start }: Launch) {
+  return (
+    <>
+      <p>Run an illustrative model with the local engine.</p>
+      {solvers.map((s) => (
+        <button
+          className="example"
+          key={s.id}
+          onClick={() => start(fresh(s.example, makeCase(s, form(s))))}
+        >
+          <div className="tile">{iconFor(s.id)}</div>
+          <div>
+            {s.example}
+            <p>
+              {s.name} · {s.method}
+            </p>
+          </div>
+        </button>
+      ))}
+    </>
+  );
+}
+
+export function Wizard({ solvers, start }: Launch) {
+  const [s, pick] = useState(solvers[0]),
+    [step, go] = useState(0),
+    [data, edit] = useState(form(s)),
+    [name, rename] = useState("New simulation");
+  const [error, fail] = useState("");
+  const groups = [...new Set(Object.values(s.fields).map((f) => f.group))];
+  const pages = [
+    "Discipline",
+    "Solver",
+    ...groups,
+    ...(groups.includes("Solver settings") ? [] : ["Solver settings"]),
+    "Review",
+  ];
+  const current = pages[step];
+  const choose = (solver: Solver) => {
+    pick(solver);
+    edit(form(solver));
+  };
+  const options = solvers.filter((x) => x.discipline === s.discipline);
+  return (
+    <form
+      onSubmit={async (e) => {
+        e.preventDefault();
+        fail("");
+        if (step < pages.length - 1) {
+          go(step + 1);
+          return;
+        }
+        try {
+          const item = await api<Case>("validate", makeCase(s, data));
+          start(fresh(name.trim(), item));
+        } catch (e) {
+          fail((e as Error).message);
+        }
+      }}
+    >
+      <p>
+        Step {step + 1} of {pages.length}
+      </p>
+      {step === 0 && (
+        <>
+          <label>
+            Case name
+            <input
+              className="text"
+              required
+              pattern=".*\S.*"
+              maxLength={72}
+              value={name}
+              onChange={(e) => rename(e.target.value)}
+            />
+          </label>
+          <label>
+            Discipline
+            <select
+              value={s.discipline}
+              onChange={(e) =>
+                choose(solvers.find((x) => x.discipline === e.target.value)!)
+              }
+            >
+              {[...new Set(solvers.map((x) => x.discipline))].map((v) => (
+                <option key={v}>{v}</option>
+              ))}
+            </select>
+          </label>
+        </>
+      )}
+      {step === 1 && (
+        <>
+          <label>
+            Solver
+            <select
+              value={s.id}
+              onChange={(e) =>
+                choose(options.find((x) => x.id === e.target.value)!)
+              }
+            >
+              {options.map((x) => (
+                <option key={x.id} value={x.id}>
+                  {x.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <p>{s.assumptions}</p>
+        </>
+      )}
+      {groups.includes(current) && (
+        <Inputs s={s} data={data} edit={edit} group={current} />
+      )}
+      {current === "Solver settings" && (
+        <p>
+          {s.method} · v{s.version}. {s.conventions}
+        </p>
+      )}
+      {current === "Review" && (
+        <>
+          <h3>Review · {name}</h3>
+          <p>{s.name}</p>
+          <pre>{JSON.stringify(makeCase(s, data), null, 2)}</pre>
+        </>
+      )}
+      {error && <p role="alert">{error}</p>}
+      <div className="actions">
+        <button
+          type="button"
+          disabled={!step}
+          onClick={() => {
+            fail("");
+            go(step - 1);
+          }}
+        >
+          Back
+        </button>
+        <button className="primary push">
+          {current === "Review" ? "Run case" : "Next"}
+        </button>
+      </div>
+    </form>
+  );
+}

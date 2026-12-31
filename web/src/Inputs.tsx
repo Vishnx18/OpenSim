@@ -1,0 +1,67 @@
+import { active, display, displayUnit, type Solver, type Data } from "./data";
+export function Inputs({
+  s,
+  data,
+  edit,
+  group: only,
+}: {
+  s: Solver;
+  data: Data;
+  group?: string;
+  edit: (v: Data) => void;
+}) {
+  const fields = Object.entries(s.fields);
+  return [...new Set(fields.map(([, f]) => f.group))]
+    .filter((g) => !only || g === only)
+    .map((group) => (
+      <fieldset key={group}>
+        <legend>{group}</legend>
+        {fields
+          .filter(([, f]) => f.group === group && active(f, data))
+          .map(([k, f]) => {
+            const title =
+              k === "right" && data.boundary === "Convection"
+                ? "Ambient temperature"
+                : f.title;
+            const update = (v: string) => edit({ ...data, [k]: v });
+            const bounds = f.anyOf?.[0] ?? f;
+            const low = display(bounds.minimum!, f.unit),
+              high = display(bounds.maximum!, f.unit);
+            const help = f.enum
+              ? "Default " + f.example
+              : `Required · ${low} to ${high} · Default ${display(Number(f.example), f.unit)} ${displayUnit(f.unit)}`;
+            return (
+              <label key={k} title={help}>
+                <span>{title}</span>
+                {f.enum ? (
+                  <select
+                    aria-label={title}
+                    value={data[k]}
+                    onChange={(e) => update(e.target.value)}
+                  >
+                    {f.enum.map((v) => (
+                      <option key={v}>{v}</option>
+                    ))}
+                  </select>
+                ) : (
+                  <div className="number">
+                    <input
+                      aria-label={title}
+                      required
+                      type="number"
+                      step={f.type === "integer" ? 1 : "any"}
+                      min={low}
+                      max={high}
+                      value={data[k]}
+                      onChange={(e) => update(e.target.value)}
+                    />
+                    <span>{displayUnit(f.unit)}</span>
+                  </div>
+                )}
+                <small>{help}</small>
+              </label>
+            );
+          })}
+      </fieldset>
+    ));
+}

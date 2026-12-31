@@ -1,0 +1,24 @@
+Linux-6.18.64-x86_64-with-glibc2.41 x86_64 processor unspecified
+heat {'python': '3.12.14', 'numpy': '2.6.0', 'scipy': '1.18.1'}
+20 warm calculate() calls, median ms 0.45339300004343386
+[{"reference": "Linear midpoint", "error": 0.0, "tolerance": 1e-09, "unit": "K"}, {"reference": "Quadratic midpoint", "error": 0.0, "tolerance": 1e-09, "unit": "K"}, {"reference": "Robin surface", "error": 5.684341886080802e-14, "tolerance": 1e-09, "unit": "K"}]
+diagnostics [Metric(label='Energy imbalance', value=3.383320290595293e-10, unit='W/m²'), Metric(label='Max nodal error', value=3.410605131648481e-13, unit='ΔK')]
+beam {'python': '3.12.14', 'numpy': '2.6.0', 'scipy': '1.18.1'}
+20 warm calculate() calls, median ms 0.4176749999942331
+[{"reference": "Simply supported \u00b7 Point", "error": 0.0, "tolerance": 1e-12, "unit": "m"}, {"reference": "Simply supported \u00b7 Uniform", "error": 0.0, "tolerance": 1e-12, "unit": "m"}, {"reference": "Cantilever \u00b7 Point", "error": 0.0, "tolerance": 1e-12, "unit": "m"}, {"reference": "Cantilever \u00b7 Uniform", "error": 0.0, "tolerance": 1e-12, "unit": "m"}]
+diagnostics [Metric(label='Force residual', value=0.0, unit='N'), Metric(label='Moment residual', value=0.0, unit='N·m')]
+brayton {'python': '3.12.14', 'numpy': '2.6.0', 'scipy': '1.18.1'}
+20 warm calculate() calls, median ms 0.3208360000144239
+[{"reference": "2\u00d7 compression temperature", "error": 7.105427357601002e-15, "tolerance": 1e-09, "unit": "%"}, {"reference": "Net work at 50% efficiency", "error": 0.0, "tolerance": 1e-06, "unit": "J/kg"}]
+diagnostics [Metric(label='First law residual', value=0.0, unit='J/kg'), Metric(label='Efficiency error', value=1.6653345369377348e-16, unit='1')]
+nodes | max nodal K | max midpoint interpolation K | max flux W/m² | balance W/m²
+3 0.0 12.5 0.0 0.0
+5 0.0 3.125 7.105427357601002e-15 0.0
+9 0.0 0.78125 2.842170943040401e-14 0.0
+17 0.0 0.1953125 8.526512829121202e-14 0.0
+33 5.684341886080802e-14 0.048828125 9.094947017729282e-13 1.0231815394945443e-12
+65 1.7053025658242404e-13 0.01220703125017053 3.637978807091713e-12 4.661160346586257e-12
+129 1.1368683772161603e-13 0.003051757812613687 4.547473508864641e-12 1.3642420526593924e-12
+257 5.684341886080801e-13 0.0007629394536934342 1.4551915228366852e-11 1.9667822925839573e-11
+513 2.1600499167107046e-12 0.00019073486328125 1.1641532182693481e-10 1.1095835361629725e-10
+1001 9.379164112033322e-12 5.0000009366613085e-05 1.8064838513964787e-10 1.964508555829525e-10

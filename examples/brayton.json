@@ -1,0 +1,1 @@
+{"schema_version":"1","solver":"brayton","version":"1.0.0","units":"SI","inputs":{"ratio":8,"pressure":100000,"k":1.4,"cp":1005,"cold":300,"hot":1400}}

@@ -1,0 +1,7 @@
+cff-version: 1.2.0
+message: "Please cite this software with the version and solver fingerprint used."
+title: "OpenSim local engineering workspace (provisional)"
+version: "0.1.0a1"
+authors:
+  - name: "OpenSim local workspace contributors"
+license: Apache-2.0

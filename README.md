@@ -1,0 +1,48 @@
+# OpenSim · local engineering workspace
+
+**0.1.0a1 · unreleased · provisional name.** Build a model in your browser, run a numerical or analytical calculation locally, inspect its assumptions and export the case or the entire run. No account, paid services, cloud computation or telemetry. Designed for teaching and exploration. Engineering decisions require independent review.
+
+![Actual Chromium session showing the computed 100 to 20 °C rod, temperature distribution and endpoint fluxes](docs/workspace.png)
+
+## Start on a laptop
+
+Install Python 3.12, [uv](https://docs.astral.sh/uv/getting-started/installation/) and Node.js 24 including npm. Run from the folder containing dev.py. The first launch downloads locked open-source dependencies and builds the interface. Subsequent launches reuse local files and can run offline.
+
+```sh
+python dev.py run
+```
+
+Open the loopback address printed by Uvicorn in a modern browser (port 8765). Stop with Ctrl+C. On macOS or Linux use `python3.12` if `python` is unavailable. On Windows PowerShell use `py -3.12 dev.py run`. No shell activation is required. Linux x86-64 with Chromium was tested. Windows and macOS instructions remain unverified.
+
+### Try a case
+
+The first visit solves the illustrative aluminum rod. Change the length from 1 to 2 m and run again. Flux halves from 16,400 to 8,200 W/m². Try **Examples** or import one of the following via **Case library**.
+
+| Case | Independent prediction | Method and boundary |
+| --- | --- | --- |
+| [Rod](examples/heat.json) | Midpoint 333.15 K | Steady finite differences, 373.15 and 293.15 K ends |
+| [Steel beam](examples/beam.json) | Center sag 0.000125 m | Simple supports, central 1,200 N |
+| [Ideal Brayton](examples/brayton.json) | Efficiency 44.7955243% | Constant specific heats, pressure ratio 8 |
+
+**New case** guides model setup. Ranges and defaults appear when a field receives focus. Inputs labeled °C are converted to K. Run details explain signs and verification. Use the selector above the plot, the arrow keys and the table view to inspect values. Only the deflected beam shape is scaled. The rod diameter is schematic.
+
+Each successful solve saves the latest snapshot for that case in IndexedDB at the current browser origin. Duplicate before rerunning to retain both variants. Switching cases discards unsaved edits. Clearing site data, changing browsers or changing port can make cases unavailable. Download case JSON to reopen, run JSON for provenance, or CSV for analysis. Import only case JSON. See [API and formats](docs/api.md).
+
+### Rebuild and verify
+
+```sh
+python dev.py setup
+npm --prefix web exec -- playwright install chromium
+python dev.py verify
+python dev.py bench
+```
+
+Skip the browser install if /usr/bin/chromium is already available. On Linux lacking system libraries, install the OS dependencies for Playwright Chromium first. Verification builds production assets and starts its own loopback test engine on 8766. The measured [verification matrix](docs/verification/README.md) gives tolerances, test scope and limitations. To develop the UI, keep the server running, use `npm --prefix web run dev` in a second terminal and refresh after the bundle rebuilds. Restart the server after Python changes.
+
+## Inside
+
+[Architecture](docs/architecture.md) · [Theory and references](docs/theory.md) · [Solver tutorial](docs/sdk.md) · [Security](SECURITY.md) · [Dependency notices](docs/dependencies.md) · [Contributing](CONTRIBUTING.md) · [Roadmap](ROADMAP.md) · [Status](STATUS.md)
+
+React, TypeScript and local SVG views share one FastAPI process with a typed Python registry and SciPy/NumPy. Each request is a bounded synchronous solve. There is no queue, cancellation API or remote storage. The three models cover steady rods, linear slender beams and ideal air cycles. No general FEM, CFD, transient solver or certification is supplied.
+
+Original code uses [Apache-2.0](LICENSE) for permissive reuse and its explicit patent grant. Third-party licenses remain in force. Founder and maintainer: Vishnu Karthick Pandian C, B.Tech Mechanical Engineering, Amrita Vishwa Vidyapeetham, Coimbatore, India. This independent project implies no institutional endorsement or employment. The initial implementation and documentation were AI-assisted. See [governance and naming](GOVERNANCE.md) before any release.

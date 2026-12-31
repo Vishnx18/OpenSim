@@ -1,0 +1,1 @@
+{"schema_version":"1","solver":"beam","version":"1.0.0","units":"SI","inputs":{"length":2,"modulus":200000000000,"inertia":0.000008,"support":"Simply supported","load":"Point","force":1200}}

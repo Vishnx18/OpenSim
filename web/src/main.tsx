@@ -1,0 +1,444 @@
+import { Inputs } from "./Inputs";
+import {
+  Guide,
+  Modal,
+  Examples,
+  Wizard,
+  Library,
+  fresh,
+  save,
+  list,
+  iconFor,
+  type Saved,
+} from "./Library";
+import { createRoot } from "react-dom/client";
+import { useState, useEffect } from "react";
+import {
+  Activity,
+  BookOpen,
+  Boxes,
+  CircleCheck,
+  ClipboardList,
+  Download,
+  Layers,
+  PanelsTopLeft,
+  Play,
+  RotateCcw,
+  ShieldCheck,
+  SlidersHorizontal,
+  Thermometer,
+  ArrowRight,
+  ChevronDown,
+  Plus,
+  Pencil,
+  FolderOpen,
+  Grid2X2,
+  TriangleAlert,
+} from "lucide-react";
+import {
+  api,
+  form,
+  makeCase,
+  fmt,
+  display,
+  displayUnit,
+  download,
+  csv,
+  type Run,
+  type Solver,
+  type Data,
+} from "./data";
+import { Charts, Model } from "./Views";
+import "@fontsource-variable/inter";
+import "./style.css";
+
+function Results({ s, run }: { s: Solver; run: Run }) {
+  const good =
+    run.verification.length > 0 &&
+    run.verification.every((v) => v.error <= v.tolerance);
+  return (
+    <aside className="right">
+      <section className="card results">
+        <header>
+          <Activity />
+          Results
+          <span className="badge push">
+            <CircleCheck />
+            Completed
+          </span>
+        </header>
+        {!good && (
+          <p className="warning" role="alert">
+            Reference verification failed. Do not rely on these results.
+          </p>
+        )}
+        <div className="metrics">
+          {run.result.metrics.map((m, i) => (
+            <div className="metric" key={m.label}>
+              <div className={"symbol s" + i}>
+                {s.id === "heat" ? (
+                  i < 2 ? (
+                    <Thermometer />
+                  ) : (
+                    <ArrowRight />
+                  )
+                ) : (
+                  <Activity />
+                )}
+              </div>
+              <div>
+                <span>{m.label}</span>
+                <strong>
+                  {fmt(display(m.value, m.unit))} <em>{displayUnit(m.unit)}</em>
+                </strong>
+              </div>
+            </div>
+          ))}
+        </div>
+        {run.result.warnings.map((w) => (
+          <p className="warning" key={w}>
+            <TriangleAlert />
+            {w}
+          </p>
+        ))}
+      </section>
+      <section className="card details">
+        <header>
+          <ClipboardList />
+          Run details
+        </header>
+        <dl>
+          {Object.entries({
+            Solver: run.method,
+            Version: run.case.version,
+            Runtime: fmt(run.elapsed_ms, 3) + " ms",
+            ...Object.fromEntries(
+              run.result.diagnostics.map((m) => [
+                m.label,
+                fmt(m.value, 3) + " " + m.unit,
+              ]),
+            ),
+          }).map(([k, v]) => (
+            <div key={k}>
+              <dt>{k}</dt>
+              <dd>{v}</dd>
+            </div>
+          ))}
+        </dl>
+        <details>
+          <summary>
+            <ShieldCheck />
+            Verification
+            <ChevronDown className="push" />
+          </summary>
+          <p>{good ? "Reference checks passed" : "Reference checks failed"}</p>
+          {run.verification.map((v) => (
+            <p key={v.reference}>
+              {v.reference}
+              <br />
+              Error {fmt(v.error)} {v.unit} · limit {v.tolerance} {v.unit}
+            </p>
+          ))}
+          <p>
+            Input SHA-256
+            <br />
+            {run.fingerprint}
+          </p>
+          <p>
+            Build {run.build} · {JSON.stringify(run.environment)}
+            <br />
+            Source SHA-256
+            <br />
+            {run.source_digest}
+          </p>
+        </details>
+        <details>
+          <summary>
+            <BookOpen />
+            Model assumptions
+            <ChevronDown className="push" />
+          </summary>
+          <p>{run.theory.equations}</p>
+          <p>{run.theory.assumptions}</p>
+          <p>{run.theory.conventions}</p>
+        </details>
+      </section>
+    </aside>
+  );
+}
+function Brand() {
+  return (
+    <div className="brand">
+      <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">
+        <path fill="#4187ff" d="M17 1 33 9 17 17 1 9Z" />
+        <path fill="#89beff" d="m1 13 16 8 16-8v5l-16 8-16-8Z" />
+        <path fill="#3675fb" d="m1 21 16 8 16-8v5l-16 8-16-8Z" />
+      </svg>
+      OpenSim
+    </div>
+  );
+}
+function App({ solvers, initial }: { solvers: Solver[]; initial: Saved }) {
+  const [current, select] = useState(initial);
+  const s = solvers.find((v) => v.id === current.item.solver)!;
+  const [data, set] = useState(form(s, current.item.inputs)),
+    [run, done] = useState<Run | undefined>(current.run),
+    [error, fail] = useState(""),
+    [busy, loading] = useState(false);
+  const [menu, toggle] = useState(false),
+    [modal, show] = useState(""),
+    [warning, warn] = useState("");
+  const [collapsed, collapse] = useState(window.innerWidth <= 800);
+  function edit(v: Data) {
+    set(v);
+    done(undefined);
+    fail("");
+    toggle(false);
+  }
+  async function solve(target: Saved) {
+    loading(true);
+    fail("");
+    toggle(false);
+    warn("");
+    try {
+      const result = await api<Run>("runs", target.item);
+      const next = {
+        ...target,
+        item: result.case,
+        run: result,
+        updated: Date.now(),
+      };
+      done(result);
+      select(next);
+      try {
+        await save(next);
+      } catch {
+        warn("Storage unavailable. Download this run before leaving.");
+      }
+    } catch (e) {
+      done(undefined);
+      fail((e as Error).message);
+      collapse(false);
+    } finally {
+      loading(false);
+    }
+  }
+  function open(target: Saved) {
+    const solver = solvers.find((v) => v.id === target.item.solver);
+    if (
+      !solver ||
+      solver.version !== target.item.version ||
+      target.item.schema_version !== "1"
+    ) {
+      warn("Incompatible case. Export it from the library to migrate.");
+      show("");
+      return;
+    }
+    select(target);
+    set(form(solver, target.item.inputs));
+    done(target.run);
+    show("");
+    toggle(false);
+    fail("");
+    warn("");
+    if (!target.run) void solve(target);
+  }
+  useEffect(() => {
+    if (!initial.run) void solve(initial);
+  }, []);
+  function rename(name: string) {
+    const next = { ...current, name };
+    select(next);
+    if (next.run) void save(next).catch(() => warn("Could not save new name."));
+  }
+  const launch = { solvers, start: open };
+  return (
+    <div
+      onKeyDown={(e) => {
+        if (e.key === "Escape") toggle(false);
+      }}
+      onClick={(e) => {
+        if (!(e.target as Element).closest(".exports")) toggle(false);
+      }}
+    >
+      <nav>
+        <Brand />
+        <button className="current" onClick={() => window.scrollTo(0, 0)}>
+          <PanelsTopLeft />
+          Workspace
+        </button>
+        <button disabled={busy} onClick={() => show("Case library")}>
+          <FolderOpen />
+          Case library
+        </button>
+        <button disabled={busy} onClick={() => show("Examples")}>
+          <Grid2X2 />
+          Examples
+        </button>
+        <span className="push online">
+          <i />
+          Local engine
+        </span>
+        <button className="guide" onClick={() => show("Guide")}>
+          <BookOpen />
+          Guide
+        </button>
+      </nav>
+      <div className="bar">
+        <div className="tile">{iconFor(s.id)}</div>
+        <h1>{current.name}</h1>
+        <button
+          className="icon"
+          aria-label="Rename case"
+          disabled={busy}
+          onClick={() => {
+            const name = prompt("Case name", current.name)?.trim();
+            if (name && name.length <= 72) rename(name);
+            else if (name) warn("Use at most 72 characters.");
+          }}
+        >
+          <Pencil />
+        </button>
+        <span className="crumb">{s.discipline}</span>
+        <button
+          className="push outline"
+          disabled={busy}
+          onClick={() => show("New case")}
+        >
+          <Plus />
+          New case
+        </button>
+        <div className="exports">
+          <button
+            className="outline"
+            disabled={!run || busy}
+            onClick={() => toggle(!menu)}
+            aria-expanded={menu}
+          >
+            <Download />
+            Export
+            <ChevronDown />
+          </button>
+          {menu && run && (
+            <div className="menu" onClick={() => toggle(false)}>
+              <button onClick={() => download("case.json", run.case)}>
+                Case JSON
+              </button>
+              <button onClick={() => download("run.json", run)}>
+                Run manifest
+              </button>
+              <button onClick={() => download("results.csv", csv(run))}>
+                Results CSV
+              </button>
+            </div>
+          )}
+        </div>
+        <button className="primary" form="inputs" disabled={busy}>
+          <Play fill="currentColor" />
+          {busy ? "Running…" : "Run simulation"}
+        </button>
+      </div>
+      {warning && (
+        <p role="alert" className="warning">
+          {warning}
+        </p>
+      )}
+      <main>
+        <form
+          className="card setup"
+          id="inputs"
+          onInvalid={() => collapse(false)}
+          onSubmit={(e) => {
+            e.preventDefault();
+            void solve({
+              ...current,
+              item: makeCase(s, data, current.item.inputs),
+            });
+          }}
+        >
+          <header>
+            <SlidersHorizontal />
+            <button
+              type="button"
+              aria-expanded={!collapsed}
+              className="disclosure"
+              onClick={() => collapse(!collapsed)}
+            >
+              Model setup <ChevronDown />
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              className="push icon"
+              aria-label="Reset defaults"
+              onClick={() => edit(form(s))}
+            >
+              <RotateCcw />
+            </button>
+          </header>
+          <fieldset disabled={busy} hidden={collapsed} className="params">
+            <div className="solver">
+              <Layers />
+              {s.name}
+            </div>
+            <Inputs s={s} data={data} edit={edit} />
+          </fieldset>
+        </form>
+        {run ? (
+          <>
+            <div className="center" key={run.fingerprint}>
+              <Model run={run} />
+              <Charts run={run} />
+            </div>
+            <Results s={s} run={run} />
+          </>
+        ) : (
+          <section className="empty card" role="status">
+            <Boxes />
+            {error ||
+              (busy
+                ? "Running simulation…"
+                : "Run simulation to view the updated model and results.")}
+          </section>
+        )}
+      </main>
+      {modal && (
+        <Modal title={modal} close={() => show("")}>
+          {modal === "Guide" ? (
+            <Guide />
+          ) : modal === "Examples" ? (
+            <Examples {...launch} />
+          ) : modal === "New case" ? (
+            <Wizard {...launch} />
+          ) : (
+            <Library
+              open={open}
+              newCase={() => show("New case")}
+              activeId={current.id}
+              update={rename}
+            />
+          )}
+        </Modal>
+      )}
+    </div>
+  );
+}
+const root = createRoot(document.getElementById("root")!);
+api<Solver[]>("solvers")
+  .then(async (s) => {
+    const rows = await list().catch(() => []);
+    const initial =
+      rows.find(
+        (r) =>
+          r.item.schema_version === "1" &&
+          s.some((v) => v.id === r.item.solver && v.version === r.item.version),
+      ) ?? fresh(s[0].example, makeCase(s[0], form(s[0])));
+    root.render(<App solvers={s} initial={initial} />);
+  })
+  .catch(() =>
+    root.render(
+      <p role="alert">
+        Cannot connect to the local engine. Restart the server and reload.
+      </p>,
+    ),
+  );

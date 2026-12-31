@@ -1,0 +1,13 @@
+repos:
+  - repo: local
+    hooks:
+      - id: python-check
+        name: Python lint
+        language: system
+        entry: uv run --frozen ruff check .
+        pass_filenames: false
+      - id: web-check
+        name: Web lint
+        language: system
+        entry: npm --prefix web run lint
+        pass_filenames: false

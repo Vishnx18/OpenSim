@@ -1,0 +1,1 @@
+{"schema_version":"1","solver":"heat","version":"1.0.0","units":"SI","inputs":{"length":1,"conductivity":205,"generation":0,"left":373.15,"boundary":"Fixed temperature","right":293.15,"nodes":51}}
