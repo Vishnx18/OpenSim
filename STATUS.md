@@ -3,7 +3,9 @@
 ## Current milestone
 The 14 tools include three spatial analyses, ten earlier physics models and a polygon mesh editor. All have interactive 3D views. The assembly builder joins 1–8 sections, each with its own length, profile and material. Steady heat and DC conduction solve full volume fields. The mass tool integrates density over the occupied volume. Earlier solvers retain their original equations.
 
-The Linux x86-64 checkout and clean export passed 227 pytest, 7 Vitest and 21 Chromium tests with Python 3.14.11. All 38 live references passed on the local server. Windows-targeted static analysis passed on 36 files. Native Windows, macOS and ARM64 runs remain pending. See [verification](docs/verification/README.md), [all comparisons](docs/verification/solid-checks.md) and [benchmarks](docs/verification/fourteen-tools.txt).
+The Linux x86-64 checkout passed 227 pytest, 10 Vitest and 22 Chromium tests with Python 3.14.11. All 38 live references passed on the local server. Windows-targeted static analysis passed on 36 files. Native Windows, macOS and ARM64 runs remain pending. See [verification](docs/verification/README.md), [all comparisons](docs/verification/solid-checks.md) and [benchmarks](docs/verification/fourteen-tools.txt).
+
+The [desktop QA report](docs/verification/desktop-checks.md) covers all 14 wizard flows and every pair of standard 3D profiles. STL export now checks final triangle connectivity and supports individual sections. The browser icon is served with the app.
 
 The draft startup check compares the catalog with the example filenames. Publication remains a user action.
 

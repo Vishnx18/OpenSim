@@ -70,3 +70,6 @@ The `result.volume` payload contains the face coordinates `x`, `y` and `z` in me
 ```sh
 curl -fsS -H 'Content-Type: application/json' --data-binary @examples/thermal3d.json http://127.0.0.1:8765/api/v1/exports/vtu -o assembly.vtu
 ```
+
+
+The STL selector defaults to the whole assembly. Choosing a section closes both ends and retains coordinates in the common assembly frame. Before download, the browser checks the generated millimetre coordinates for degenerate triangles, consistently paired edges and one connected ring of triangles around each vertex. An invalid surface stops that STL download. Solve results, CSV, case files and VTU remain available.

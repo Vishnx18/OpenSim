@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { LineSegments, Mesh } from "three";
-import { Faces, dispose, type Point } from "./solids";
+import { Faces, dispose, type Point, solidBytes, exportModel } from "./solids";
 
 test("solid overlay uses the quadrilateral boundary while preserving both rendering triangles", () => {
   const f = new Faces();
@@ -18,4 +18,55 @@ test("solid overlay uses the quadrilateral boundary while preserving both render
     Array.from((edges as LineSegments).geometry.getAttribute("position").array),
   ).toEqual([a, b, b, c, c, d, d, a].flat());
   dispose(object);
+});
+
+function cubePair(offset: Point) {
+  const part = {
+    length: 1,
+    k: 42,
+    density: 7500,
+    sigma: 5e6,
+    material: "Steel",
+    profile: "Block",
+  };
+  const axis = [0, 1, 2];
+  return {
+    volume: {
+      cells: [[0, 0, 0] as Point, offset],
+      x: axis,
+      y: axis,
+      z: axis,
+      parts: [0, 1],
+      fields: [],
+    },
+    parts: [part, part],
+  };
+}
+
+test("STL keeps shared faces internal and caps individual sections", () => {
+  const { volume, parts } = cubePair([1, 0, 0]);
+  expect(solidBytes(exportModel(volume, parts, -1))?.length).toBe(84 + 20 * 50);
+  for (const section of [0, 1])
+    expect(solidBytes(exportModel(volume, parts, section))?.length).toBe(
+      84 + 12 * 50,
+    );
+});
+
+test("STL rejects four faces on one edge and two shells touching at a single vertex", () => {
+  for (const offset of [
+    [1, 1, 0],
+    [1, 1, 1],
+  ] as Point[]) {
+    const { volume, parts } = cubePair(offset);
+    expect(solidBytes(exportModel(volume, parts, -1))).toBeNull();
+  }
+});
+
+test("STL rejects open surfaces and precision loss in very thin geometry", () => {
+  const { volume, parts } = cubePair([1, 0, 0]);
+  const flat = exportModel({ ...volume, x: [1, 1 + 1e-9, 2] }, parts, -1);
+  expect(solidBytes(flat)).toBeNull();
+  const f = new Faces();
+  f.triangle([0, 0, 0], [0, 1, 0], [1, 0, 0], "#5281aa");
+  expect(solidBytes({ object: f.finish(false), note: "" })).toBeNull();
 });

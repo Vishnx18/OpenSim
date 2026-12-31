@@ -4,12 +4,22 @@ import {
   type Data,
   type Field,
   type Run,
+  type Part,
+  type Volume,
+  type Mesh,
   isParts,
   fmt,
   display,
   displayUnit,
 } from "./data";
-import { draft, extrude, palette, solidModel, saveSolid } from "./solids";
+import {
+  draft,
+  exportModel,
+  extrude,
+  palette,
+  solidModel,
+  saveSolid,
+} from "./solids";
 import { legacy } from "./legacy3d";
 import { Viewport } from "./Viewport";
 import { swatches } from "./Parts";
@@ -170,20 +180,12 @@ export default function Studio({ run, assembly }: StudioProps) {
           </label>
         )}
         {run && (grid || volume) && (
-          <button
-            className="outline"
-            title="Download the complete joined solid in millimetres"
-            onClick={() =>
-              saveSolid(
-                grid
-                  ? extrude(grid, depth / 1000, false)
-                  : solidModel(volume!, parts!, -1, false, 100, false),
-              )
-            }
-          >
-            <Download />
-            STL · mm
-          </button>
+          <SurfaceDownload
+            grid={grid}
+            volume={volume}
+            parts={parts}
+            depth={depth}
+          />
         )}
       </div>
       {cell != null && volume && owner != null && (
@@ -207,5 +209,69 @@ export default function Studio({ run, assembly }: StudioProps) {
       </p>
       <p className="hint">Drag to orbit · Scroll to zoom · Arrow keys rotate</p>
     </section>
+  );
+}
+
+function SurfaceDownload({
+  grid,
+  volume,
+  parts,
+  depth,
+}: {
+  grid?: Mesh | null;
+  volume?: Volume;
+  parts?: Part[];
+  depth: number;
+}) {
+  const [section, setSection] = useState(-1);
+  const [warning, setWarning] = useState("");
+  const multiple = parts && parts.length > 1;
+  function save() {
+    const model = grid
+      ? extrude(grid, depth / 1000, false)
+      : exportModel(volume!, parts!, section);
+    if (saveSolid(model, section)) setWarning("");
+    else
+      setWarning(
+        multiple && section < 0
+          ? "The joined surface has an invalid edge or vertex. Choose a single section for STL, change the profiles, or use VTU for the full assembly."
+          : "This surface cannot form a closed STL at the exported precision. Check narrow features and corners that touch at a point.",
+      );
+  }
+  return (
+    <>
+      <div className="surfaceDownload">
+        {multiple && (
+          <select
+            aria-label="STL geometry"
+            value={section}
+            onChange={(e) => {
+              setSection(Number(e.target.value));
+              setWarning("");
+            }}
+          >
+            <option value={-1}>Full assembly</option>
+            {parts.map((p, i) => (
+              <option key={i} value={i}>
+                Section {i + 1} · {p.profile}
+              </option>
+            ))}
+          </select>
+        )}
+        <button
+          className="outline"
+          title="Download the uncut surface in millimetres"
+          onClick={save}
+        >
+          <Download />
+          STL · mm
+        </button>
+      </div>
+      {warning && (
+        <div role="alert" className="warning">
+          {warning}
+        </div>
+      )}
+    </>
   );
 }

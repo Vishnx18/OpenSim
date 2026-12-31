@@ -193,3 +193,47 @@ test("3D builder without WebGL still renders projected geometry", async ({
   await builder(page);
   await expect(page.locator(".orbit svg path").first()).toBeVisible();
 });
+
+test("problematic tube and I-beam joint keeps the solve and exports each section as a closed STL", async ({
+  page,
+}) => {
+  test.setTimeout(30000);
+  await builder(page);
+  await page.getByLabel("Section 1 shape").selectOption("Tube");
+  await page.getByLabel("Section 2 shape").selectOption("I-beam");
+  await page.getByRole("button", { name: "Run simulation" }).click();
+  await expect(page.locator(".metrics")).toContainText("Heat flow");
+  const filenames: string[] = [];
+  page.on("download", (file) => filenames.push(file.suggestedFilename()));
+  const exporter = page.getByRole("button", { name: /STL/ });
+  await exporter.click();
+  await expect(page.getByRole("alert")).toContainText("invalid edge or vertex");
+  for (const section of [0, 1]) {
+    await page.getByLabel("STL geometry").selectOption(String(section));
+    await expect(page.getByRole("alert")).toHaveCount(0);
+    const next = page.waitForEvent("download");
+    await exporter.click();
+    const bytes = await readFile(await (await next).path());
+    const edges = new Map<string, number>();
+    let minX = Infinity,
+      maxX = -Infinity;
+    for (let at = 96; at < bytes.length; at += 50) {
+      const pts = [0, 12, 24].map((delta) => {
+        const x = bytes.readFloatLE(at + delta);
+        minX = Math.min(x, minX);
+        maxX = Math.max(x, maxX);
+        return bytes.toString("hex", at + delta, at + delta + 12);
+      });
+      for (let i = 0; i < 3; i++) {
+        const pair = [pts[i], pts[(i + 1) % 3]].sort().join();
+        edges.set(pair, (edges.get(pair) ?? 0) + 1);
+      }
+    }
+    expect([minX, maxX]).toEqual([section * 120, (section + 1) * 120]);
+    expect(new Set(edges.values())).toEqual(new Set([2]));
+  }
+  expect(filenames).toEqual([
+    "opensim-section-1-mm.stl",
+    "opensim-section-2-mm.stl",
+  ]);
+});

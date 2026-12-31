@@ -2,6 +2,7 @@ import * as T from "three";
 import { STLExporter } from "three/examples/jsm/exporters/STLExporter.js";
 import { interpolateTurbo } from "d3-scale-chromatic";
 import { download, type Mesh, type Part, type Volume } from "./data";
+import { closedSurface } from "./stl";
 import { swatches } from "./Parts";
 
 export type Point = [number, number, number];
@@ -234,13 +235,36 @@ export function dispose(object: T.Object3D) {
     }
   });
 }
-export function saveSolid(model: SceneModel) {
-  model.object.scale.setScalar(1000);
-  model.object.updateMatrixWorld(true);
-  const bytes = new STLExporter().parse(model.object, { binary: true });
-  download(
-    "solid-mm.stl",
-    new Blob([new Uint8Array(bytes.buffer)], { type: "model/stl" }),
-  );
-  dispose(model.object);
+// Section STL files keep their assembly coordinates. Filtering before extracting
+// faces caps the joint on both pieces without introducing a display gap.
+export function exportModel(v: Volume, parts: Part[], section: number) {
+  const grid =
+    section < 0
+      ? v
+      : {
+          ...v,
+          cells: v.cells.filter((_, i) => v.parts[i] === section),
+          parts: v.parts.filter((i) => i === section),
+          fields: [],
+        };
+  return solidModel(grid, parts, -1, false, 100, false);
+}
+
+export function solidBytes(model: SceneModel) {
+  try {
+    model.object.scale.setScalar(1000);
+    model.object.updateMatrixWorld(true);
+    const bytes = new STLExporter().parse(model.object, { binary: true });
+    return closedSurface(bytes) ? new Uint8Array(bytes.buffer) : null;
+  } finally {
+    dispose(model.object);
+  }
+}
+export function saveSolid(model: SceneModel, section: number) {
+  const bytes = solidBytes(model);
+  if (!bytes) return false;
+  const name =
+    section < 0 ? "solid-mm.stl" : "section-" + (section + 1) + "-mm.stl";
+  download(name, new Blob([bytes], { type: "model/stl" }));
+  return true;
 }

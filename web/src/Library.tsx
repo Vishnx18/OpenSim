@@ -121,9 +121,10 @@ export function Guide() {
       <p>
         Run to inspect the volume fields. Drag to orbit, scroll to zoom and
         click faces to sample cells. Cutaway and Explode affect the view only.
-        STL exports the complete outer surface in mm. VTU includes all volume
-        cells in metres. Use 3D view on earlier examples for a spatial
-        representation of their original equations.
+        Choose the entire assembly or one section for STL in mm. If two profiles
+        meet along a problematic edge, export the sections individually. VTU
+        includes all volume cells in metres. Use 3D view on earlier examples for
+        a spatial representation of their original equations.
       </p>
       <h3>Inspect and reproduce</h3>
       <p>

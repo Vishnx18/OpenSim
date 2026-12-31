@@ -15,3 +15,5 @@ Added steady pipe networks with editable junctions, signed branch flows, pipe pr
 Added a polygon editor, four outline presets, constrained triangulation, conforming midpoint refinement and element quality inspection. Shapely checks geometry. The local export API writes CAD outlines in millimetres through ezdxf and triangular VTU files in metres through meshio.
 
 Added 3D heat flow, DC conduction and mass properties for editable assemblies with up to eight sections, six standard profiles, a 4 × 4 custom profile editor and editable physical constants. Added spatial views to earlier examples, sketch extrusion, binary STL surfaces and hexahedral VTU fields. Existing case versions continue to work.
+
+Fixed STL exports for mixed profiles by checking the triangles after conversion to millimetres. Invalid joins now produce a warning with options for separate section STLs and a full volume VTU. Also added a local browser tab icon.

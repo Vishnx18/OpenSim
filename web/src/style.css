@@ -1657,3 +1657,21 @@ nav .builderNav {
 .profileGrid button:hover {
   outline: 2px solid #88bbf6;
 }
+.surfaceDownload {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.surfaceDownload select {
+  height: 30px;
+  font-size: 12px;
+  max-width: 150px;
+  border: 1px solid #d4dfec;
+  border-radius: 6px;
+}
+.sceneOptions .warning {
+  width: 100%;
+  line-height: 1.5;
+  margin: 5px 0;
+}

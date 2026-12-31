@@ -37,3 +37,10 @@
 2. Verify three spatial analyses against independent resistance, volume, centre and balance checks. Export hexahedra and fields for ParaView.
 3. Provide an interactive 3D view for every example, distinguishing schematic views from true volume results. Add live assembly editing, splitting, reordering, presets and field inspection.
 4. Test browser editing, saving and downloads, verify the clean Python 3.14 build and check the extracted package.
+
+## End-to-end verification
+
+1. Compare the ZIP with tracked sources, install in a fresh folder, check all references twice and run the full project suite.
+2. Exercise the wizard, downloads, library, mobile layout and 3D controls for every tool. Reopen and check exported data against the calculations.
+3. Test mixed cross-sections and maximum grid size. Check STL edge and vertex connectivity before download and offer separate section exports for problematic joins.
+4. Rebuild and recheck the corrected archive. Record scope, measured errors and any missing platform coverage.

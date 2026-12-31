@@ -1,5 +1,9 @@
 # Local verification record · 0.1.0a1
 
+## Desktop and export checks
+
+The [follow-up QA report](desktop-checks.md) covers 259 automated checks and 38 numerical references, including individual section downloads, the maximum grid, all combinations of standard profiles and independent checks of the exported files.
+
 ## Configurable solids and 3D views
 
 [All 38 live comparisons](solid-checks.md) passed on Linux x86-64 with CPython 3.14.11. The [complete measurements](fourteen-tools.txt) include solver timings and the refinement series. Both a clean source export and the checkout passed 227 pytest, 7 Vitest and 21 Chromium tests after a test helper's return type was corrected. Ruff, mypy, Bandit, ESLint, Prettier, TypeScript and Vite passed. The 3D component is loaded on demand and exceeds Vite's default 500 kB chunk advisory at approximately 613 kB before compression. The existing Starlette client deprecation and optional ezdxf cache warning persist. npm audit reported no vulnerabilities.
