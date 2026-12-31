@@ -83,6 +83,23 @@ class TriangleMesh(Strict):
     quality: list[float]
 
 
+class CellField(Strict):
+    label: str
+    unit: str
+    values: list[float]
+
+
+class Volume(Strict):
+    """Rectilinear face coordinates, occupied cell indices and zero-based part IDs."""
+
+    x: list[float]
+    y: list[float]
+    z: list[float]
+    cells: list[list[int]]
+    parts: list[int]
+    fields: list[CellField]
+
+
 class Result(Strict):
     metrics: list[Metric]
     curves: list[Curve]
@@ -93,6 +110,7 @@ class Result(Strict):
     displacement: Displacement | None = None
     network: Hydraulics | None = None
     mesh: TriangleMesh | None = None
+    volume: Volume | None = None
 
 
 class Evidence(Strict):

@@ -1,0 +1,30 @@
+{
+  "schema_version": "1",
+  "solver": "electric3d",
+  "version": "1.0.0",
+  "units": "SI",
+  "inputs": {
+    "parts": [
+      {
+        "density": 8500.0,
+        "k": 110.0,
+        "length": 0.12,
+        "material": "Brass",
+        "profile": "Tube",
+        "sigma": 15000000.0
+      },
+      {
+        "density": 8960.0,
+        "k": 400.0,
+        "length": 0.12,
+        "material": "Copper",
+        "profile": "Block",
+        "sigma": 58000000.0
+      }
+    ],
+    "width": 0.08,
+    "height": 0.08,
+    "resolution": "Medium",
+    "voltage": 0.001
+  }
+}

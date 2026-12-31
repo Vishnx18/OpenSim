@@ -13,7 +13,7 @@ curl -fsS -H 'Content-Type: application/json' --data-binary @examples/heat.json 
 | GET /api/v1/solvers | Trusted catalog, methods, assumptions, fields, units, examples and conditional controls |
 | POST /api/v1/validate | Strict case echoed after schema and model checks. Output-dependent checks require solving. |
 | POST /api/v1/runs | Completed Run including checks against separate reference cases |
-| POST /api/v1/exports/vtu | Recompute plate, plane stress or polygon case and download VTU |
+| POST /api/v1/exports/vtu | Recompute plate, plane stress, polygon or solid case and download VTU |
 | POST /api/v1/exports/dxf | Recompute polygon case and download the outline in DXF |
 
 Send a UTF-8 object up to 16 KiB. Every case requires schema_version "1", solver ID, exact solver version "1.0.0", units "SI" and inputs. See [examples](../examples). Numeric strings and extra fields are rejected. For heat convection, set boundary to "Convection", supply h and set right to ambient K. Omit h for fixed temperature. Input enum names are case sensitive. Errors use detail, with 400 for malformed JSON, 403 for foreign origins, 413 for size, 415 for media, 422 for incompatible or invalid cases, 429 for occupied slots and 503 for deadline expiry or server saturation. Host rejection can return plain text.
@@ -33,7 +33,7 @@ The optional `result.grids` array contains cell-centered fields. An absent or em
 
 [Plane stress](../examples/elastic.json) accepts geometry in m, Young's modulus in Pa, signed forces in N and a signed end couple in N·m. The guided support requires zero vertical force. The seven element-centered fields represent von Mises, X, Y and shear stresses in Pa plus three dimensionless strain components. The optional `result.displacement` object contains nodal `x`, `y`, `ux` and `uy` in m. Arrays use the same ordering as the fields with one extra row and column. CSV section `node` gives the two displacement components separately.
 
-`POST /api/v1/exports/vtu` accepts the same case body as a run, for `plate`, `elastic` or `mesh`. It recomputes the normalized case using the installed solver. Check the source digest in the original run when reproducing older cases. The response is an octet stream with a fixed attachment name, X-Case-Fingerprint and X-Meshio-Version. Geometry uses metres and counterclockwise cells. Plate and plane-stress meshes contain quadrilaterals. Polygon meshes contain triangles. Cell field names include SI units. Structural nodal vectors are named `displacement_m` with a zero z component.
+`POST /api/v1/exports/vtu` accepts the same case body as a run, for `plate`, `elastic`, `mesh`, `thermal3d`, `electric3d` or `mass3d`. It recomputes the normalized case using the installed solver. Check the source digest in the original run when reproducing older cases. The response is an octet stream with a fixed attachment name, X-Case-Fingerprint and X-Meshio-Version. Geometry uses metres and counterclockwise cells. Plate and plane-stress meshes contain quadrilaterals. Polygon meshes contain triangles. Cell field names include SI units. Structural nodal vectors are named `displacement_m` with a zero z component.
 
 ```sh
 curl -fsS -H 'Content-Type: application/json' --data-binary @examples/elastic.json http://127.0.0.1:8765/api/v1/exports/vtu -o panel.vtu
@@ -56,4 +56,17 @@ In `result.mesh`, `points` holds pairs in metres starting with the original vert
 ```sh
 curl -fsS -H 'Content-Type: application/json' --data-binary @examples/mesh.json http://127.0.0.1:8765/api/v1/exports/dxf -o bracket.dxf
 curl -fsS -H 'Content-Type: application/json' --data-binary @examples/mesh.json http://127.0.0.1:8765/api/v1/exports/vtu -o bracket.vtu
+```
+
+
+## Joined 3D solids
+
+Use [thermal3d](../examples/thermal3d.json), [electric3d](../examples/electric3d.json) or [mass3d](../examples/mass3d.json) as a version 1.0.0 case. The three tools share `parts`, `height` (Y), `width` (Z) and `resolution`. Lengths in cases are metres. Each length and envelope dimension must be 0.005–1 m. Within a section the largest dimension can be at most 20 times the smallest. Thermal cases add `left` and `right` in K. Electrical cases add `voltage` in V at the left end, relative to the grounded right face.
+
+An ordered list of 1–8 sections runs in +X. Each section stores `length`, `material`, `profile`, `density` (kg/m³), `k` (W/(m·K)) and `sigma` (S/m). Preset property values must match the catalog. For other constants set material to Custom. A custom profile requires a 16-character `mask` of zeros and ones. Read the four rows from bottom to top, each row in ascending Z. A one fills a square. Omit mask on preset profiles. The catalog publishes `fields.parts.materials`, `fields.parts.profiles` and per-property bounds. Contact requires a nonzero shared face.
+
+The `result.volume` payload contains the face coordinates `x`, `y` and `z` in metres, occupied `cells` as triples of lower-corner indices and `parts` as corresponding section indices, all zero based. Each field has a label, SI unit and one value per occupied cell. CSV includes cell centres and a one-based section_id. VTU stores hexahedra, one-based section numbers and scalar field arrays including individual flux components. The browser creates binary STL locally using millimetres as the coordinate convention. STL has no unit, material or field metadata.
+
+```sh
+curl -fsS -H 'Content-Type: application/json' --data-binary @examples/thermal3d.json http://127.0.0.1:8765/api/v1/exports/vtu -o assembly.vtu
 ```

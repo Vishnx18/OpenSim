@@ -150,3 +150,39 @@ Refinement splits each edge once at its midpoint and joins the three midpoints i
 For vertices u, v, w the signed area is A = det(v − u, w − u)/2. Every A must be positive. The sum of areas and the symmetric difference of the union against the original outline must agree with the domain within 10⁻⁹ of the outline area. GEOS also checks matching edges and overlap. These are geometric tests. A separate physical problem would need boundary assignments, material definitions and solution verification.
 
 Shape quality q = 4√3 A/(a² + b² + c²) uses side lengths a, b and c. A regular triangle scores 1. Thin elements approach 0. The warning below 0.30 is a heuristic. A high score alone cannot establish a sufficient mesh resolution. See [verification](verification/README.md) for the L-bracket comparison.
+
+## Configurable 3D assemblies
+
+A section is a straight extrusion along +X of a binary Y–Z profile. Read a mask from the bottom row up, increasing Z within each row. Width and height define a common envelope. Every filled profile square must be reachable from any other filled square in that section via shared edges. Neighbouring sections must overlap through at least one filled square. Only shared area transmits heat or current. The remaining step faces are insulated.
+
+A coarse, medium or fine mesh has n = 4, 8 or 12 subdivisions per section on each axis. Each occupied cell has length Lᵢ/n, height H/n and width W/n. The grid conforms exactly to the 4 × 4 profiles, including holes. Different lengths give nonuniform X spacing. The cross-section mean at a given X is the arithmetic mean over occupied cells there because those cells have equal area.
+
+### Heat flow and direct current
+
+Solve ∇·(a∇u) = 0. In the thermal model u is temperature in K and a is conductivity k in W/(m·K). In the electrical model u is potential in V and a is conductivity σ in S/m. Properties are constant in each section. The left and right ends have prescribed values. The electrical right end is 0 V. Side boundaries have zero normal flux. The model assumes perfect contact and ignores radiation, convection, internal heat generation and thermal feedback from the electrical model.
+
+Each internal face with area A connects cell centres at half-cell distances dᵢ and dⱼ from the face. Its conductance is G = A/(dᵢ/aᵢ + dⱼ/aⱼ). The signed flow from i to j is G(uᵢ − uⱼ). A prescribed boundary contributes G = A aᵢ/dᵢ. Each interior flux enters the two neighbours with opposite signs. The solver assembles a sparse symmetric system and solves for a unit drop before scaling to the requested end values. This retains a finite resistance for equal end values. The relative end-flow imbalance and largest absolute algebraic residual, both normalized by the unit-drop inlet flow, must be below or equal to 10⁻⁷.
+
+The net heat rate or current is positive toward +X. Resistance is the reciprocal of the unit-drop flow. Electrical power is I ΔV. Face flux densities along positive coordinate axes are averaged in opposite pairs to estimate cell vectors. Inspect the vector components for direction. The magnitude field is nonnegative. The conservative boundary integral determines net flow. The example electrical current is an ideal calculation, with no safety or ampacity check.
+
+### Mass properties
+
+Integrate density ρ over occupied rectangular cells. Mass M = Σmᵢ with mᵢ = ρᵢVᵢ. The centre of mass c = Σmᵢrᵢ/M uses cell centres rᵢ. About the axis through c parallel to X,
+
+    Ixx = Σ mᵢ [(yᵢ − cᵧ)² + (zᵢ − c_z)² + (Δyᵢ² + Δzᵢ²)/12].
+
+Permute coordinates for Iyy and Izz. Including the within-cell term makes the volume integral exact up to floating-point rounding for this piecewise constant geometry. The three moments use axes parallel to the global frame. They can differ from the principal moments.
+
+### Illustrative material presets
+
+These rounded constants define the supplied teaching cases. They have no specified alloy grade, heat treatment or reference temperature. Use measured constants for an actual specimen. The case records every value.
+
+| Material | Density (kg/m³) | Thermal conductivity (W/(m·K)) | Electrical conductivity (S/m) |
+| --- | ---: | ---: | ---: |
+| Copper | 8960 | 400 | 58,000,000 |
+| Aluminium | 2700 | 205 | 35,000,000 |
+| Steel | 7850 | 50 | 6,000,000 |
+| Brass | 8500 | 110 | 15,000,000 |
+| Titanium | 4500 | 22 | 2,400,000 |
+
+The earlier ten physics examples keep their original equations. Their spatial views use illustrative diameters, thicknesses, supports, component placement or magnified motion as labeled. A 3D view of a scalar field on the existing plate still assumes no thickness variation. Extruding a sketch draws a surface for STL export and adds no boundary conditions.

@@ -13,3 +13,5 @@ Added rectangular plane-stress analysis with scikit-fem, guided and clamped supp
 Added steady pipe networks with editable junctions, signed branch flows, pipe pressure profiles and SI export. NetworkX checks connectivity and assembles the incidence matrix. The desktop launcher flags the unsupported Python 3.14.1 patch.
 
 Added a polygon editor, four outline presets, constrained triangulation, conforming midpoint refinement and element quality inspection. Shapely checks geometry. The local export API writes CAD outlines in millimetres through ezdxf and triangular VTU files in metres through meshio.
+
+Added 3D heat flow, DC conduction and mass properties for editable assemblies with up to eight sections, six standard profiles, a 4 × 4 custom profile editor and editable physical constants. Added spatial views to earlier examples, sketch extrusion, binary STL surfaces and hexahedral VTU fields. Existing case versions continue to work.

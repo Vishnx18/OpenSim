@@ -1,0 +1,37 @@
+{
+  "schema_version": "1",
+  "solver": "mass3d",
+  "version": "1.0.0",
+  "units": "SI",
+  "inputs": {
+    "parts": [
+      {
+        "density": 7850.0,
+        "k": 50.0,
+        "length": 0.06,
+        "material": "Steel",
+        "profile": "Block",
+        "sigma": 6000000.0
+      },
+      {
+        "density": 4500.0,
+        "k": 22.0,
+        "length": 0.12,
+        "material": "Titanium",
+        "profile": "I-beam",
+        "sigma": 2400000.0
+      },
+      {
+        "density": 8500.0,
+        "k": 110.0,
+        "length": 0.06,
+        "material": "Brass",
+        "profile": "Step",
+        "sigma": 15000000.0
+      }
+    ],
+    "width": 0.08,
+    "height": 0.08,
+    "resolution": "Medium"
+  }
+}

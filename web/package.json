@@ -16,7 +16,8 @@
     "idb": "^8.0.3",
     "lucide-react": "^0.540.0",
     "react": "^19.1.0",
-    "react-dom": "^19.1.0"
+    "react-dom": "^19.1.0",
+    "three": "0.188.0"
   },
   "devDependencies": {
     "@playwright/test": "^1.55.0",
@@ -24,6 +25,7 @@
     "@types/node": "^24.0.0",
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",
+    "@types/three": "0.188.0",
     "eslint": "^10.17.0",
     "eslint-plugin-react-hooks": "^7.0.0",
     "prettier": "^3.6.2",

@@ -21,7 +21,29 @@ export type Mesh = {
   areas: number[];
   quality: number[];
 };
-export type Data = Record<string, number | string | Link[] | Vertex[]>;
+export type Properties = {
+  density: number | string;
+  k: number | string;
+  sigma: number | string;
+};
+export type Part = Properties & {
+  length: number | string;
+  profile: string;
+  mask?: string;
+  material: string;
+};
+export type Volume = {
+  x: number[];
+  y: number[];
+  z: number[];
+  cells: [number, number, number][];
+  parts: number[];
+  fields: { label: string; unit: string; values: number[] }[];
+};
+export type Data = Record<string, number | string | Link[] | Vertex[] | Part[]>;
+export function isParts(value: Data[string]): value is Part[] {
+  return Array.isArray(value) && value.length > 0 && "material" in value[0];
+}
 export function isVertices(value: Data[string]): value is Vertex[] {
   return Array.isArray(value) && value.length > 0 && "x" in value[0];
 }
@@ -51,6 +73,8 @@ export type Field = {
   maximum?: number;
   when?: string[];
   anyOf?: Field[];
+  profiles?: Record<string, string[]>;
+  materials?: Record<string, Properties>;
 };
 export type Solver = {
   id: string;
@@ -110,6 +134,7 @@ export type Run = {
     grids?: ScalarGrid[];
     network?: Hydraulics | null;
     mesh?: Mesh | null;
+    volume?: Volume | null;
     displacement?: Displacement | null;
     diagnostics: Metric[];
     warnings: string[];
@@ -147,11 +172,17 @@ export function fmt(n: number, digits = 6) {
   });
 }
 export const inputScale = (key: string, field: Field) =>
-  key === "young" && field.unit === "Pa" ? 1e9 : 1;
+  field.group === "Envelope"
+    ? 0.001
+    : key === "young" && field.unit === "Pa"
+      ? 1e9
+      : 1;
 export function form(s: Solver, inputs: Data = {}): Data {
   return Object.fromEntries(
     Object.entries(s.fields).map(([key, f]) => {
       const v = inputs[key] ?? f.example;
+      if (isParts(v))
+        return [key, v.map((p) => ({ ...p, length: Number(p.length) * 1000 }))];
       if (isVertices(v)) return [key, v.map(millimetres)];
       if (Array.isArray(v))
         return [
@@ -174,6 +205,23 @@ export function makeCase(s: Solver, data: Data, original: Data = {}): Case {
     if (!active(f, data)) continue;
     const v = data[key];
     if (v === "") throw Error(f.title + " is required");
+    if (isParts(v)) {
+      const originalParts = original[key];
+      inputs[key] = v.map((p, i) => {
+        const old = isParts(originalParts) ? originalParts[i] : undefined;
+        return {
+          ...p,
+          length:
+            old && Number(old.length) * 1000 === p.length
+              ? old.length
+              : Number(p.length) / 1000,
+          k: Number(p.k),
+          density: Number(p.density),
+          sigma: Number(p.sigma),
+        };
+      });
+      continue;
+    }
     if (isVertices(v)) {
       const prev = original[key];
       inputs[key] = v.map((p, i) => {
@@ -234,7 +282,27 @@ export function csv(run: Run) {
   ];
   const base = [run.case.solver, run.case.version, run.fingerprint];
   for (const [k, v] of Object.entries(run.case.inputs)) {
-    if (isVertices(v)) {
+    if (isParts(v)) {
+      const units: Record<string, string> = {
+        density: "kg/m³",
+        k: "W/(m·K)",
+        sigma: "S/m",
+        length: "m",
+      };
+      v.forEach((p, i) =>
+        Object.entries(p).forEach(([key, val]) =>
+          rows.push([
+            ...base,
+            "section " + (i + 1) + " input",
+            key,
+            units[key] ?? "1",
+            String(val),
+            "",
+            "",
+          ]),
+        ),
+      );
+    } else if (isVertices(v)) {
       v.forEach((p, i) => {
         for (const key of ["x", "y"] as const)
           rows.push([
@@ -333,6 +401,34 @@ export function csv(run: Run) {
       rows.push([...base, "state " + (i + 1), k, "SI", String(v), "", ""]),
     ),
   );
+  if (run.result.volume) {
+    const v = run.result.volume;
+    rows[0].push("y", "y_unit", "z", "z_unit", "section_id");
+    rows.slice(1).forEach((row) => row.push("", "", "", "", ""));
+    const mid = (axis: number[], i: number) =>
+      String((axis[i] + axis[i + 1]) / 2);
+    v.cells.forEach(([x, y, z], i) => {
+      const coords = [
+        mid(v.x, x),
+        "m",
+        mid(v.y, y),
+        "m",
+        mid(v.z, z),
+        "m",
+        String(v.parts[i] + 1),
+      ];
+      v.fields.forEach((field) =>
+        rows.push([
+          ...base,
+          "cell " + i,
+          field.label,
+          field.unit,
+          String(field.values[i]),
+          ...coords,
+        ]),
+      );
+    });
+  }
   if (run.result.grids?.length) {
     rows[0].push("y", "y_unit");
     for (const row of rows.slice(1)) row.push("", "");

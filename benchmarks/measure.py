@@ -128,6 +128,19 @@ def measure() -> None:
             min(mesh.quality),
         )
 
+    for name in ("thermal3d", "electric3d", "mass3d"):
+        solid = Case.model_validate_json(Path(f"examples/{name}.json").read_bytes())
+        print(name, "resolution | occupied cells | primary result SI | final diagnostic")
+        for resolution in ("Coarse", "Medium", "Fine"):
+            solid.inputs["resolution"] = resolution
+            result = calculate(solid).result
+            print(
+                resolution,
+                int(result.diagnostics[0].value),
+                result.metrics[0].value,
+                result.diagnostics[-1].value,
+            )
+
 
 if __name__ == "__main__":
     measure()

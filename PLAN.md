@@ -30,3 +30,10 @@
 2. Validate ordered polygon vertices. Triangulate the interior and refine adjacent elements with shared nodes. Check orientation, coverage, area and quality.
 3. Add a live sketch editor, presets and mesh inspection. Export closed DXF outlines and triangular VTU meshes and test both file formats.
 4. Verify the full app and desktop package. Keep generated geometry separate from physical solvers.
+
+## Configurable 3D assemblies
+
+1. Define an ordered stack of solid sections with independent length, cross-section and physical properties. Keep dimensions and materials in saved SI cases.
+2. Verify three spatial analyses against independent resistance, volume, centre and balance checks. Export hexahedra and fields for ParaView.
+3. Provide an interactive 3D view for every example, distinguishing schematic views from true volume results. Add live assembly editing, splitting, reordering, presets and field inspection.
+4. Test browser editing, saving and downloads, verify the clean Python 3.14 build and check the extracted package.

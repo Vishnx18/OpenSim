@@ -1,7 +1,9 @@
 # OpenSim local alpha · 0.1.0a1
 
 ## Current milestone
-Ten physics models and an editable polygon mesh tool are available. The clean Python 3.14.11 Linux x86-64 build passed 210 backend, five frontend unit and 16 Chromium tests. See [verification](docs/verification/README.md) and [measurements](docs/verification/eleven-tools.txt). Native Windows 11, macOS and ARM64 runs remain pending.
+The 14 tools include three spatial analyses, ten earlier physics models and a polygon mesh editor. All have interactive 3D views. The assembly builder joins 1–8 sections, each with its own length, profile and material. Steady heat and DC conduction solve full volume fields. The mass tool integrates density over the occupied volume. Earlier solvers retain their original equations.
+
+The Linux x86-64 checkout and clean export passed 227 pytest, 6 Vitest and 21 Chromium tests with Python 3.14.11. All 38 live references passed on the local server. Windows-targeted static analysis passed on 36 files. Native Windows, macOS and ARM64 runs remain pending. See [verification](docs/verification/README.md), [all comparisons](docs/verification/solid-checks.md) and [benchmarks](docs/verification/fourteen-tools.txt).
 
 The draft startup check compares the catalog with the example filenames. Publication remains a user action.
 
@@ -16,7 +18,7 @@ To package a local commit run `python scripts/bundle.py ../OpenSim.zip` with a f
 A clean export of the Git index without generated outputs passed setup and verification with Python 3.12 and Node 24 on Linux. The service ran and returned the documented sample quantities. 65 backend, 2 web unit and 5 Chromium tests passed. See [verification](docs/verification/README.md) and [.opensim/progress.json](.opensim/progress.json). Pre-commit used a writable temporary cache on this cloud machine. The dependency advisory fallback and Starlette warning are documented.
 
 ## Resume
-In the cloud checkout run `.venv/bin/python dev.py verify` then `.venv/bin/python dev.py run` if the server is stopped. Review ROADMAP.md and .opensim/progress.json. The proposed next increment is steady conduction on these meshes with explicit boundary assignment, patch and flux tests. Keep unverified modules out of the registry.
+In the cloud checkout run `.venv/bin/python dev.py verify` then `.venv/bin/python dev.py run` if the server is stopped. Review ROADMAP.md and .opensim/progress.json. The proposed next increment is steady conduction on arbitrary polygon meshes with explicit boundary assignment, patch and flux tests. Keep unverified modules out of the registry.
 
 Before public release, resolve the naming conflict, confirm a private reporting channel, repeat OSV and license checks, obtain independent numerical review and exercise other platforms and accessibility tools. The GitHub repository was empty during setup. Keep a copy of this source before refreshing from the remote.
 

@@ -1,8 +1,10 @@
+import { PartInputs } from "./Parts";
 import { VertexInputs } from "./Sketch";
 import { LinkInputs } from "./Network";
 import {
   inputScale,
   active,
+  isParts,
   isVertices,
   isLinks,
   display,
@@ -31,6 +33,15 @@ export function Inputs({
           .filter(([, f]) => f.group === group && active(f, data))
           .map(([k, f]) => {
             const value = data[k];
+            if (isParts(value))
+              return (
+                <PartInputs
+                  key={k}
+                  parts={value}
+                  field={f}
+                  update={(parts) => edit({ ...data, [k]: parts })}
+                />
+              );
             if (isVertices(value) && isVertices(f.example))
               return (
                 <VertexInputs
@@ -56,7 +67,12 @@ export function Inputs({
                 : f.title;
             const update = (v: string) => edit({ ...data, [k]: v });
             const scale = inputScale(k, f);
-            const unit = scale === 1e9 ? "GPa" : displayUnit(f.unit);
+            const unit =
+              scale === 1e9
+                ? "GPa"
+                : scale === 0.001
+                  ? "mm"
+                  : displayUnit(f.unit);
             const bounds = f.anyOf?.[0] ?? f;
             const low = display(bounds.minimum!, f.unit) / scale,
               high = display(bounds.maximum!, f.unit) / scale;

@@ -10,3 +10,9 @@ Phase 3 adds reproducibility gates. Phase 4 requires a new ADR for workers, migr
 ## ADR 002 · Geometry as a separate registry tool
 
 A sketch is an ordered list of vertices in metres. Reuse the local run, limits, reference checks, storage and provenance. The optional triangle payload fits alongside existing field results. The web editor previews the outline and renders server-generated connectivity. The backend validates coverage after refinement. CAD output uses the original outline and ParaView output uses the computed elements. Neither operation imports files. Physical solvers retain their own meshes until boundary mapping and numerical verification are available.
+
+## ADR 003 · Configurable volume models
+
+Thermal conduction, DC conduction and mass properties share an ordered assembly schema and occupancy grid. The first two use the same conservative scalar operator with different constitutive constants and boundary units. Each solver has its own example, references and assumptions. A run stores explicit material constants. Profiles and illustrative material presets are published through the catalog. Editing uses a coarse browser preview. Once solved, the server's occupied cells drive the field view, inspector and solid surface export.
+
+The browser loads the Three.js viewer on demand with local assets. An orthographic camera supports orbit, preset directions and zoom. A software SVG projection handles unavailable WebGL. The scene renders on changes. Previous tools gain spatial representations without changing their governing equations. The physical boundary conditions remain independent of camera, cutaway and exploded display settings.

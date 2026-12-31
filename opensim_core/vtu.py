@@ -6,7 +6,7 @@ from tempfile import TemporaryDirectory
 import meshio
 import numpy as np
 
-from .sdk import Case, Result
+from .sdk import Case, Result, Volume
 
 
 def _rectangular(case: Case, result: Result) -> meshio.Mesh:
@@ -33,9 +33,30 @@ def _rectangular(case: Case, result: Result) -> meshio.Mesh:
     return meshio.Mesh(points, [("quad", quads)], point_data=nodes, cell_data=cells)
 
 
+def _solid(grid: Volume) -> meshio.Mesh:
+    # VTK hexahedron corners, counterclockwise on the low and high Z faces.
+    corners = np.array(
+        [[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0], [0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]]
+    )
+    cells = np.asarray(grid.cells)[:, None, :] + corners
+    indices, inverse = np.unique(cells.reshape(-1, 3), axis=0, return_inverse=True)
+    points = np.column_stack(
+        [np.asarray(axis)[indices[:, d]] for d, axis in enumerate((grid.x, grid.y, grid.z))]
+    )
+    units = {"kg/m³": "kg_m3", "V": "V", "K": "K", "A/m²": "A_m2", "W/m²": "W_m2"}
+    fields: dict[str, list[np.ndarray]] = {
+        f.label.lower().replace(" ", "_") + "_" + units[f.unit]: [np.asarray(f.values)]
+        for f in grid.fields
+    }
+    fields["section"] = [np.asarray(grid.parts, dtype=np.int64) + 1]
+    return meshio.Mesh(points, [("hexahedron", inverse.reshape(-1, 8))], cell_data=fields)
+
+
 def encode(case: Case, result: Result) -> bytes:
     grid = result.mesh
-    if grid is None:
+    if result.volume is not None:
+        mesh = _solid(result.volume)
+    elif grid is None:
         mesh = _rectangular(case, result)
     else:
         points = np.column_stack((grid.points, np.zeros(len(grid.points))))

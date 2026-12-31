@@ -1,0 +1,405 @@
+"""Joined prismatic sections. Volume integration and conservative scalar transport."""
+
+from typing import Any, Literal, Self
+
+import numpy as np
+from pydantic import Field, model_validator
+from pydantic_core import to_jsonable_python
+from scipy.ndimage import label as components
+from scipy.sparse import coo_matrix
+from scipy.sparse.linalg import spsolve
+
+from .sdk import (
+    CellField,
+    Context,
+    Curve,
+    Evidence,
+    Metric,
+    Result,
+    Solver,
+    Strict,
+    Volume,
+    choice,
+    number,
+)
+
+# Profiles are read from bottom to top (+y), then left to right (+z).
+# Every pair shares a connected contact patch on the bottom row.
+PROFILES = {
+    "Block": ["1111", "1111", "1111", "1111"],
+    "Tube": ["1111", "1001", "1001", "1111"],
+    "Channel": ["1111", "1001", "1001", "1001"],
+    "I-beam": ["1111", "0110", "0110", "1111"],
+    "Angle": ["1111", "1000", "1000", "1000"],
+    "Step": ["1111", "1111", "0000", "0000"],
+}
+# Rounded teaching examples. Cases retain the actual constants used.
+MATERIALS = {
+    "Copper": {"density": 8960.0, "k": 400.0, "sigma": 58e6},
+    "Aluminium": {"density": 2700.0, "k": 205.0, "sigma": 35e6},
+    "Steel": {"density": 7850.0, "k": 50.0, "sigma": 6e6},
+    "Brass": {"density": 8500.0, "k": 110.0, "sigma": 15e6},
+    "Titanium": {"density": 4500.0, "k": 22.0, "sigma": 2.4e6},
+}
+
+
+class Part(Strict):
+    length: float = Field(ge=0.005, le=1.0)
+    profile: Literal["Block", "Tube", "Channel", "I-beam", "Angle", "Step", "Custom"]
+    mask: str | None = Field(default=None, pattern="^[01]{16}$")
+    material: Literal["Copper", "Aluminium", "Steel", "Brass", "Titanium", "Custom"]
+    density: float = Field(ge=1, le=30000)
+    k: float = Field(ge=0.1, le=1000)
+    sigma: float = Field(ge=1e4, le=1e8)
+
+    def face(self) -> np.ndarray:
+        cells = self.mask if self.mask is not None else "".join(PROFILES[self.profile])
+        return (np.array(list(cells)) == "1").reshape(4, 4)
+
+    @model_validator(mode="after")
+    def check_section(self) -> Self:
+        if (self.profile == "Custom") != (self.mask is not None):
+            raise ValueError(
+                "Only a custom profile takes a 16-cell mask. Supply one for each custom shape."
+            )
+        if self.mask is not None and components(self.face())[1] != 1:
+            raise ValueError("Make a single connected section. Link filled squares along edges.")
+        if self.material != "Custom" and any(
+            getattr(self, key) != v for key, v in MATERIALS[self.material].items()
+        ):
+            raise ValueError("Choose Custom for edited material properties.")
+        return self
+
+
+def part(name: str, profile: str, length: float = 0.12) -> Part:
+    return Part.model_validate(
+        dict(material=name, profile=profile, length=length, **MATERIALS[name])
+    )
+
+
+def layout(*items: Part) -> Any:
+    return Field(
+        title="Sections",
+        min_length=1,
+        max_length=8,
+        json_schema_extra={
+            "group": "Assembly",
+            "unit": "SI",
+            "example": [p.model_dump(exclude_none=True) for p in items],
+            "profiles": to_jsonable_python(PROFILES),
+            "materials": to_jsonable_python(MATERIALS),
+        },
+    )
+
+
+class Assembly(Strict):
+    parts: list[Part] = layout(part("Copper", "Block"), part("Aluminium", "Channel"))
+    width: float = number("Width · Z", "Envelope", "m", 0.08, 0.005, 1)
+    height: float = number("Height · Y", "Envelope", "m", 0.08, 0.005, 1)
+    resolution: Literal["Coarse", "Medium", "Fine"] = choice(
+        "Resolution", "Solver settings", "Medium"
+    )
+
+    @model_validator(mode="after")
+    def proportions(self) -> Self:
+        for i, p in enumerate(self.parts, 1):
+            if i > 1 and not np.any(p.face() & self.parts[i - 2].face()):
+                raise ValueError(
+                    f"Sections {i - 1} and {i} need a shared contact area. Align at least one filled square."
+                )
+            sizes = [self.height, self.width, p.length]
+            if max(sizes) > 20 * min(sizes):
+                raise ValueError(f"Section {i} needs length, width and height within a 20:1 ratio.")
+        return self
+
+
+class Thermal(Assembly):
+    left: float = number("Left temperature", "End faces", "K", 373.15, 1, 3000)
+    right: float = number("Right temperature", "End faces", "K", 293.15, 1, 3000)
+
+
+class Electric(Assembly):
+    parts: list[Part] = layout(part("Brass", "Tube"), part("Copper", "Block"))
+    voltage: float = number("Left voltage", "End faces", "V", 0.001, -10, 10)
+
+
+class Mass(Assembly):
+    parts: list[Part] = layout(
+        part("Steel", "Block", 0.06), part("Titanium", "I-beam"), part("Brass", "Step", 0.06)
+    )
+
+
+def geometry(p: Assembly) -> Volume:
+    n = {"Coarse": 4, "Medium": 8, "Fine": 12}[p.resolution]
+    x = [0.0]
+    masks = []
+    for sec in p.parts:
+        x.extend(np.linspace(x[-1], x[-1] + sec.length, n + 1)[1:].tolist())
+        face = sec.face()
+        masks.append(np.broadcast_to(np.kron(face, np.ones((n // 4, n // 4), bool)), (n, n, n)))
+    cells = np.argwhere(np.concatenate(masks))
+    return Volume(
+        x=x,
+        y=np.linspace(0, p.height, n + 1).tolist(),
+        z=np.linspace(0, p.width, n + 1).tolist(),
+        cells=cells.tolist(),
+        parts=(cells[:, 0] // n).tolist(),
+        fields=[],
+    )
+
+
+def measure(name: str, value: float, unit: str) -> Metric:
+    return Metric(label=name, value=float(value), unit=unit)
+
+
+def profile(grid: Volume, label: str, unit: str, values: np.ndarray, total: bool = False) -> Curve:
+    ids = np.asarray(grid.cells)[:, 0]
+    y = np.bincount(ids, weights=values)
+    if not total:
+        y /= np.bincount(ids)
+    return Curve(
+        title=label,
+        x_label="Axial position",
+        x_unit="m",
+        y_label=label,
+        y_unit=unit,
+        x=(np.asarray(grid.x[:-1]) + np.diff(grid.x) / 2).tolist(),
+        y=y.tolist(),
+    )
+
+
+def solve(p: Assembly, ctx: Context) -> Result:
+    ctx.check()
+    grid = geometry(p)
+    ids = np.asarray(grid.parts)
+    cells = np.asarray(grid.cells)
+    faces = [np.asarray(axis) for axis in (grid.x, grid.y, grid.z)]
+    sizes = np.column_stack([np.diff(axis)[cells[:, d]] for d, axis in enumerate(faces)])
+    centers = np.column_stack([axis[cells[:, d]] for d, axis in enumerate(faces)]) + sizes / 2
+    volume = sizes.prod(axis=1)
+    rho = np.array([s.density for s in p.parts])[ids]
+    masses = rho * volume
+    mass = float(masses.sum())
+    grid.fields.append(CellField(label="Density", unit="kg/m³", values=rho.tolist()))
+    diagnostics = [
+        measure("Cells", len(ids), "1"),
+        measure("Length", grid.x[-1], "m"),
+        measure("Volume", volume.sum(), "m³"),
+    ]
+    if isinstance(p, Mass):
+        centroid = (centers * masses[:, None]).sum(axis=0) / mass
+        # Integral of coordinate squared about the centroid, including each cell's own spread.
+        second = (((centers - centroid) ** 2 + sizes**2 / 12) * masses[:, None]).sum(axis=0)
+        moments = second.sum() - second
+        ctx.check()
+        return Result(
+            volume=grid,
+            metrics=[measure("Mass", mass, "kg")]
+            + [measure("Centre " + axis, centroid[i], "m") for i, axis in enumerate("XYZ")],
+            diagnostics=diagnostics
+            + [measure("I" + axis + axis, moments[i], "kg·m²") for i, axis in enumerate("xyz")],
+            curves=[
+                profile(grid, "Mass per length", "kg/m", masses / sizes[:, 0], True),
+                profile(grid, "Mean density", "kg/m³", rho),
+            ],
+        )
+
+    if isinstance(p, Thermal):
+        left, right = p.left, p.right
+        coefficient = np.array([s.k for s in p.parts])[ids]
+        label, unit, rate, rate_unit, flux_unit = "Temperature", "K", "Heat flow", "W", "W/m²"
+    elif isinstance(p, Electric):
+        left, right = p.voltage, 0.0
+        coefficient = np.array([s.sigma for s in p.parts])[ids]
+        label, unit, rate, rate_unit, flux_unit = "Potential", "V", "Current", "A", "A/m²"
+    else:
+        raise ValueError("Select a solid analysis.")
+
+    # Each internal face joins two cell centres through half-cell resistances in series.
+    lookup = np.full(tuple(len(a) - 1 for a in faces), -1, dtype=int)
+    lookup[tuple(cells.T)] = np.arange(len(ids))
+    links = []
+    for d in range(3):
+        index = np.moveaxis(lookup, d, 0)
+        a, b = index[:-1].ravel(), index[1:].ravel()
+        connected = (a >= 0) & (b >= 0)
+        a, b = a[connected], b[connected]
+        area = volume[a] / sizes[a, d]
+        g = 2 * area / (sizes[a, d] / coefficient[a] + sizes[b, d] / coefficient[b])
+        links.append((a, b, g, area))
+    a, b, g = [np.concatenate([link[j] for link in links]) for j in range(3)]
+    start = np.flatnonzero(cells[:, 0] == 0)
+    end = np.flatnonzero(cells[:, 0] == len(grid.x) - 2)
+    ends = np.r_[start, end]
+    face_g = 2 * coefficient * volume / sizes[:, 0] ** 2
+    matrix = coo_matrix(
+        (np.r_[g, g, -g, -g, face_g[ends]], (np.r_[a, b, a, b, ends], np.r_[a, b, b, a, ends])),
+        shape=(len(ids), len(ids)),
+    ).tocsr()
+    # Solve the unit drop even at equal prescribed values, giving a finite resistance.
+    rhs = np.zeros(len(ids))
+    rhs[start] = face_g[start]
+    ctx.check()
+    u = spsolve(matrix, rhs)
+    ctx.check()
+    inlet = face_g[start] * (1 - u[start])
+    outlet = face_g[end] * u[end]
+    conductance = float(inlet.sum())
+    if not np.isfinite(u).all() or conductance <= 0 or u.min() < -1e-8 or u.max() > 1 + 1e-8:
+        raise ValueError("Conduction failed the bounded solution check. Check property contrasts.")
+    balance = abs(conductance - float(outlet.sum())) / conductance
+    residual = float(np.max(np.abs(matrix @ u - rhs))) / conductance
+    if max(balance, residual) > 1e-7:
+        raise ValueError("Flow balance failed. Reduce aspect ratios or material contrast.")
+    delta = left - right
+    values = right + delta * u
+    flow = conductance * delta
+    # Area-normal flux is zero on exposed sides. Average opposite faces for cell vectors.
+    flux = np.zeros((len(ids), 3))
+    for d, (a, b, g, area) in enumerate(links):
+        q = g * (u[a] - u[b]) / area
+        flux[a, d] += q
+        flux[b, d] += q
+    flux[start, 0] += inlet * sizes[start, 0] / volume[start]
+    flux[end, 0] += outlet * sizes[end, 0] / volume[end]
+    flux *= delta / 2
+    magnitude = np.linalg.norm(flux, axis=1)
+    density = "Heat flux" if isinstance(p, Thermal) else "Current density"
+    grid.fields = (
+        [
+            CellField(label=label, unit=unit, values=values.tolist()),
+            CellField(label=density, unit=flux_unit, values=magnitude.tolist()),
+        ]
+        + [
+            CellField(label=density + " " + axis, unit=flux_unit, values=flux[:, d].tolist())
+            for d, axis in enumerate("XYZ")
+        ]
+        + grid.fields
+    )
+    metrics = [
+        measure(rate, flow, rate_unit),
+        measure("Resistance", 1 / conductance, "K/W" if isinstance(p, Thermal) else "Ω"),
+    ]
+    if isinstance(p, Electric):
+        metrics.append(measure("Power dissipated", flow * delta, "W"))
+    metrics.append(measure("Mass", mass, "kg"))
+    ctx.check()
+    return Result(
+        volume=grid,
+        metrics=metrics,
+        diagnostics=diagnostics
+        + [
+            measure("Relative balance error", balance, "1"),
+            measure("Relative cell residual", residual, "1"),
+        ],
+        curves=[
+            profile(grid, "Mean " + label.lower(), unit, values),
+            profile(grid, "Mean " + density.lower(), flux_unit, magnitude),
+        ],
+    )
+
+
+def reference(name: str, actual: float, target: float, unit: str, tolerance: float) -> Evidence:
+    return Evidence(reference=name, error=abs(actual - target), unit=unit, tolerance=tolerance)
+
+
+def verify_heat() -> list[Evidence]:
+    p = Thermal(
+        parts=[part("Copper", "Block", 0.1), part("Steel", "Block", 0.2)],
+        width=0.08,
+        height=0.04,
+        left=400,
+        right=300,
+        resolution="Coarse",
+    )
+    r = solve(p, Context(float("inf")))
+    q = 100 * 0.0032 / (0.1 / 400 + 0.2 / 50)
+    return [
+        reference("Two layers in series", r.metrics[0].value, q, "W", 1e-9),
+        reference(
+            "First slice temperature",
+            r.curves[0].y[0],
+            400 - q * 0.0125 / (400 * 0.0032),
+            "K",
+            1e-9,
+        ),
+    ]
+
+
+def verify_electric() -> list[Evidence]:
+    p = Electric(
+        parts=[part("Steel", "Tube", 0.2)],
+        width=0.08,
+        height=0.04,
+        voltage=-0.001,
+        resolution="Coarse",
+    )
+    r = solve(p, Context(float("inf")))
+    return [
+        reference("Hollow steel conductor", r.metrics[0].value, -72, "A", 1e-8),
+        reference("Ohmic dissipation", r.metrics[2].value, 0.072, "W", 1e-10),
+    ]
+
+
+def verify_mass() -> list[Evidence]:
+    p = Mass(parts=[part("Aluminium", "Block", 0.2)], width=0.08, height=0.04, resolution="Coarse")
+    r = solve(p, Context(float("inf")))
+    return [
+        reference("Solid prism mass", r.metrics[0].value, 1.728, "kg", 1e-12),
+        reference("Prism centre X", r.metrics[1].value, 0.1, "m", 1e-12),
+        reference(
+            "Centroidal inertia X",
+            r.diagnostics[3].value,
+            1.728 * (0.08**2 + 0.04**2) / 12,
+            "kg·m²",
+            1e-12,
+        ),
+    ]
+
+
+DIRECTIONS = "Sections join along +X. Y points up and Z spans the width. Origin at the lower corner of the first envelope."
+CONTACT = " Perfect contact on shared faces. Other surfaces insulated except prescribed ends. Constant isotropic properties. Illustrative materials."
+METHOD = "3D cell-centred finite volumes with series face resistance"
+
+thermal = Solver[Thermal](
+    id="thermal3d",
+    version="1.0.0",
+    discipline="3D assemblies",
+    name="3D heat conduction",
+    example="Two-part heat sink",
+    method=METHOD,
+    equations="∇·(k∇T) = 0, q = −k∇T. Thermal resistance = temperature drop / heat flow.",
+    assumptions="Steady conduction without internal sources." + CONTACT,
+    conventions=DIRECTIONS + " Positive heat flow goes to the right.",
+    model=Thermal,
+    solve=solve,
+    verify=verify_heat,
+)
+electric = Solver[Electric](
+    id="electric3d",
+    version="1.0.0",
+    discipline="3D assemblies",
+    name="3D DC conduction",
+    example="Composite busbar",
+    method=METHOD,
+    equations="∇·(σ∇V) = 0, J = −σ∇V. Power = I ΔV.",
+    assumptions="Steady ohmic conduction without temperature feedback or current limits." + CONTACT,
+    conventions=DIRECTIONS + " Right end grounded. Positive current goes to the right.",
+    model=Electric,
+    solve=solve,
+    verify=verify_electric,
+)
+mass = Solver[Mass](
+    id="mass3d",
+    version="1.0.0",
+    discipline="3D assemblies",
+    name="3D mass properties",
+    example="Stepped counterweight",
+    method="Exact integration over rectangular volume cells",
+    equations="Mass = ΣρV. Centre = Σ(m r) / Σm. Each moment includes cell inertia and the parallel-axis shift.",
+    assumptions="Uniform density in each section. No gaps or fasteners. Illustrative materials.",
+    conventions=DIRECTIONS + " Moments through the centre of mass, parallel to X, Y and Z.",
+    model=Mass,
+    solve=solve,
+    verify=verify_mass,
+)

@@ -73,3 +73,30 @@ test("outline coordinates round-trip from SI to mm without altering imported pre
     "both coordinates",
   );
 });
+test("mixed assembly units and material overrides survive SI round trips", () => {
+  const parts = [
+    {
+      material: "Custom",
+      profile: "Tube",
+      density: 71,
+      k: 38,
+      sigma: 4e6,
+      length: 0.135,
+    },
+  ];
+  const solver = {
+    id: "thermal3d",
+    fields: {
+      parts: { example: parts },
+      width: { group: "Envelope", unit: "m", example: 0.08 },
+    },
+  } as unknown as Solver;
+  const f = form(solver);
+  expect(f.width).toBe(80);
+  expect(f.parts).toEqual([{ ...parts[0], length: 135 }]);
+  expect(makeCase(solver, f).inputs).toEqual({ parts, width: 0.08 });
+  expect(
+    makeCase(solver, { ...f, parts: [{ ...parts[0], length: "52", k: "200" }] })
+      .inputs.parts,
+  ).toEqual([{ ...parts[0], length: 0.052, k: 200 }]);
+});

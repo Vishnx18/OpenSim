@@ -33,6 +33,7 @@ from . import (
     network,
     pipe,
     plate,
+    solid,
     transient,
     vibration,
     vtu,
@@ -61,6 +62,9 @@ registry: dict[str, Solver[Any]] = {
         pipe.plugin,
         network.plugin,
         mesh.plugin,
+        solid.thermal,
+        solid.electric,
+        solid.mass,
     )
 }
 slots = BoundedSemaphore(2)
@@ -287,8 +291,8 @@ async def export_dxf(case: Case) -> Response:
 
 
 def export_fields(case: Case) -> Response:
-    if case.solver not in {"plate", "elastic", "mesh"}:
-        raise HTTPException(422, "VTU requires a plate, plane-stress or polygon mesh case.")
+    if case.solver not in {"plate", "elastic", "mesh", "thermal3d", "electric3d", "mass3d"}:
+        raise HTTPException(422, "VTU requires a plate, plane-stress, solid or polygon mesh case.")
     run = verified_export(case)
     return Response(
         vtu.encode(run.case, run.result),

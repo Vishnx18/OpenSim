@@ -1,0 +1,31 @@
+{
+  "schema_version": "1",
+  "solver": "thermal3d",
+  "version": "1.0.0",
+  "units": "SI",
+  "inputs": {
+    "parts": [
+      {
+        "density": 8960.0,
+        "k": 400.0,
+        "length": 0.12,
+        "material": "Copper",
+        "profile": "Block",
+        "sigma": 58000000.0
+      },
+      {
+        "density": 2700.0,
+        "k": 205.0,
+        "length": 0.12,
+        "material": "Aluminium",
+        "profile": "Channel",
+        "sigma": 35000000.0
+      }
+    ],
+    "width": 0.08,
+    "height": 0.08,
+    "resolution": "Medium",
+    "left": 373.15,
+    "right": 293.15
+  }
+}

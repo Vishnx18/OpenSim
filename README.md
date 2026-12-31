@@ -2,7 +2,19 @@
 
 **0.1.0a1 · unreleased · provisional name.** Build a model in your browser, run a numerical or analytical calculation locally, inspect its assumptions and export the case or the entire run. No account, paid services, cloud computation or telemetry. Designed for teaching and exploration. Engineering decisions require independent review.
 
-![Actual Chromium session showing the computed 100 to 20 °C rod, temperature distribution and endpoint fluxes](docs/workspace.png)
+## Build a model in sections
+
+Choose **3D builder**. The example joins a 120 mm copper block to a 120 mm aluminium channel. To try two materials with identical geometry, select **Replace assembly → Half copper · half steel**. The length bar shows the proportion occupied by each section.
+
+![A copper block and an aluminium channel separated for inspection, with their computed heat flow and temperature profile](docs/assembly.png)
+
+1. Use **Split** to divide any section in half. Change the material, shape or length of either new part. **Copy** and **Add section** increase the overall length. The arrows move parts along X. **Equal lengths** divides the total evenly.
+2. Pick from six shapes or select **Custom** in the shape menu. Fill adjoining squares on the 4 × 4 grid. Adjacent sections need at least one common square. Choose **Custom** in the material menu to enter density and thermal and electrical conductivities. Preset values are approximate teaching examples.
+3. Choose **Run simulation**, then select a field from **Materials**. Click a face to inspect a cell. Use **Explode** to separate the pieces visually, **Cutaway** for an interior slice, and **Mesh** for surface edges. Drag to rotate or use the arrow keys. Scroll or use the zoom buttons. The camera controls include four standard views.
+4. Choose **Heat flow**, **DC current** or **Mass properties** to start another analysis using the same sections and resolution. Each switch starts a separate case with default end conditions. Check those conditions before comparing results.
+5. **STL · mm** downloads the joined surface. **Export → ParaView VTU** saves the full volume and fields in SI. **Case JSON** preserves editable geometry and material constants. Use the case library to import it on another computer.
+
+The 3D models accept 1–8 aligned prismatic sections with a common rectangular envelope. The ten earlier physics examples have interactive **3D view** controls. Their original dimensional assumptions remain in effect. The sketch tool can extrude an outline to STL. Freeform CAD import, assembly motion and arbitrary volumetric elasticity remain outside this version.
 
 ## Portable ZIP · Windows, macOS and Linux
 
@@ -52,6 +64,8 @@ The first visit solves the illustrative aluminum rod. Change the length from 1 t
 | [Water bridge](examples/network.json) | Junctions A and B at 40 Pa and 30 Pa, supply 1.1781 L/min | Five pipes, fixed supply and outlet total pressure |
 | [L-bracket](examples/mesh.json) | Area 29,200 mm², perimeter 840 mm | One polygon, 45 nodes and 64 triangles at level 2 |
 
+The three new volume examples use [thermal conduction](examples/thermal3d.json), [DC conduction](examples/electric3d.json) and [mass properties](examples/mass3d.json). The default medium grids give 406.717 W, 499.572 A and 7.2384 kg respectively. Each case has separate [analytical reference checks](docs/verification/solid-checks.md).
+
 Use the time slider on the cooling pulse or oscillator to inspect a saved instant. Switch the water line to 5 m/s for the smooth turbulent example. The pipe model rejects transitional flow.
 
 ### Draw an outline and generate triangles
@@ -66,7 +80,7 @@ Select **Generate mesh** after editing. **Quality** colours each triangle by sha
 - **Export → ParaView VTU** writes triangles in metres with per-element area and quality. In ParaView, try *Surface With Edges* and colour by *quality*.
 - **Case JSON** saves editable coordinates in metres. **Run manifest** and **Results CSV** also include the mesh and metrics.
 
-Use one simple outline of 3–24 vertices, without holes. This is a geometry tool. The thermal and structural models still use their own rectangular meshes.
+Select **3D view**, set a depth and choose **STL · mm** to export a closed extrusion. Depth is a local view setting. Use one simple outline of 3–24 vertices, without holes. This is a geometry tool. The thermal and structural models still use their own rectangular meshes.
 
 ### Explore a pipe network
 
@@ -120,6 +134,6 @@ Skip the browser install if /usr/bin/chromium is already available. On Linux lac
 
 [Architecture](docs/architecture.md) · [Theory and references](docs/theory.md) · [Solver tutorial](docs/sdk.md) · [Security](SECURITY.md) · [Dependency notices](docs/dependencies.md) · [Contributing](CONTRIBUTING.md) · [Roadmap](ROADMAP.md) · [Status](STATUS.md)
 
-React, TypeScript and local SVG and canvas views share one FastAPI process with a typed Python registry and SciPy/NumPy. Each request is a bounded synchronous solve. There is no queue, cancellation API or remote storage. The ten models cover steady and transient rods, plate conduction, beams, rectangular plane stress, ideal air cycles, free and forced vibration, pipe friction and steady pipe networks. The separate geometry tool uses Shapely and ezdxf. General CAD import, 3D solids and CFD remain outside this build.
+React, TypeScript and local SVG and canvas views share one FastAPI process with a typed Python registry and SciPy/NumPy. Each request is a bounded synchronous solve. There is no queue, cancellation API or remote storage. The ten original physics models cover steady and transient rods, plate conduction, beams, rectangular plane stress, ideal air cycles, free and forced vibration, pipe friction and steady pipe networks. The separate geometry tool uses Shapely and ezdxf. Three.js renders the local 3D views. The assembly solvers use SciPy sparse matrices and NumPy volume integrals.
 
 Original code uses [Apache-2.0](LICENSE) for permissive reuse and its explicit patent grant. Third-party licenses remain in force. Founder and maintainer: Vishnu Karthick Pandian C, B.Tech Mechanical Engineering, Amrita Vishwa Vidyapeetham, Coimbatore, India. This independent project implies no institutional endorsement or employment. The initial implementation and documentation were AI-assisted. See [governance and naming](GOVERNANCE.md) before any release.

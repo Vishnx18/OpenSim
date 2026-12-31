@@ -4,6 +4,9 @@ import {
   PanelsTopLeft,
   Network,
   Pentagon,
+  Box,
+  Zap,
+  Scale,
   Grid3X3,
   AudioWaveform,
   Waves,
@@ -49,6 +52,9 @@ export const iconFor = (id: string) =>
     pipe: <Waves />,
     network: <Network />,
     mesh: <Pentagon />,
+    thermal3d: <Box />,
+    electric3d: <Zap />,
+    mass3d: <Scale />,
     vibration: <Activity />,
     forced: <AudioWaveform />,
   })[id] ?? <Orbit />;
@@ -104,6 +110,20 @@ export function Guide() {
         Open an example or use New case. Edit the model setup and run again to
         update the plots. Focus a field for limits and defaults. The supplied
         material values are illustrative.
+      </p>
+      <h3>Build a 3D assembly</h3>
+      <p>
+        Choose 3D builder. Split a section in half, pick a shape and material
+        for each part or set lengths in mm. All sections share width and height.
+        Select Custom to enter properties. Each analysis tab starts a separate
+        case with the same assembly and default end conditions.
+      </p>
+      <p>
+        Run to inspect the volume fields. Drag to orbit, scroll to zoom and
+        click faces to sample cells. Cutaway and Explode affect the view only.
+        STL exports the complete outer surface in mm. VTU includes all volume
+        cells in metres. Use 3D view on earlier examples for a spatial
+        representation of their original equations.
       </p>
       <h3>Inspect and reproduce</h3>
       <p>

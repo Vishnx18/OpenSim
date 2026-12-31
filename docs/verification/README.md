@@ -1,5 +1,23 @@
 # Local verification record · 0.1.0a1
 
+## Configurable solids and 3D views
+
+[All 38 live comparisons](solid-checks.md) passed on Linux x86-64 with CPython 3.14.11. The [complete measurements](fourteen-tools.txt) include solver timings and the refinement series. Both a clean source export and the checkout passed 227 pytest, 6 Vitest and 21 Chromium tests after a test helper's return type was corrected. Ruff, mypy, Bandit, ESLint, Prettier, TypeScript and Vite passed. The 3D component is loaded on demand and exceeds Vite's default 500 kB chunk advisory at approximately 613 kB before compression. The existing Starlette client deprecation and optional ezdxf cache warning persist. npm audit reported no vulnerabilities.
+
+| Example | Coarse | Medium | Fine |
+| --- | ---: | ---: | ---: |
+| Heat sink, heat rate (W) | 403.660 | 406.717 | 407.545 |
+| Composite busbar, current (A) | 498.091 | 499.572 | 499.976 |
+| Counterweight, mass (kg) | 7.2384 | 7.2384 | 7.2384 |
+
+The analytical two-layer test uses copper and steel blocks of lengths 0.1 and 0.2 m with 0.0032 m² common area and a 100 K drop. The computed heat rate agrees with the series resistance prediction to 7.89 × 10⁻¹² W, below 10⁻⁹ W. The hollow conductor gives −72 A and 0.072 W. The rectangular aluminium solid gives 1.728 kg, centre X of 0.1 m and Ixx of 0.001152 kg·m². Component-level tolerances are listed in the table linked above.
+
+The varying-profile examples have no asserted analytical field solution. Refinement, end-flow balance, signed axial and transverse fluxes, a zero-drop case, and invalid or disconnected profiles are covered. At medium resolution the heat and current examples have relative end-flow imbalances below 10⁻¹³. Check refinement for each new design. Local gradients near corners can remain sensitive to cell size.
+
+Browser tests cover each earlier model's 3D view, camera rotation, custom section editing, split, reorder, property transfer, saving and reloading, small screens, fallback without WebGL, sample probes and downloads. A signed-volume integral of the extruded bracket STL matches 29,200 mm² times its 50 mm depth. meshio readback checks hexahedral ordering, positive volumes, section ownership and density for all three assemblies. No CAD, slicer or ParaView GUI was used. Check STL topology before any fabrication.
+
+Windows-targeted mypy passed on 36 Python files. The desktop Python requirements are byte-identical to the preceding verified 27-wheel list for six target platforms. Three.js is in the prebuilt web assets. Native testing remains limited to Linux x86-64.
+
 ## Polygon mesh build
 
 On Linux x86-64 with CPython 3.14.11, the ten physics models and mesh tool passed all 31 live reference checks. See [measurements for every case](eleven-tools.txt) and the [comparison table](reference-checks.md). Constructing and checking the default mesh took a median 2.05 ms over 20 warmed calls to `calculate` on this host, excluding HTTP transport and rendering.

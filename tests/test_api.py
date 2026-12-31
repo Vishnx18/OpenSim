@@ -25,6 +25,9 @@ def test_catalog() -> None:
         "pipe",
         "network",
         "mesh",
+        "thermal3d",
+        "electric3d",
+        "mass3d",
     }
     assert route in client.get("/openapi.json").json()["paths"]
     result = client.post(route, json=sample).json()

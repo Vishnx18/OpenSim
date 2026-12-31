@@ -1,0 +1,211 @@
+import { useMemo, useState } from "react";
+import { Box, Download } from "lucide-react";
+import {
+  type Data,
+  type Field,
+  type Run,
+  isParts,
+  fmt,
+  display,
+  displayUnit,
+} from "./data";
+import { draft, extrude, palette, solidModel, saveSolid } from "./solids";
+import { legacy } from "./legacy3d";
+import { Viewport } from "./Viewport";
+import { swatches } from "./Parts";
+
+export type StudioProps = {
+  run?: Run;
+  assembly?: { data: Data; field: Field };
+};
+export default function Studio({ run, assembly }: StudioProps) {
+  const [wire, mesh] = useState(false),
+    [gap, explode] = useState(false),
+    [cut, slice] = useState(100);
+  const [depth, thicken] = useState(25),
+    [step, scrub] = useState(0),
+    [selected, choose] = useState(-1);
+  const [probe, inspect] = useState<{ index: number; object: object } | null>(
+    null,
+  );
+  const parts =
+    assembly && isParts(assembly.data.parts) ? assembly.data.parts : undefined;
+  const grid = run?.result.mesh;
+  const data = assembly?.data,
+    field = assembly?.field;
+  const volume = useMemo(
+    () =>
+      run?.result.volume ??
+      (parts && data && field
+        ? draft(
+            parts,
+            field.profiles!,
+            Number(data.height) / 1000,
+            Number(data.width) / 1000,
+          )
+        : undefined),
+    [run, parts, data, field],
+  );
+  const fields = volume?.fields ?? run?.result.grids ?? [];
+  const index = volume ? selected : Math.max(0, selected);
+  const model = useMemo(() => {
+    if (parts && volume)
+      return solidModel(volume, parts, index, gap, run ? cut : 100, wire);
+    if (grid) return extrude(grid, depth / 1000, wire);
+    return legacy(run!, step, index, wire);
+  }, [parts, volume, grid, run, index, gap, cut, depth, step, wire]);
+  const { scale } = model;
+  const cell = probe?.object === model.object ? probe.index : undefined;
+  const owner = cell != null ? volume?.parts[cell] : undefined;
+  const name = run?.case.solver;
+  const frames =
+    name === "transient"
+      ? run!.result.curves.length - 2
+      : name === "forced" || name === "vibration"
+        ? run!.result.curves[0].x.length
+        : 0;
+  return (
+    <section className="card studio">
+      <header>
+        <Box />
+        {parts ? "3D assembly" : "3D view"}
+        <div className="push">
+          {(volume || fields.length > 0) && (
+            <select
+              aria-label="3D field"
+              value={volume && index >= fields.length ? -1 : index}
+              onChange={(e) => choose(Number(e.target.value))}
+            >
+              {volume && <option value={-1}>Materials</option>}
+              {fields.map((f, i) => (
+                <option key={i} value={i}>
+                  {f.label}
+                </option>
+              ))}
+            </select>
+          )}
+          <button aria-pressed={wire} onClick={() => mesh(!wire)}>
+            Mesh
+          </button>
+          {parts && (
+            <button aria-pressed={gap} onClick={() => explode(!gap)}>
+              Explode
+            </button>
+          )}
+        </div>
+      </header>
+      <Viewport
+        object={model.object}
+        pick={(index) => inspect({ index, object: model.object })}
+      />
+      {parts && (
+        <div className="sectionKey">
+          {parts.map((p, i) => (
+            <span className={owner === i ? "picked" : ""} key={i}>
+              <i style={{ background: swatches[p.material] }} />
+              {i + 1} · {p.material} <b>{fmt(Number(p.length))} mm</b>
+            </span>
+          ))}
+        </div>
+      )}
+      {scale && (
+        <div className="viewLegend">
+          {scale.label}{" "}
+          {scale.unit === "1" ? "" : "(" + displayUnit(scale.unit) + ")"}
+          <b>{fmt(display(scale.min, scale.unit), 4)}</b>
+          <i
+            style={{
+              background:
+                "linear-gradient(90deg," +
+                Array.from({ length: 15 }, (_, i) => palette(i / 14)).join(
+                  ",",
+                ) +
+                ")",
+            }}
+          />
+          <b>{fmt(display(scale.max, scale.unit), 4)}</b>
+        </div>
+      )}
+      <div className="sceneOptions">
+        {!!frames && (
+          <label>
+            Snapshot
+            <input
+              aria-label="3D snapshot"
+              type="range"
+              min="0"
+              max={frames - 1}
+              value={step}
+              onChange={(e) => scrub(Number(e.target.value))}
+            />
+            {step + 1} / {frames}
+          </label>
+        )}
+        {volume && run && (
+          <label>
+            Cutaway
+            <input
+              aria-label="Cutaway"
+              type="range"
+              min="1"
+              max="100"
+              value={cut}
+              onChange={(e) => slice(Number(e.target.value))}
+            />
+            {cut === 100 ? "Full" : cut + "%"}
+          </label>
+        )}
+        {grid && (
+          <label>
+            Depth
+            <input
+              aria-label="Extrusion depth"
+              type="range"
+              min="1"
+              max="200"
+              value={depth}
+              onChange={(e) => thicken(Number(e.target.value))}
+            />
+            {depth} mm
+          </label>
+        )}
+        {run && (grid || volume) && (
+          <button
+            className="outline"
+            title="Download the complete joined solid in millimetres"
+            onClick={() =>
+              saveSolid(
+                grid
+                  ? extrude(grid, depth / 1000, false)
+                  : solidModel(volume!, parts!, -1, false, 100, false),
+              )
+            }
+          >
+            <Download />
+            STL · mm
+          </button>
+        )}
+      </div>
+      {cell != null && volume && owner != null && (
+        <div className="cellReadout">
+          <b>Section {owner + 1}</b> · {parts![owner].profile} ·{" "}
+          {parts![owner].material}
+          {volume.fields
+            .filter((_, i) => i < 2 || i === index)
+            .map((f) => (
+              <span key={f.label}>
+                {f.label} {fmt(display(f.values[cell], f.unit))}{" "}
+                {displayUnit(f.unit)}
+              </span>
+            ))}
+        </div>
+      )}
+      <p>
+        {!run
+          ? "Geometry preview · Run to calculate fields and enable export."
+          : model.note}
+      </p>
+      <p className="hint">Drag to orbit · Scroll to zoom · Arrow keys rotate</p>
+    </section>
+  );
+}

@@ -1,0 +1,293 @@
+import { ArrowUp, ArrowDown, Copy, Plus, Split, Trash2 } from "lucide-react";
+import { fmt, type Field, type Part } from "./data";
+
+export const swatches: Record<string, string> = {
+  Copper: "#ce7042",
+  Aluminium: "#8aabc9",
+  Brass: "#d9a538",
+  Titanium: "#8876be",
+  Steel: "#536c8b",
+  Custom: "#149983",
+};
+
+export function PartInputs({
+  parts,
+  field,
+  update,
+}: {
+  parts: Part[];
+  field: Field;
+  update: (v: Part[]) => void;
+}) {
+  const materials = field.materials!,
+    profiles = field.profiles!;
+  const total = parts.reduce((s, p) => s + Number(p.length), 0);
+  const limit = parts.length >= 8;
+  const item = (material: string, profile: string, length = 120): Part => ({
+    profile,
+    material,
+    length,
+    ...materials[material],
+  });
+  const layouts: Record<string, Part[]> = {
+    "Half copper · half steel": [
+      item("Copper", "Block"),
+      item("Steel", "Block"),
+    ],
+    "Open channel": [item("Copper", "Block"), item("Aluminium", "Channel")],
+    "Hollow join": [item("Brass", "Tube"), item("Copper", "Block")],
+    "Three-part beam": [
+      item("Steel", "Block", 60),
+      item("Titanium", "I-beam"),
+      item("Brass", "Step", 60),
+    ],
+    "Single block": [item("Aluminium", "Block", 240)],
+  };
+  return (
+    <div className="assemblyInputs">
+      <select
+        aria-label="Assembly preset"
+        value=""
+        onChange={(e) => update(layouts[e.target.value])}
+      >
+        <option value="" disabled>
+          Replace assembly…
+        </option>
+        {Object.keys(layouts).map((name) => (
+          <option key={name}>{name}</option>
+        ))}
+      </select>
+      <div className="partSizes" aria-label="Relative section lengths">
+        {parts.map((p, i) => (
+          <span
+            key={i}
+            style={{
+              flex: Math.max(Number(p.length), 0),
+              background: swatches[p.material],
+            }}
+            title={p.material + " · " + p.length + " mm"}
+          />
+        ))}
+      </div>
+      <div className="partCaption">
+        <span>Left → right</span>
+        <b>{fmt(total)} mm</b>
+      </div>
+      {parts.map((p, i) => {
+        const label = "Section " + (i + 1);
+        const mask = p.mask ?? profiles[p.profile].join("");
+        const patch = (change: Partial<Part>) =>
+          update(parts.map((a, j) => (i === j ? { ...a, ...change } : a)));
+        const reorder = (j: number) => {
+          const next = parts.slice();
+          [next[j], next[i]] = [next[i], next[j]];
+          update(next);
+        };
+        function duplicate(split: boolean) {
+          const length = split ? Number(p.length) / 2 : p.length;
+          update([
+            ...parts.slice(0, i),
+            { ...p, length },
+            { ...p, length },
+            ...parts.slice(i + 1),
+          ]);
+        }
+        return (
+          <div className="partBox" key={i}>
+            <div className="partTitle">
+              <i style={{ background: swatches[p.material] }} />
+              {label}
+              <span className="push">
+                {total ? fmt((Number(p.length) / total) * 100, 3) : 0}%
+              </span>
+              <button
+                type="button"
+                className="icon"
+                aria-label={"Move section " + (i + 1) + " left"}
+                disabled={!i}
+                onClick={() => reorder(i - 1)}
+              >
+                <ArrowUp />
+              </button>
+              <button
+                type="button"
+                className="icon"
+                aria-label={"Move section " + (i + 1) + " right"}
+                disabled={i === parts.length - 1}
+                onClick={() => reorder(i + 1)}
+              >
+                <ArrowDown />
+              </button>
+            </div>
+            <div className="partOptions">
+              <select
+                aria-label={label + " material"}
+                value={p.material}
+                onChange={(e) =>
+                  patch({
+                    material: e.target.value,
+                    ...materials[e.target.value],
+                  })
+                }
+              >
+                {[...Object.keys(materials), "Custom"].map((m) => (
+                  <option key={m}>{m}</option>
+                ))}
+              </select>
+              <select
+                aria-label={label + " shape"}
+                value={p.profile}
+                onChange={(e) =>
+                  patch({
+                    profile: e.target.value,
+                    mask: e.target.value === "Custom" ? mask : undefined,
+                  })
+                }
+              >
+                {[...Object.keys(profiles), "Custom"].map((m) => (
+                  <option key={m}>{m}</option>
+                ))}
+              </select>
+            </div>
+            {p.profile === "Custom" && (
+              <div className="profileGrid">
+                <p>Looking from the left end. Select adjoining squares.</p>
+                <div>
+                  {Array.from({ length: 16 }, (_, k) => {
+                    const row = 3 - Math.floor(k / 4),
+                      column = k % 4,
+                      bit = 4 * row + column;
+                    return (
+                      <button
+                        type="button"
+                        key={bit}
+                        aria-label={
+                          label +
+                          " row " +
+                          (row + 1) +
+                          " column " +
+                          (column + 1)
+                        }
+                        aria-pressed={mask[bit] === "1"}
+                        disabled={
+                          mask[bit] === "1" &&
+                          mask.indexOf("1") === mask.lastIndexOf("1")
+                        }
+                        onClick={() =>
+                          patch({
+                            mask:
+                              mask.slice(0, bit) +
+                              (mask[bit] === "1" ? "0" : "1") +
+                              mask.slice(bit + 1),
+                          })
+                        }
+                      />
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+            <label>
+              Length
+              <div className="number">
+                <input
+                  aria-label={label + " length (mm)"}
+                  type="number"
+                  required
+                  min={5}
+                  max={1000}
+                  step="any"
+                  value={p.length}
+                  onChange={(e) => patch({ length: e.target.value })}
+                />
+                <span>mm</span>
+              </div>
+            </label>
+            {p.material === "Custom" ? (
+              (
+                [
+                  ["density", "Density · kg/m³", 1, 30000],
+                  ["k", "Thermal · W/(m·K)", 0.1, 1000],
+                  ["sigma", "Electrical · S/m", 10000, 1e8],
+                ] as const
+              ).map(([key, name, min, max]) => (
+                <label key={key}>
+                  {name}
+                  <div className="number">
+                    <input
+                      type="number"
+                      aria-label={label + " " + key}
+                      value={p[key]}
+                      min={min}
+                      max={max}
+                      required
+                      step="any"
+                      onChange={(e) => patch({ [key]: e.target.value })}
+                    />
+                  </div>
+                </label>
+              ))
+            ) : (
+              <details>
+                <summary>Material properties</summary>
+                <p>
+                  Density {p.density} kg/m³
+                  <br />
+                  Thermal {p.k} W/(m·K)
+                  <br />
+                  Electrical {p.sigma} S/m
+                </p>
+              </details>
+            )}
+            <div className="partTools">
+              <button
+                aria-label={"Split section " + (i + 1)}
+                title="Split into equal lengths"
+                type="button"
+                disabled={limit || Number(p.length) < 10}
+                onClick={() => duplicate(true)}
+              >
+                <Split /> Split
+              </button>
+              <button
+                aria-label={"Duplicate section " + (i + 1)}
+                title="Duplicate"
+                type="button"
+                disabled={limit}
+                onClick={() => duplicate(false)}
+              >
+                <Copy /> Copy
+              </button>
+              <button
+                aria-label={"Remove section " + (i + 1)}
+                className="push"
+                type="button"
+                disabled={parts.length <= 1}
+                onClick={() => update(parts.filter((_, j) => j !== i))}
+              >
+                <Trash2 />
+              </button>
+            </div>
+          </div>
+        );
+      })}
+      <button
+        type="button"
+        className="outline"
+        disabled={limit}
+        onClick={() => update([...parts, item("Steel", "Block", 60)])}
+      >
+        <Plus /> Add section
+      </button>
+      <button
+        type="button"
+        disabled={parts.length === 1}
+        onClick={() =>
+          update(parts.map((p) => ({ ...p, length: total / parts.length })))
+        }
+      >
+        Equal lengths
+      </button>
+    </div>
+  );
+}

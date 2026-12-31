@@ -1,3 +1,4 @@
+import { Space, Spatial } from "./Spatial";
 import { SketchView } from "./Sketch";
 import { NetworkWorkspace } from "./Network";
 import { Inputs } from "./Inputs";
@@ -18,6 +19,7 @@ import { useState, useEffect } from "react";
 import {
   Activity,
   BookOpen,
+  Box,
   Boxes,
   CircleCheck,
   ClipboardList,
@@ -41,6 +43,7 @@ import {
   api,
   exportGeometry,
   isLinks,
+  isParts,
   isVertices,
   form,
   makeCase,
@@ -291,6 +294,25 @@ function App({ solvers, initial }: { solvers: Solver[]; initial: Saved }) {
     if (next.run) void save(next).catch(() => warn("Could not save new name."));
   }
   const launch = { solvers, start: open };
+  const assemblies = solvers.filter((t) => t.fields.parts);
+  function build(next: Solver, keep: boolean) {
+    if (
+      keep &&
+      !(document.getElementById("inputs") as HTMLFormElement).reportValidity()
+    )
+      return;
+    const values = form(next);
+    if (keep) {
+      for (const key of ["parts", "width", "height", "resolution"])
+        values[key] = data[key];
+    }
+    open(
+      fresh(
+        keep ? next.name : next.example,
+        makeCase(next, values, keep ? current.item.inputs : {}),
+      ),
+    );
+  }
   return (
     <div
       onKeyDown={(e) => {
@@ -314,6 +336,16 @@ function App({ solvers, initial }: { solvers: Solver[]; initial: Saved }) {
           <Grid2X2 />
           Examples
         </button>
+        {assemblies.length > 0 && (
+          <button
+            className="builderNav"
+            disabled={busy}
+            onClick={() => build(assemblies[0], false)}
+          >
+            <Box />
+            3D builder
+          </button>
+        )}
         <span className="push online">
           <i />
           Local engine
@@ -374,7 +406,9 @@ function App({ solvers, initial }: { solvers: Solver[]; initial: Saved }) {
                   DXF outline
                 </button>
               )}
-              {(!!run.result.grids?.length || run.result.mesh) && (
+              {(!!run.result.grids?.length ||
+                run.result.mesh ||
+                run.result.volume) && (
                 <button
                   title="Recompute this case for ParaView"
                   onClick={() => void exportFile(run, "vtu")}
@@ -499,15 +533,61 @@ function App({ solvers, initial }: { solvers: Solver[]; initial: Saved }) {
             )}
           </fieldset>
         </form>
-        {s.id === "mesh" && isVertices(data.vertices) ? (
+        {isParts(data.parts) ? (
+          <>
+            <div className="center assemblyCenter">
+              <div className="analysisTabs">
+                {assemblies.map((t) => (
+                  <button
+                    key={t.id}
+                    disabled={busy || t === s}
+                    aria-pressed={s === t}
+                    title="Run a new case with these sections and default end conditions"
+                    onClick={() => build(t, true)}
+                  >
+                    {t.id === "thermal3d"
+                      ? "Heat flow"
+                      : t.id === "electric3d"
+                        ? "DC current"
+                        : "Mass properties"}
+                  </button>
+                ))}
+              </div>
+              <Space
+                key={current.id}
+                run={run}
+                assembly={{ data, field: s.fields.parts }}
+              />
+              {run && <Charts key={run.fingerprint} run={run} />}
+            </div>
+            {run ? (
+              <Results s={s} run={run} />
+            ) : (
+              <aside className="card sketchNote" role="status">
+                <header>
+                  <Layers />
+                  Assembly results
+                </header>
+                <p className={error ? "warning" : ""}>
+                  {error ||
+                    (busy
+                      ? "Solving the volume…"
+                      : "Run the assembly to update results. Choose another analysis to start a new case with these sections.")}
+                </p>
+              </aside>
+            )}
+          </>
+        ) : s.id === "mesh" && isVertices(data.vertices) ? (
           <>
             <div className="center">
-              <SketchView
-                vertices={data.vertices}
-                update={(vertices) => edit({ ...data, vertices })}
-                mesh={run?.result.mesh}
-                busy={busy}
-              />
+              <Spatial run={run} key={current.id}>
+                <SketchView
+                  vertices={data.vertices}
+                  update={(vertices) => edit({ ...data, vertices })}
+                  mesh={run?.result.mesh}
+                  busy={busy}
+                />
+              </Spatial>
             </div>
             {run ? (
               <Results s={s} run={run} />
@@ -530,14 +610,18 @@ function App({ solvers, initial }: { solvers: Solver[]; initial: Saved }) {
           <>
             <div className="center" key={run.fingerprint}>
               {run.result.network && isLinks(run.case.inputs.links) ? (
-                <NetworkWorkspace
-                  run={run}
-                  links={run.case.inputs.links}
-                  result={run.result.network}
-                />
+                <Spatial run={run}>
+                  <NetworkWorkspace
+                    run={run}
+                    links={run.case.inputs.links}
+                    result={run.result.network}
+                  />
+                </Spatial>
               ) : (
                 <>
-                  <Model run={run} />
+                  <Spatial run={run}>
+                    <Model run={run} />
+                  </Spatial>
                   <Charts run={run} />
                 </>
               )}
