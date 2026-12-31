@@ -4,11 +4,17 @@
 
 ![Actual Chromium session showing the computed 100 to 20 °C rod, temperature distribution and endpoint fluxes](docs/workspace.png)
 
-## Windows 11 quick start with Python 3.14
+## Portable ZIP · Windows, macOS and Linux
 
-For the ready-to-run ZIP, extract all files to a writable folder such as `C:\OpenSim`. Use standard 64-bit x86 CPython 3.14 with pip and venv. Double-click **Start-OpenSim.cmd** or run `py -3.14 start.py`. Open the address printed in the terminal when the server starts. Keep the terminal open and use Ctrl+C to stop it.
+Extract the entire ZIP into a writable folder on each computer. Install standard 64-bit CPython 3.14 with pip and venv. Use a native interpreter for your CPU. On distributions that package venv separately, install the matching 3.14 venv package. No Node.js or uv is required for the prebuilt ZIP.
 
-The ZIP includes the built interface and runtime-requirements.txt. First startup downloads hash-checked dependencies into .opensim-runtime. It keeps each Python patch version separate from older installations. Later launches with the same interpreter and requirements can run offline. No Node.js or uv is needed for this path. The development test launcher has additional requirements below.
+| System | Start in the extracted OpenSim folder | Check examples without starting the server |
+| --- | --- | --- |
+| Windows 11 | Double-click **Start-OpenSim.cmd** or run `py -3.14 start.py` | `py -3.14 start.py --check` |
+| macOS | In Terminal run `sh Start-OpenSim.command` | `sh Start-OpenSim.command --check` |
+| Linux | In a terminal run `sh Start-OpenSim.command` | `sh Start-OpenSim.command --check` |
+
+Open the address printed in the terminal. Leave it open while working. Stop with Ctrl+C. First use downloads hash-checked packages. Later starts use the local .opensim-runtime folder. Extract afresh on each device and transfer cases via JSON. Do not copy virtual environments between devices. See [platform evidence](docs/verification/README.md) for the distinction between dependency availability and native tests.
 
 ## Start from a source checkout
 

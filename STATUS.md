@@ -22,3 +22,6 @@ The Windows test launcher now targets Python 3.14 x64. A clean Linux installatio
 ## Python 3.14 ready-to-run ZIP
 
 Start-OpenSim.cmd uses the selected Python 3.14 patch in a separate environment. The prebuilt interface removes the need for Node and uv at runtime. CPython 3.14.11 passed all 72 tests on Linux. A fresh extraction installed the 16 runtime dependencies, served the interface in Chromium, and solved all three examples with Python 3.14.11. Native Windows 11 execution is still pending.
+
+## Desktop packaging
+Added a common Python 3.14 ZIP builder, Windows and POSIX launchers, packaged example checks and a CI matrix. Runtime package downloads passed on six target tags. Next: add individually verified transient heat, vibration and pipe models.

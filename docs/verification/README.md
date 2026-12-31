@@ -49,3 +49,9 @@ cp web/package*.json "$stage/web/"
 CPython 3.14.11 was the newest stable 3.14 patch listed by uv 0.14.0 and the Python Software Foundation's Windows NuGet package at packaging time. Clean Linux x64 setup and verification with this interpreter passed 65 pytest, 2 Vitest and 5 Playwright tests. A Windows-targeted pip download verified all 16 runtime wheels against lockfile hashes. Native Windows testing remains pending.
 
 To assemble the prebuilt download, use the tracked source files, add web/dist from a clean production build, and include the output of `uv export --frozen --no-dev --no-emit-project --no-header --no-annotate -o runtime-requirements.txt`. Exclude local environments and node_modules.
+
+## Desktop platform checks
+
+Python 3.14.11 pip downloaded 16 runtime wheels per target, enforcing the SHA-256 hashes exported from uv.lock. The selected platform tags were win_amd64, win_arm64, macosx_14_0_arm64, macosx_14_0_x86_64, manylinux_2_28_x86_64 and manylinux_2_28_aarch64. Linux also allowed the matching manylinux2014 compatibility tag. This checks distribution availability only. Linux x86-64 is the sole native runtime tested here. CI now specifies Ubuntu, macOS and Windows hosted runners for Python 3.14 plus a Linux 3.12 source regression. Windows hosted CI is not a Windows 11 desktop test. No remote CI run is claimed.
+
+Run `python scripts/bundle.py ../OpenSim.zip` with Git, uv, Node and npm available. The script archives committed HEAD, builds web assets in temporary storage, adds hash-locked runtime requirements and checks archive integrity. Choose a new output filename each time. No publishing is performed.

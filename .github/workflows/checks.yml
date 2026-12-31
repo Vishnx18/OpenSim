@@ -4,10 +4,14 @@ permissions:
   contents: read
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     strategy:
       matrix:
-        python: ["3.12", "3.14"]
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python: ["3.14"]
+        include:
+          - os: ubuntu-latest
+            python: "3.12"
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -28,3 +32,9 @@ jobs:
       - run: python dev.py verify
       - run: python dev.py bench
       - run: npm --prefix web audit --audit-level=high
+      - name: Check packaged runtime
+        if: matrix.python == '3.14'
+        run: |
+          python scripts/bundle.py portable.zip
+          python -m zipfile -e portable.zip packaged
+          python packaged/OpenSim/start.py --check
