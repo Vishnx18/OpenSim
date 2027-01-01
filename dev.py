@@ -13,7 +13,33 @@ npm = shutil.which("npm") or "npm"
 
 
 def command(*args: str | Path, cwd: Path = root) -> None:
-    subprocess.run(args, check=True, cwd=cwd)
+    if os.getenv("GITHUB_ACTIONS") and sys.argv[1:2] == ["verify"]:
+        # Preserve normal output and expose the failing stage in the Checks tab.
+        tail: list[str] = []
+        with subprocess.Popen(
+            args,
+            cwd=cwd,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            errors="replace",
+        ) as process:
+            if process.stdout is None:
+                raise RuntimeError("Missing command output")
+            for line in process.stdout:
+                print(line, end="", flush=True)
+                tail.append(line)
+                if len(tail) > 32:
+                    tail.pop(0)
+        if process.returncode:
+            stage = " ".join(str(a) for a in args[1:3])
+            detail = (
+                "".join(tail)[-3000:].replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+            )
+            print(f"::error title=Verification {stage}::{detail}")
+            raise subprocess.CalledProcessError(process.returncode, args)
+    else:
+        subprocess.run(args, check=True, cwd=cwd)
 
 
 def setup() -> None:

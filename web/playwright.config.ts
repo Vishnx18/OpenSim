@@ -2,6 +2,7 @@ import { defineConfig } from "@playwright/test";
 import { existsSync } from "node:fs";
 export default defineConfig({
   testDir: "tests",
+  reporter: process.env.GITHUB_ACTIONS ? [["line"], ["github"]] : "list",
   webServer: {
     command:
       process.platform === "win32"

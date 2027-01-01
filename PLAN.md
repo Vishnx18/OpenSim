@@ -68,3 +68,9 @@
 1. Select exposed faces by section and outward normal, including step ledges. Keep the original insulated defaults and exclude shared interfaces.
 2. Apply a heat-transfer coefficient and ambient temperature to each chosen group. Account for external power on both sides of each join and verify the single-film solution, equilibrium, mixed heating and cooling and area conservation.
 3. Add an editor, spatial surface fields, local samples and SI exports. Test editing, saved cases, package startup and desktop workflows before syncing.
+
+## CI, Windows and multi-material assemblies
+
+1. Isolate failures in the operating-system matrix. Report failing checks in GitHub annotations and exercise the packaged Windows launcher from a path with spaces.
+2. Fix reproduced failures without dropping checks. Verify the supported Windows Python 3.14 path on the hosted runner and separate this evidence from Windows 11 client testing.
+3. Extend the 3D builder with editable multi-material cases, per-section heat sources and hotspot inspection. Verify conservation, exported fields and assembly editing on the full matrix.

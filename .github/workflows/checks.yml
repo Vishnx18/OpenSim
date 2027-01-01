@@ -2,39 +2,54 @@ name: Checks
 on: [push, pull_request]
 permissions:
   contents: read
+env:
+  PYTHONUTF8: "1"
 jobs:
   verify:
     runs-on: ${{ matrix.os }}
     strategy:
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
         python: ["3.14"]
         include:
           - os: ubuntu-latest
             python: "3.12"
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python }}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '24'
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@v10
         with:
           version: '0.13.9'
       - run: python dev.py setup
-      - run: npx playwright install --with-deps chromium
+      - name: Install Playwright Chromium and Linux libraries
+        if: runner.os == 'Linux'
+        run: npx playwright install --with-deps --only-shell chromium
+        working-directory: web
+      - name: Install Playwright Chromium
+        if: runner.os != 'Linux'
+        run: npx playwright install --only-shell chromium
         working-directory: web
       - run: python dev.py verify
       - run: python dev.py bench
       - run: npm --prefix web audit --audit-level=high
-      - name: Check packaged runtime
+      - name: Build and check packaged runtime
         if: matrix.python == '3.14'
         run: |
           python scripts/bundle.py portable.zip
-          python -m zipfile -e portable.zip packaged
-          python packaged/OpenSim/start.py --check
+          python -m zipfile -e portable.zip "packaged app"
+          python "packaged app/OpenSim/start.py" --check
+      - name: Check Windows launcher offline
+        if: runner.os == 'Windows' && matrix.python == '3.14'
+        shell: cmd
+        env:
+          PIP_NO_INDEX: "1"
+        run: call "packaged app\OpenSim\Start-OpenSim.cmd" --check
