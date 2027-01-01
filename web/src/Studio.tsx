@@ -75,7 +75,9 @@ export default function Studio({ run, assembly, selection }: StudioProps) {
   const index = selection
     ? selection[0]
     : volume
-      ? selected
+      ? selected < -1 && !volume.surfaces?.length
+        ? -1
+        : selected
       : Math.max(0, selected);
   const model = useMemo(() => {
     if (round) return roundSolid(round, index, wire, open);
@@ -125,6 +127,12 @@ export default function Studio({ run, assembly, selection }: StudioProps) {
               }
             >
               {volume && <option value={-1}>Materials</option>}
+              {!!volume?.surfaces?.length && (
+                <>
+                  <option value={-2}>Surface flux</option>
+                  <option value={-3}>Surface temperature</option>
+                </>
+              )}
               {fields.map((f, i) => (
                 <option key={i} value={i}>
                   {f.label}
@@ -269,6 +277,17 @@ export default function Studio({ run, assembly, selection }: StudioProps) {
         <div className="cellReadout">
           <b>Section {owner + 1}</b> · {parts![owner].profile} ·{" "}
           {parts![owner].material}
+          {volume.surfaces?.map((surface) => {
+            const i = surface.cells.indexOf(cell);
+            if (i === -1) return null;
+            return (
+              <span key={surface.face}>
+                Face {surface.face} ·{" "}
+                {fmt(display(surface.temperature[i], "K"))} °C ·{" "}
+                {fmt(surface.flux[i])} W/m² out
+              </span>
+            );
+          })}
           {volume.fields
             .filter((_, i) => i < 2 || i === index)
             .map((f) => (

@@ -1,5 +1,6 @@
+import { moveFilms } from "./filmGroups";
 import { ArrowUp, ArrowDown, Copy, Plus, Split, Trash2 } from "lucide-react";
-import { fmt, type Contact, type Field, type Part } from "./data";
+import { fmt, type Contact, type Film, type Field, type Part } from "./data";
 
 export const swatches: Record<string, string> = {
   Copper: "#ce7042",
@@ -13,17 +14,22 @@ export const swatches: Record<string, string> = {
 export function PartInputs({
   parts,
   contacts,
+  films,
   field,
   update,
 }: {
   parts: Part[];
   contacts?: Contact[];
+  films?: Film[];
   field: Field;
-  update: (v: Part[], contacts?: Contact[]) => void;
+  update: (v: Part[], contacts?: Contact[], films?: Film[]) => void;
 }) {
   const materials = field.materials!,
     profiles = field.profiles!;
   const total = parts.reduce((s, p) => s + Number(p.length), 0);
+  const order = parts.map((_, i) => i + 1);
+  const remap = (sources: number[]) =>
+    films && moveFilms(films, parts.length, sources);
   const limit = parts.length >= 8;
   const joints = parts
     .slice(1)
@@ -50,6 +56,25 @@ export function PartInputs({
   };
   const example = "Copper · steel with contact";
   if (contacts) layouts[example] = layouts["Half copper · half steel"];
+  const cooled = "Steel block · cooled end";
+  const stepped = "Cooled copper · aluminium channel";
+  const presetContacts: Record<string, Contact[]> = {
+    [example]: [{ resistance: 0.0005 }],
+    [stepped]: [{ resistance: 0.00025 }],
+  };
+  const presetFilms: Record<string, Film[]> = {
+    [cooled]: [{ section: 1, face: "+X", h: 500, ambient: 20 }],
+    [stepped]: [
+      { section: 1, face: "+X", h: 250, ambient: 25 },
+      { section: 2, face: "+Y", h: 180, ambient: 20 },
+      { section: 2, face: "+Z", h: 75, ambient: 30 },
+      { section: 2, face: "+X", h: 500, ambient: 20 },
+    ],
+  };
+  if (films) {
+    layouts[cooled] = [item("Steel", "Block", 100)];
+    layouts[stepped] = layouts["Open channel"];
+  }
   return (
     <div className="assemblyInputs">
       <select
@@ -58,8 +83,8 @@ export function PartInputs({
         onChange={(e) =>
           update(
             layouts[e.target.value],
-            contacts &&
-              (e.target.value === example ? [{ resistance: 0.0005 }] : []),
+            contacts && (presetContacts[e.target.value] ?? []),
+            films && (presetFilms[e.target.value] ?? []),
           )
         }
       >
@@ -94,7 +119,8 @@ export function PartInputs({
         const reorder = (j: number) => {
           const next = parts.slice();
           [next[j], next[i]] = [next[i], next[j]];
-          update(next);
+          [order[j], order[i]] = [order[i], order[j]];
+          update(next, undefined, remap(order));
         };
         function duplicate(split: boolean) {
           const length = split ? Number(p.length) / 2 : p.length;
@@ -110,6 +136,7 @@ export function PartInputs({
               { resistance: 0 },
               ...joints.slice(i),
             ],
+            remap([...order.slice(0, i), i + 1, ...order.slice(i)]),
           );
         }
         function remove() {
@@ -121,6 +148,7 @@ export function PartInputs({
           update(
             parts.filter((_, j) => j !== i),
             contacts && next,
+            remap(order.filter((_, j) => j !== i)),
           );
         }
         return (
@@ -338,6 +366,7 @@ export function PartInputs({
           update(
             [...parts, item("Steel", "Block", 60)],
             contacts && [...joints, { resistance: 0 }],
+            remap([...order, 0]),
           )
         }
       >

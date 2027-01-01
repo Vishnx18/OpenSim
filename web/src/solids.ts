@@ -1,7 +1,7 @@
 import * as T from "three";
 import { STLExporter } from "three/examples/jsm/exporters/STLExporter.js";
 import { panelRange, thermalPalette, triangleFields } from "./triangleFields";
-import { download, type Mesh, type Part, type Volume } from "./data";
+import { download, normals, type Mesh, type Part, type Volume } from "./data";
 import { closedSurface } from "./stl";
 import { swatches } from "./Parts";
 
@@ -153,9 +153,26 @@ export function solidModel(
           v.x.findIndex((x) => x >= threshold),
         );
   const field = v.fields[index];
-  const scale = field
-    ? range(field.values, field.label, field.unit)
-    : undefined;
+  const surface = index < -1 && v.surfaces?.length;
+  const samples = new Map<number, number>();
+  const quantity = index === -2 ? "flux" : "temperature";
+  if (surface) {
+    for (const group of v.surfaces!) {
+      const side = normals.indexOf(group.face);
+      group.cells.forEach((cell, i) =>
+        samples.set(cell * 6 + side, group[quantity][i]),
+      );
+    }
+  }
+  const scale = surface
+    ? panelRange({
+        values: [...samples.values()],
+        label: quantity === "flux" ? "Surface flux" : "Surface temperature",
+        unit: quantity === "flux" ? "W/m²" : "K",
+      })
+    : field
+      ? range(field.values, field.label, field.unit)
+      : undefined;
   const gap = explode ? v.x.at(-1)! * 0.075 : 0;
   v.cells.forEach((p, i) => {
     if (p[0] < limit) existing.set(p.join(), v.parts[i]);
@@ -179,23 +196,42 @@ export function solidModel(
       [end, h, b],
       [start, h, b],
     ];
-    const color = scale
-      ? tint(scale, field.values[i])
-      : swatches[parts[owner].material];
-    for (const [[dx, dy, dz], [i0, i1, i2, i3]] of sides) {
+    const color =
+      field && scale
+        ? tint(scale, field.values[i])
+        : swatches[parts[owner].material];
+    for (const [side, [[dx, dy, dz], [i0, i1, i2, i3]]] of sides.entries()) {
       const other = existing.get([x + dx, y + dy, z + dz].join());
-      if (other === undefined || (explode && other !== owner))
-        faces.quad(points[i0], points[i1], points[i2], points[i3], color, i);
+      if (other === undefined || (explode && other !== owner)) {
+        const sample = samples.get(i * 6 + side);
+        const faceColor = surface
+          ? sample === undefined
+            ? "#dce4ed"
+            : tint(scale!, sample)
+          : color;
+        faces.quad(
+          points[i0],
+          points[i1],
+          points[i2],
+          points[i3],
+          faceColor,
+          i,
+        );
+      }
     }
   });
   return {
     object: faces.finish(wire),
     scale,
-    note: explode
-      ? "Sections separated for inspection. Calculations use joined faces."
-      : (cut < 100
-          ? "Cut at x = " + Number((v.x[limit] * 1000).toPrecision(6)) + " mm. "
-          : "") + "Click a face to inspect a cell.",
+    note: surface
+      ? "Only faces with convection are coloured. Select a cell to inspect its exposed faces."
+      : explode
+        ? "Sections separated for inspection. Calculations use joined faces."
+        : (cut < 100
+            ? "Cut at x = " +
+              Number((v.x[limit] * 1000).toPrecision(6)) +
+              " mm. "
+            : "") + "Click a face to inspect a cell.",
   };
 }
 

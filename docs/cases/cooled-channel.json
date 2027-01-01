@@ -1,0 +1,61 @@
+{
+  "schema_version": "1",
+  "solver": "thermal3d",
+  "version": "1.0.0",
+  "units": "SI",
+  "inputs": {
+    "parts": [
+      {
+        "length": 0.12,
+        "profile": "Block",
+        "material": "Copper",
+        "density": 8960.0,
+        "k": 400.0,
+        "sigma": 58000000.0
+      },
+      {
+        "length": 0.12,
+        "profile": "Channel",
+        "material": "Aluminium",
+        "density": 2700.0,
+        "k": 205.0,
+        "sigma": 35000000.0
+      }
+    ],
+    "width": 0.08,
+    "height": 0.08,
+    "resolution": "Medium",
+    "contacts": [
+      {
+        "resistance": 0.00025
+      }
+    ],
+    "films": [
+      {
+        "section": 1,
+        "face": "+X",
+        "h": 250.0,
+        "ambient": 298.15
+      },
+      {
+        "section": 2,
+        "face": "+Y",
+        "h": 180.0,
+        "ambient": 293.15
+      },
+      {
+        "section": 2,
+        "face": "+Z",
+        "h": 75.0,
+        "ambient": 303.15
+      },
+      {
+        "section": 2,
+        "face": "+X",
+        "h": 500.0,
+        "ambient": 293.15
+      }
+    ],
+    "left": 373.15
+  }
+}

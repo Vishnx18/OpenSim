@@ -1,3 +1,4 @@
+import { CoolingEditor } from "./Cooling";
 import { changeOutline, Conditions } from "./Boundary";
 import { PartInputs } from "./Parts";
 import { VertexInputs } from "./Sketch";
@@ -7,6 +8,8 @@ import {
   active,
   isParts,
   isContacts,
+  isFilms,
+  cooledEnd,
   isEdges,
   isVertices,
   isLinks,
@@ -36,6 +39,22 @@ export function Inputs({
           .filter(([, f]) => f.group === group && active(f, data))
           .map(([k, f]) => {
             const value = data[k];
+            if (cooledEnd(data, k))
+              return (
+                <p className="filmEnd" key={k}>
+                  {k === "left" ? "Left" : "Right"} end uses surface cooling.
+                </p>
+              );
+            if (k === "films" && isFilms(value) && isParts(data.parts))
+              return (
+                <CoolingEditor
+                  key={k}
+                  parts={data.parts}
+                  field={s.fields.parts}
+                  films={value}
+                  update={(films) => edit({ ...data, films })}
+                />
+              );
             if (isEdges(value))
               return (
                 <Conditions
@@ -53,11 +72,13 @@ export function Inputs({
                   contacts={
                     isContacts(data.contacts) ? data.contacts : undefined
                   }
-                  update={(parts, contacts) =>
+                  films={isFilms(data.films) ? data.films : undefined}
+                  update={(parts, contacts, films) =>
                     edit({
                       ...data,
                       [k]: parts,
                       ...(contacts ? { contacts } : {}),
+                      ...(films ? { films } : {}),
                     })
                   }
                 />

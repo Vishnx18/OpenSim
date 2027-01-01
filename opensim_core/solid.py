@@ -24,6 +24,7 @@ from .sdk import (
     choice,
     number,
 )
+from .surfaces import Film, boundaries
 
 # Profiles are read from bottom to top (+y), then left to right (+z).
 # Every pair shares a connected contact patch on the bottom row.
@@ -126,13 +127,58 @@ class Thermal(Assembly):
         max_length=7,
         json_schema_extra={"group": "Assembly", "unit": "m²·K/W", "example": []},
     )
-    left: float = number("Left temperature", "End faces", "K", 373.15, 1, 3000)
-    right: float = number("Right temperature", "End faces", "K", 293.15, 1, 3000)
+    films: list[Film] | None = Field(
+        default=None,
+        title="Surface cooling",
+        max_length=48,
+        json_schema_extra={"group": "Surface cooling", "unit": "SI", "example": []},
+    )
+    left: float | None = Field(
+        default=None,
+        ge=1,
+        le=3000,
+        title="Left temperature",
+        json_schema_extra={"group": "End faces", "unit": "K", "example": 373.15},
+    )
+    right: float | None = Field(
+        default=None,
+        ge=1,
+        le=3000,
+        title="Right temperature",
+        json_schema_extra={"group": "End faces", "unit": "K", "example": 293.15},
+    )
 
     @model_validator(mode="after")
     def check_contacts(self) -> Self:
         if self.contacts and len(self.contacts) != len(self.parts) - 1:
             raise ValueError("Provide one contact resistance per join, ordered from left to right.")
+        seen = set()
+        for film in self.films or []:
+            key = (film.section, film.face)
+            if key in seen:
+                raise ValueError(f"Only one film is allowed on section {film.section} {film.face}.")
+            seen.add(key)
+            i = film.section - 1
+            if i >= len(self.parts):
+                raise ValueError(
+                    f"Section {film.section} does not exist. Choose an existing section."
+                )
+            if film.face[1] == "X":
+                j = i + (1 if film.face == "+X" else -1)
+                if 0 <= j < len(self.parts) and not np.any(
+                    self.parts[i].face() & ~self.parts[j].face()
+                ):
+                    raise ValueError(
+                        f"No exposed faces on section {film.section} {film.face}. Choose a ledge or side."
+                    )
+        for end_key, value, name in [
+            ((1, "-X"), self.left, "left"),
+            ((len(self.parts), "+X"), self.right, "right"),
+        ]:
+            if (end_key in seen) == (value is not None):
+                raise ValueError(
+                    f"Use either a fixed {name} temperature or a film on the {name} end."
+                )
         return self
 
 
@@ -194,7 +240,8 @@ def interface_results(
     resistance: np.ndarray,
     half: np.ndarray,
     u: np.ndarray,
-    conductance: float,
+    expected: np.ndarray,
+    scale: float,
     delta: float,
     right: float,
 ) -> list[ThermalInterface]:
@@ -208,7 +255,7 @@ def interface_results(
         weights = area[patch]
         rate = g[patch] * (u[lo] - u[hi])
         net = float(rate.sum())
-        imbalance = abs(net - conductance) / conductance
+        imbalance = abs(net - expected[i]) / scale
         if not np.isfinite(imbalance) or imbalance > 1e-7:
             raise ValueError(f"Power balance failed at join {i + 1}. Reduce property contrast.")
         flux = delta * rate / weights
@@ -306,45 +353,72 @@ def solve(p: Assembly, ctx: Context) -> Result:
             g[cross] = area[cross] / (half[lo] + resistance[ids[lo]] + half[hi])
         links.append((a, b, g, area))
     a, b, g = [np.concatenate([link[j] for link in links]) for j in range(3)]
-    start = np.flatnonzero(cells[:, 0] == 0)
-    end = np.flatnonzero(cells[:, 0] == len(grid.x) - 2)
-    ends = np.r_[start, end]
-    face_g = 2 * coefficient * volume / sizes[:, 0] ** 2
+    films = (p.films or []) if isinstance(p, Thermal) else []
+    exterior = boundaries((left, right), films, lookup, cells, ids, sizes, volume, coefficient)
+    ends = np.concatenate([f.cells for f in exterior])
+    exterior_g = np.concatenate([f.g for f in exterior])
     matrix = coo_matrix(
-        (np.r_[g, g, -g, -g, face_g[ends]], (np.r_[a, b, a, b, ends], np.r_[a, b, b, a, ends])),
+        (np.r_[g, g, -g, -g, exterior_g], (np.r_[a, b, a, b, ends], np.r_[a, b, b, a, ends])),
         shape=(len(ids), len(ids)),
     ).tocsr()
-    # Solve the unit drop even at equal prescribed values, giving a finite resistance.
+    # Preserve the two-terminal unit-drop resistance at equal end temperatures.
+    # With films, shift and scale all prescribed and ambient temperatures together.
+    if films:
+        temperatures = [f.target for f in exterior]
+        base = min(temperatures)
+        delta = max(temperatures) - base
+        targets = [(t - base) / delta if delta else 0.0 for t in temperatures]
+    else:
+        base = exterior[1].target
+        delta = exterior[0].target - base
+        targets = [1.0, 0.0]
     rhs = np.zeros(len(ids))
-    rhs[start] = face_g[start]
+    for boundary, target in zip(exterior, targets, strict=True):
+        rhs[boundary.cells] += boundary.g * target
     ctx.check()
     u = spsolve(matrix, rhs)
     ctx.check()
-    inlet = face_g[start] * (1 - u[start])
-    outlet = face_g[end] * u[end]
-    conductance = float(inlet.sum())
-    if not np.isfinite(u).all() or conductance <= 0 or u.min() < -1e-8 or u.max() > 1 + 1e-8:
+    if not np.isfinite(u).all() or u.min() < -1e-8 or u.max() > 1 + 1e-8:
         raise ValueError("Conduction failed the bounded solution check. Check property contrasts.")
-    balance = abs(conductance - float(outlet.sum())) / conductance
-    residual = float(np.max(np.abs(matrix @ u - rhs))) / conductance
-    if max(balance, residual) > 1e-7:
-        raise ValueError("Flow balance failed. Reduce aspect ratios or material contrast.")
-    delta = left - right
-    values = right + delta * u
-    flow = conductance * delta
-    if isinstance(p, Thermal):
-        grid.interfaces = interface_results(
-            grid, cells, ids, links[0], resistance, half, u, conductance, delta, right
-        )
-    # Area-normal flux is zero on exposed sides. Average opposite faces for cell vectors.
+    values = base + delta * u
     flux = np.zeros((len(ids), 3))
     for d, (a, b, g, area) in enumerate(links):
         q = g * (u[a] - u[b]) / area
         flux[a, d] += q
         flux[b, d] += q
-    flux[start, 0] += inlet * sizes[start, 0] / volume[start]
-    flux[end, 0] += outlet * sizes[end, 0] / volume[end]
+
+    # Each boundary contributes once, including different faces on the same corner cell.
+    incoming = np.zeros(len(p.parts))
+    throughput = 0.0
+    conductance = 0.0
+    metrics = []
+    for boundary, target in zip(exterior, targets, strict=True):
+        indices = boundary.cells
+        outward = boundary.g * (u[indices] - target)
+        throughput += float(np.abs(outward).sum()) / 2
+        incoming -= np.bincount(ids[indices], weights=outward, minlength=len(incoming))
+        flux[indices, boundary.axis] += boundary.sign * outward / boundary.area
+        if boundary.film:
+            grid.surfaces.append(boundary.report(delta * outward))
+        elif not films and boundary.sign < 0:
+            conductance = -float(outward.sum())
+        elif films:
+            side = "Left" if boundary.sign < 0 else "Right"
+            metrics.append(measure(side + " end input", -delta * outward.sum(), "W"))
     flux *= delta / 2
+    scale = throughput if films else conductance
+    if films and delta == 0:
+        scale = 1.0  # All normalized loads are exactly zero.
+    if not np.isfinite(scale) or scale <= 0:
+        raise ValueError("Conduction failed the flow check. Check property contrasts.")
+    balance = float(abs(incoming.sum())) / scale
+    residual = float(np.max(np.abs(matrix @ u - rhs))) / scale
+    if max(balance, residual) > 1e-7:
+        raise ValueError("Flow balance failed. Reduce aspect ratios or material contrast.")
+    if isinstance(p, Thermal):
+        grid.interfaces = interface_results(
+            grid, cells, ids, links[0], resistance, half, u, incoming.cumsum(), scale, delta, base
+        )
     magnitude = np.linalg.norm(flux, axis=1)
     density = "Heat flux" if isinstance(p, Thermal) else "Current density"
     grid.fields = (
@@ -358,10 +432,20 @@ def solve(p: Assembly, ctx: Context) -> Result:
         ]
         + grid.fields
     )
-    metrics = [
-        measure(rate, flow, rate_unit),
-        measure("Resistance", 1 / conductance, "K/W" if isinstance(p, Thermal) else "Ω"),
-    ]
+    if films:
+        metrics.extend(
+            [
+                measure("Net convection out", sum(surface.power for surface in grid.surfaces), "W"),
+                measure("Film area", sum(surface.area for surface in grid.surfaces), "m²"),
+            ]
+        )
+        diagnostics.append(measure("Net power into solid", delta * incoming.sum(), "W"))
+    else:
+        flow = conductance * delta
+        metrics = [
+            measure(rate, flow, rate_unit),
+            measure("Resistance", 1 / conductance, "K/W" if isinstance(p, Thermal) else "Ω"),
+        ]
     if isinstance(p, Electric):
         metrics.append(measure("Power dissipated", flow * delta, "W"))
     metrics.append(measure("Mass", mass, "kg"))
@@ -401,6 +485,18 @@ def verify_heat() -> list[Evidence]:
     if not finite.volume:
         raise ValueError("Missing thermal volume.")
     join = finite.volume.interfaces[0]
+    block = Thermal(
+        parts=[part("Steel", "Block", 0.1)],
+        width=0.08,
+        height=0.08,
+        left=373.15,
+        resolution="Coarse",
+        films=[Film(section=1, face="+X", h=500, ambient=293.15)],
+    )
+    cooled = solve(block, Context(float("inf")))
+    if not cooled.volume:
+        raise ValueError("Missing cooling surface.")
+    film = cooled.volume.surfaces[0]
     return [
         reference("Two layers in series", r.metrics[0].value, q, "W", 1e-9),
         reference(
@@ -413,6 +509,9 @@ def verify_heat() -> list[Evidence]:
         reference("Two layers with contact", finite.metrics[0].value, 64, "W", 1e-9),
         reference("Surface temperature jump", join.left - join.right, 15, "K", 1e-9),
         reference("Interface power balance", join.power, finite.metrics[0].value, "W", 1e-9),
+        reference("End film heat loss", film.power, 128, "W", 1e-9),
+        reference("End film surface temperature", film.mean_temperature, 333.15, "K", 1e-9),
+        reference("Film power balance", film.power, cooled.metrics[0].value, "W", 1e-9),
     ]
 
 
@@ -458,10 +557,10 @@ thermal = Solver[Thermal](
     name="3D heat conduction",
     example="Two-part heat sink",
     method=METHOD,
-    equations="∇·(k∇T) = 0, q = −k∇T. At each join, T_left − T_right = qₓ R″.",
-    assumptions="Steady conduction with fixed ends, insulated sides, no sources and constant isotropic properties. Uniform contact resistance per join on overlapping faces only. Illustrative materials.",
+    equations="∇·(k∇T) = 0, q = −k∇T. At each join, T_left − T_right = qₓ R″. Surface flux qₙ = h(Tₛ − T∞).",
+    assumptions="Steady conduction. Ends are fixed unless assigned a film. Unassigned sides are insulated. Uniform film per section and normal, including cavity walls. No radiation or sources. Constant isotropic properties. Uniform contact resistance per join on overlapping faces only. Illustrative materials.",
     conventions=DIRECTIONS
-    + " Positive heat flow goes to the right. R″ in m²·K/W defaults to zero (ideal contact).",
+    + " Axial heat flow is positive to the right. Film power is positive outwards. Fixed end power is positive inwards. R″ in m²·K/W defaults to zero (ideal contact).",
     model=Thermal,
     solve=solve,
     verify=verify_heat,

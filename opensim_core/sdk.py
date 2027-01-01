@@ -122,6 +122,20 @@ class ThermalInterface(Strict):
     faces: list[ContactFace]
 
 
+class FilmSurface(Strict):
+    """Per-film summary and aligned cell IDs, areas, temperatures and outward fluxes."""
+
+    section: int
+    face: str
+    area: float
+    mean_temperature: float
+    power: float
+    cells: list[int]
+    areas: list[float]
+    temperature: list[float]
+    flux: list[float]
+
+
 class Volume(Strict):
     """Rectilinear face coordinates, occupied cell indices and zero-based part IDs."""
 
@@ -132,6 +146,7 @@ class Volume(Strict):
     parts: list[int]
     fields: list[CellField]
     interfaces: list[ThermalInterface] = []
+    surfaces: list[FilmSurface] = []
 
 
 class Result(Strict):

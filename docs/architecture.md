@@ -26,3 +26,7 @@ Convection extends the existing thermal polygon case with a new edge kind and an
 ## ADR 005 · Thermal interfaces
 
 Keep contact properties in the thermal case, ordered by join from left to right. Material presets and the shared geometry remain independent of the quality of a joint. Omitted settings preserve existing ideal-contact cases. Use the same finite-volume face conductance in the matrix, flux reconstruction and patch output. Store interface samples separately from cell-centred fields so that a temperature jump retains both limiting values at one physical coordinate. The browser displays the server samples and exports them without a second solver.
+
+## ADR 006 · Surface cooling
+
+Store optional film conditions in the 3D thermal case, indexed by section and outward normal. The server finds exposed faces on the occupied volume grid. A film replaces the fixed temperature at a selected end. For each shared patch keep the section contact law unchanged. Use a separate boundary sample collection for surface temperature and normal flux so the spatial viewer can colour actual faces even when a cut or exploded gap reveals a previously hidden cell. Retain the unit-drop solve for cases with two prescribed ends and no films.

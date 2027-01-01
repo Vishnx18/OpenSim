@@ -70,3 +70,39 @@ test("STL rejects open surfaces and precision loss in very thin geometry", () =>
   f.triangle([0, 0, 0], [0, 1, 0], [1, 0, 0], "#5281aa");
   expect(solidBytes({ object: f.finish(false), note: "" })).toBeNull();
 });
+
+test("surface fields tint only actual film faces, including in exploded and cut views", async () => {
+  const { solidModel } = await import("./solids");
+  const { volume, parts } = cubePair([1, 0, 0]);
+  const surface = {
+    section: 2,
+    face: "+X" as const,
+    cells: [1],
+    areas: [1],
+    area: 1,
+    temperature: [351],
+    mean_temperature: 351,
+    flux: [500],
+    power: 500,
+  };
+  for (const cut of [50, 100]) {
+    const model = solidModel(
+      { ...volume, surfaces: [surface] },
+      parts,
+      -2,
+      true,
+      cut,
+      false,
+    );
+    const color = (model.object.children[0] as Mesh).geometry.getAttribute(
+      "color",
+    );
+    const grey = color.getX(0);
+    const tinted = Array.from({ length: color.count }, (_, i) => i).filter(
+      (i) => color.getX(i) !== grey,
+    );
+    expect(tinted.length).toBe(cut === 50 ? 0 : 6);
+    expect(model.scale?.unit).toBe("W/m²");
+    dispose(model.object);
+  }
+});

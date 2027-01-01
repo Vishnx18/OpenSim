@@ -1,3 +1,4 @@
+import { SurfaceResults } from "./Cooling";
 import { Interfaces } from "./Interfaces";
 import { CircularWorkspace } from "./CircularView";
 import { isCircular } from "./circular";
@@ -571,6 +572,12 @@ function App({ solvers, initial }: { solvers: Solver[]; initial: Saved }) {
                 run={run}
                 assembly={{ data, field: s.fields.parts }}
               />
+              {!!run?.result.volume?.surfaces?.length && (
+                <SurfaceResults
+                  surfaces={run.result.volume.surfaces}
+                  count={data.parts.length}
+                />
+              )}
               {run?.result.volume && (
                 <Interfaces
                   key={"contacts-" + run.fingerprint}

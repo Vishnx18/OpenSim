@@ -62,3 +62,9 @@
 1. Keep ideal contact as the default and add one optional area-specific resistance per join, applied only on overlapping faces.
 2. Reconstruct temperatures on both sides and check power across each join. Verify the two-layer solution, equal and reversed temperatures, stepped profiles and multiple interfaces.
 3. Expose the settings, patch map, local probes and exports. Exercise editing, import, analysis transfer, packaging and numerical regression checks on Python 3.14.
+
+## Convection on exposed 3D surfaces
+
+1. Select exposed faces by section and outward normal, including step ledges. Keep the original insulated defaults and exclude shared interfaces.
+2. Apply a heat-transfer coefficient and ambient temperature to each chosen group. Account for external power on both sides of each join and verify the single-film solution, equilibrium, mixed heating and cooling and area conservation.
+3. Add an editor, spatial surface fields, local samples and SI exports. Test editing, saved cases, package startup and desktop workflows before syncing.

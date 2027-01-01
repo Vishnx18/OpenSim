@@ -1,5 +1,9 @@
 # Local verification record · 0.1.0a1
 
+## 3D surface cooling
+
+The [cooling report](cooling-checks.md) records all 68 numerical comparisons and [raw measurements](cooling-measurements.txt). The clean CPython 3.14.11 build on Linux x86-64 passed 355 pytest, 18 Vitest and 38 Chromium tests. The Windows static check passed on 46 files. Browser checks cover cooling both halves independently, moving sections, a blocked surface, case restoration, SI exports, changing analysis, the surface field menu and widths down to 360 px. Native Windows, macOS and ARM64 remain unverified.
+
 ## Thermal contacts
 
 The [thermal contact report](contact-checks.md) records all 65 numerical comparisons and [raw measurements](contact-measurements.txt). A clean source export passed 318 pytest, 15 Vitest and 35 Chromium tests on CPython 3.14.11 and Linux x86-64. The Windows static check passed on 44 files. Browser checks cover the preset, SI exports, edits, case restoration, contact maps, switching analyses and widths down to 360 px. The initial tests exposed a stale contact panel after a preset change and a misplaced probe. Both were corrected and are covered by regression tests. Native Windows, macOS and ARM64 remain unverified.

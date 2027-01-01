@@ -163,25 +163,39 @@ At constrained nodes the entries of K T − F are the powers supplied by the tem
 
 ## Configurable 3D assemblies
 
-A section is a straight extrusion along +X of a binary Y–Z profile. Read a mask from the bottom row up, increasing Z within each row. Width and height define a common envelope. Every filled profile square must be reachable from any other filled square in that section via shared edges. Neighbouring sections must overlap through at least one filled square. Only shared area transmits heat or current. The remaining step faces are insulated.
+A section is a straight extrusion along +X of a binary Y–Z profile. Read a mask from the bottom row up, increasing Z within each row. Width and height define a common envelope. Every filled profile square must be reachable from any other filled square in that section via shared edges. Neighbouring sections must overlap through at least one filled square. Only shared area transmits heat or current. The remaining step faces are insulated unless assigned thermal convection.
 
 A coarse, medium or fine mesh has n = 4, 8 or 12 subdivisions per section on each axis. Each occupied cell has length Lᵢ/n, height H/n and width W/n. The grid conforms exactly to the 4 × 4 profiles, including holes. Different lengths give nonuniform X spacing. The cross-section mean at a given X is the arithmetic mean over occupied cells there because those cells have equal area.
 
 ### Heat flow and direct current
 
-Solve ∇·(a∇u) = 0. In the thermal model u is temperature in K and a is conductivity k in W/(m·K). In the electrical model u is potential in V and a is conductivity σ in S/m. Properties are constant in each section. The left and right ends have prescribed values. The electrical right end is 0 V. Side boundaries have zero normal flux. DC conduction assumes ideal contacts. The thermal solver accepts finite contact resistance. Both models omit radiation, convection, internal sources and thermal feedback from current flow.
+Solve ∇·(a∇u) = 0. In the thermal model u is temperature in K and a is conductivity k in W/(m·K). In the electrical model u is potential in V and a is conductivity σ in S/m. Properties are constant in each section. By default the left and right ends have prescribed values. The electrical right end is 0 V. Unassigned sides have zero normal flux. DC conduction assumes ideal contacts. The thermal solver accepts finite contact resistance and convection on exposed surfaces. Both models omit radiation, internal sources and thermal feedback from current flow.
 
-Each internal face with area A connects cell centres at half-cell distances dᵢ and dⱼ from the face. Its conductance is G = A/(dᵢ/aᵢ + R″ + dⱼ/aⱼ). R″ is zero inside each section and for all DC faces. The signed flow from i to j is G(uᵢ − uⱼ). A prescribed boundary contributes G = A aᵢ/dᵢ. Each interior flux enters the two neighbours with opposite signs. The solver assembles a sparse symmetric system and solves for a unit drop before scaling to the requested end values. This retains a finite resistance for equal end values. The relative end-flow imbalance and largest absolute algebraic residual, both normalized by the unit-drop inlet flow, must be below or equal to 10⁻⁷.
+Each internal face with area A connects cell centres at half-cell distances dᵢ and dⱼ from the face. Its conductance is G = A/(dᵢ/aᵢ + R″ + dⱼ/aⱼ). R″ is zero inside each section and for all DC faces. The signed flow from i to j is G(uᵢ − uⱼ). A prescribed boundary contributes G = A aᵢ/dᵢ. Each interior flux enters the two neighbours with opposite signs. Without convection the solver assembles a sparse symmetric system and solves for a unit drop before scaling to the requested end values. This retains a finite resistance for equal end values. The relative end-flow imbalance and largest absolute algebraic residual, both normalized by the unit-drop inlet flow, must be below or equal to 10⁻⁷.
 
 The net heat rate or current is positive toward +X. Resistance is the reciprocal of the unit-drop flow. Electrical power is I ΔV. Face flux densities along positive coordinate axes are averaged in opposite pairs to estimate cell vectors. Inspect the vector components for direction. The magnitude field is nonnegative. The conservative boundary integral determines net flow. The example electrical current is an ideal calculation, with no safety or ampacity check.
 
 ### Thermal contact
 
-R″ is the prescribed area-specific resistance of one join in m²·K/W. A zero value means ideal contact. The resistance applies only to shared faces normal to X. The unpaired ledges are insulated. Each interface has zero thickness and heat capacity. The model does not predict resistance from clamping pressure, roughness, temperature, an air gap or a bond layer. Use a separate material section for a layer with finite thickness.
+R″ is the prescribed area-specific resistance of one join in m²·K/W. A zero value means ideal contact. The resistance applies only to shared faces normal to X. The unpaired ledges can exchange heat through a film. Each interface has zero thickness and heat capacity. The model does not predict resistance from clamping pressure, roughness, temperature, an air gap or a bond layer. Use a separate material section for a layer with finite thickness.
 
-For a face between left cell i and right cell j, qₓ = G(Tᵢ − Tⱼ)/A. Extrapolating through each half cell gives Tₗ = Tᵢ − qₓdᵢ/kᵢ and Tᵣ = Tⱼ + qₓdⱼ/kⱼ. Their jump is qₓR″. Computing the jump directly preserves small values near ideal contact. Temperatures and jumps in the summary are area averages over the shared faces only. Total power is ΣqₓA. Compare each join's signed unit-drop power with the inlet and divide the absolute difference by the positive unit-drop inlet power. The tolerance is 10⁻⁷ even at equal applied temperatures.
+For a face between left cell i and right cell j, qₓ = G(Tᵢ − Tⱼ)/A. Extrapolating through each half cell gives Tₗ = Tᵢ − qₓdᵢ/kᵢ and Tᵣ = Tⱼ + qₓdⱼ/kⱼ. Their jump is qₓR″. Computing the jump directly preserves small values near ideal contact. Temperatures and jumps in the summary are area averages over the shared faces only. Total power is ΣqₓA. Without convection, compare each join's signed unit-drop power with the inlet and divide the absolute difference by the positive unit-drop inlet power. The tolerance is 10⁻⁷ even at equal applied temperatures.
 
 For two blocks with uniform area A, Q = (T₀ − T₁)A/(L₁/k₁ + R″ + L₂/k₂). At a change in shape the flux varies over the shared patch. Refine the mesh when interpreting local results near a corner. The [verification report](verification/contact-checks.md) compares integrated power and both surface temperatures.
+
+### Surface convection
+
+A surface group contains the exposed cell faces with a specified outward normal in one section. Determine exposure using the complete occupied grid. Each absent neighbour contributes a face. In particular, a hollow profile includes its inner walls. The idealised fluid bath is assumed to reach all assigned faces, including any enclosed voids. For a face of area A, half-cell distance d and conductivity k, a film coefficient h and fluid temperature T∞ give
+
+- Conductance G = A/(d/k + 1/h) in W/K.
+- Outward power Q = G(Tᵢ − T∞) in W, where Tᵢ is the cell centre temperature.
+- Surface temperature Tₛ = T∞ + Q/(Ah) and outward flux qₙ = Q/A.
+
+Add G to the cell diagonal and G T∞ to the load, once per face. An end film replaces its prescribed temperature. Opposite boundary fluxes use the outward normal sign when constructing Cartesian cell vectors. Each surface mean weights temperatures by area. A negative Q means heat enters from the fluid.
+
+With convection the solver scales all prescribed temperatures together between their minimum and maximum. If they are identical the field is uniform and all rates are zero. Otherwise the balance scale is half the sum of the absolute boundary face powers, including fixed ends. The net power imbalance, maximum cell residual and each interface error divided by this scale must be at most 10⁻⁷. The expected axial power through a join equals the total external power entering every section to its left, including losses and gains on ledges. This allows different power at successive joins. The result reports fixed-end inputs and net outward film power separately. There is no single two-terminal resistance for multiple fluid baths.
+
+The coefficients and fluid temperatures are prescribed independently of the solid. No airflow, radiation, evaporation or temperature-dependent material behaviour is solved. Use the [refinement study](verification/cooling-checks.md) before interpreting local gradients near corners.
 
 ### Mass properties
 

@@ -2,6 +2,21 @@
 
 **0.1.0a1 · unreleased · provisional name.** Build a model in your browser, run a numerical or analytical calculation locally, inspect its assumptions and export the case or the entire run. No account, paid services, cloud computation or telemetry. Designed for teaching and exploration. Engineering decisions require independent review.
 
+## Cool individual surfaces in 3D
+
+Open **3D builder → Replace assembly → Steel block · cooled end**. At the default dimensions and 100 °C left end, select **Run simulation**. With a 500 W/(m²·K) coefficient and 20 °C air, the right surface reaches **60 °C** and releases **128 W**. Set the ambient to 180 °C to reverse the flow. The surface table now shows −128 W.
+
+Choose **Cooled copper · aluminium channel** or import [cooled-channel.json](docs/cases/cooled-channel.json) from **Case library**. Select **Surface flux** or **Surface temperature** in the 3D field menu. Coloured faces have convection. Grey faces include fixed ends, insulated faces and newly revealed cuts or contacts. Click a cell to read its exposed film samples. **Explode** shows the uncovered copper ledge next to the aluminium channel.
+
+![Computed outward flux on four cooled surfaces and the remaining thermal contact](docs/surface-cooling.png)
+
+- Use **Surface cooling → Add cooling surface** for each section and outward direction. The group covers every exposed face in that direction, including walls inside cavities. A step ledge covers only the area outside the adjacent profile. Shared faces retain their contact resistance.
+- Enter the fluid temperature in °C and a coefficient in W/(m²·K). A film on the left or right end replaces that fixed temperature. Removing the film restores a fixed end. Check the temperature before running again.
+- To use different cooling on two halves, add a **Top (+Y)** film and split the section. The halves start with identical side settings. Change either one and run. When reordering, side settings follow their section and end conditions stay at the assembly ends. A ledge retains its setting only while the same neighbours meet in the same order.
+- The table reports outward power, area and mean surface temperature per group. The run manifest and CSV include individual face samples in SI. The 3D model assumes prescribed ambient temperatures and coefficients. It does not calculate the surrounding fluid flow.
+
+[Single-block case](docs/cases/end-film.json) · [Verification and mesh refinement](docs/verification/cooling-checks.md) · [Surface model](docs/theory.md#surface-convection)
+
 ## Measure heat flow between parts
 
 Choose **3D builder → Replace assembly → Copper · steel with contact**. Leave the 100 °C and 20 °C end temperatures unchanged and select **Run simulation**. For these two blocks, a contact resistance of 0.0005 m²·K/W gives **160 W** and a **12.5 K** jump. Change the resistance to zero and run again. The jump vanishes and heat flow increases to about 189.63 W.

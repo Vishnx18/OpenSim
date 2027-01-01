@@ -185,3 +185,43 @@ test("omitted contacts preserve ideal cases and edited resistances keep SI preci
     "join 1",
   );
 });
+
+test("film edits preserve exact ambient temperatures and only omit a cooled end", () => {
+  const s = {
+    fields: {
+      films: { example: [] },
+      left: { unit: "K", example: 320 },
+      right: { unit: "K", example: 300 },
+      parts: {
+        example: [
+          { material: "Steel", length: 0.1, density: 7850, k: 50, sigma: 6e6 },
+        ],
+      },
+    },
+  } as unknown as Solver;
+  const ambient = 283.1234567891234;
+  const original = {
+    films: [{ section: 1, face: "+X" as const, h: 50, ambient }],
+  };
+  const data = form(s, original);
+  const inputs = makeCase(s, data, original).inputs;
+  expect(inputs.films).toEqual(original.films);
+  expect(inputs.right).toBeUndefined();
+  expect(inputs.left).toBe(320);
+  expect(makeCase(s, { ...data, films: [] }).inputs.right).toBe(300);
+});
+test("splitting keeps the external ends and applies a ledge only to its contact pair", async () => {
+  const { moveFilms } = await import("./filmGroups");
+  const rows = [
+    { section: 1, face: "-X" as const, h: 25, ambient: 5 },
+    { section: 1, face: "+X" as const, h: 55, ambient: 25 },
+    { section: 2, face: "+X" as const, h: 50, ambient: 20 },
+  ];
+  expect(moveFilms(rows, 2, [1, 1, 2]).map((f) => f.section)).toEqual([
+    1, 2, 3,
+  ]);
+  expect(moveFilms(rows, 2, [2, 1]).map((f) => f.h)).toEqual([25, 50]);
+  expect(moveFilms(rows, 2, [1, 2, 0]).map((f) => f.section)).toEqual([
+    1, 1, 3,
+  ]);
+});

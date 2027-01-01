@@ -1,0 +1,30 @@
+{
+  "schema_version": "1",
+  "solver": "thermal3d",
+  "version": "1.0.0",
+  "units": "SI",
+  "inputs": {
+    "parts": [
+      {
+        "length": 0.1,
+        "profile": "Block",
+        "material": "Steel",
+        "density": 7850.0,
+        "k": 50.0,
+        "sigma": 6000000.0
+      }
+    ],
+    "width": 0.08,
+    "height": 0.08,
+    "resolution": "Medium",
+    "films": [
+      {
+        "section": 1,
+        "face": "+X",
+        "h": 500.0,
+        "ambient": 293.15
+      }
+    ],
+    "left": 373.15
+  }
+}

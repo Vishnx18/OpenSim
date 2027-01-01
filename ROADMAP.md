@@ -5,5 +5,6 @@
 - Delivered steady conduction on sketched polygon meshes with labelled edges, triangular finite elements, convergence checks and temperature and flux exports.
 - Delivered convection on individual polygon edges, a searchable library, three stress models for circular parts, pin fin cooling, pipe insulation and flow through concentric annuli.
 - Delivered area-specific thermal resistance at 3D joins with two-sided surface temperatures, local flux probes and a power balance on each contact patch.
-- Next proposed increment is convection on exposed 3D surfaces. Verify a uniform-temperature equilibrium, a one-dimensional film boundary and total power on the exposed area of a stepped assembly.
+- Delivered independent convection on exposed 3D face groups, surface fields, signed heat loss and power balance through the remaining shared area.
+- Next proposed increment is internal heat generation by section. Verify a uniformly heated slab, unequal source strengths and conservation across contacts and cooling surfaces.
 - Later proposals require individual decisions and evidence. Consider multi-mode vibrations, developing flows and fitting losses, constrained sweeps and uncertainty-aware calibration. Require validated properties before more cycles. Geometry adapters must distinguish imported surfaces from computational meshes. No general CAD solver, GPU numerical solver, digital twins or distributed service is currently provided.

@@ -1945,3 +1945,61 @@ nav .builderNav {
     grid-row: 1;
   }
 }
+.films,
+.filmEnd,
+.surfaceResults p {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.films select {
+  width: 100%;
+  font-size: 12px;
+}
+.filmRow {
+  padding: 8px 10px 10px;
+  border: 1px solid #c4e0eb;
+  border-radius: 9px;
+  background: #f2fafc;
+  margin: 9px 0;
+}
+.filmRow > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: #18546b;
+}
+.filmRow button {
+  height: 24px;
+  padding: 3px;
+}
+.filmRow label {
+  margin-top: 6px;
+  font-size: 12px;
+}
+.filmRow .number {
+  width: 61%;
+  min-width: 130px;
+  flex-grow: 1;
+  height: 31px;
+}
+.filmRow .number span {
+  white-space: nowrap;
+}
+.filmRow [role="alert"] {
+  color: #a53719;
+}
+.surfaceResults p {
+  margin: 12px 16px;
+}
+.surfaceResults table {
+  font-variant-numeric: tabular-nums;
+}
+.surfaceResults :is(th, td) {
+  padding: 10px;
+  white-space: nowrap;
+}
+.surfaceResults td:last-child {
+  color: #0b6470;
+  font-weight: 650;
+}

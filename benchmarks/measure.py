@@ -175,6 +175,24 @@ def measure() -> None:
                 max(j.relative_imbalance for j in joins),
             )
 
+    for name in ("end-film", "cooled-channel"):
+        assembly = Case.model_validate_json(Path(f"docs/cases/{name}.json").read_bytes())
+        print(name, "resolution | input W | losses W | join powers W | absolute imbalance W")
+        for resolution in ("Coarse", "Medium", "Fine"):
+            assembly.inputs["resolution"] = resolution
+            result = calculate(assembly).result
+            if not result.volume:
+                raise ValueError("Missing cooling surface data.")
+            losses = [f.power for f in result.volume.surfaces]
+            supplied = result.metrics[0].value
+            print(
+                resolution,
+                supplied,
+                losses,
+                [j.power for j in result.volume.interfaces],
+                abs(supplied - sum(losses)),
+            )
+
 
 if __name__ == "__main__":
     measure()

@@ -140,6 +140,14 @@ export function Guide() {
         3D view to compare the two surfaces.
       </p>
       <p>
+        To cool a part, choose a section and face direction in Surface cooling.
+        Set its ambient temperature and heat transfer coefficient. Adding a film
+        to an end replaces its fixed temperature. Side settings follow the part
+        when you split or reorder it. Ledge settings apply only while the same
+        neighbours touch. Remove any condition flagged as covered after a
+        profile change. Positive convection power leaves the part.
+      </p>
+      <p>
         Run to inspect the volume fields. Drag to orbit, scroll to zoom and
         click faces to sample cells. Cutaway and Explode affect the view only.
         Choose the entire assembly or one section for STL in mm. If two profiles

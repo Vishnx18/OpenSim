@@ -38,6 +38,25 @@ export type Part = Properties & {
   mask?: string;
   material: string;
 };
+export const normals = ["-X", "+X", "-Y", "+Y", "-Z", "+Z"] as const;
+export type Normal = (typeof normals)[number];
+export type Film = {
+  section: number;
+  face: Normal;
+  h: number | string;
+  ambient: number | string;
+};
+export type FilmSurface = {
+  section: number;
+  face: Normal;
+  power: number;
+  area: number;
+  mean_temperature: number;
+  cells: number[];
+  areas: number[];
+  temperature: number[];
+  flux: number[];
+};
 export type Contact = { resistance: number | string };
 export type ContactFace = {
   y: number;
@@ -65,12 +84,28 @@ export type Volume = {
   cells: [number, number, number][];
   parts: number[];
   interfaces?: ThermalInterface[];
+  surfaces?: FilmSurface[];
   fields: { label: string; unit: string; values: number[] }[];
 };
 export type Data = Record<
   string,
-  number | string | Link[] | Vertex[] | Part[] | Boundary[] | Contact[]
+  number | string | Link[] | Vertex[] | Part[] | Boundary[] | Contact[] | Film[]
 >;
+export function isFilms(value: Data[string]): value is Film[] {
+  return Array.isArray(value) && (!value.length || "face" in value[0]);
+}
+export function cooledEnd(data: Data, key: string) {
+  const { parts, films } = data;
+  return (
+    isParts(parts) &&
+    isFilms(films) &&
+    films.some(
+      (f) =>
+        (key === "left" && f.face === "-X" && f.section === 1) ||
+        (key === "right" && f.face === "+X" && f.section === parts.length),
+    )
+  );
+}
 export function isContacts(value: Data[string]): value is Contact[] {
   return Array.isArray(value) && (!value.length || "resistance" in value[0]);
 }
@@ -222,6 +257,11 @@ export function form(s: Solver, inputs: Data = {}): Data {
   return Object.fromEntries(
     Object.entries(s.fields).map(([key, f]) => {
       const v = inputs[key] ?? f.example;
+      if (isFilms(v))
+        return [
+          key,
+          v.map((f) => ({ ...f, ambient: display(Number(f.ambient), "K") })),
+        ];
       if (isContacts(v)) return [key, v];
       if (isEdges(v))
         return [
@@ -253,9 +293,37 @@ export function form(s: Solver, inputs: Data = {}): Data {
 export function makeCase(s: Solver, data: Data, original: Data = {}): Case {
   const inputs: Data = {};
   for (const [key, f] of Object.entries(s.fields)) {
-    if (!active(f, data)) continue;
+    if (!active(f, data) || cooledEnd(data, key)) continue;
     const v = data[key];
     if (v === "") throw Error(f.title + " is required");
+    if (isFilms(v)) {
+      const old = original[key];
+      if (v.length || old)
+        inputs[key] = v.map(({ section, face, h, ambient }) => {
+          if (
+            h === "" ||
+            ambient === "" ||
+            !Number.isFinite(Number(h)) ||
+            !Number.isFinite(Number(ambient))
+          )
+            throw Error(
+              "Complete the cooling settings on section " +
+                section +
+                " " +
+                face +
+                ".",
+            );
+          const prev = isFilms(old)
+            ? old.find((a) => a.section === section && a.face === face)
+            : undefined;
+          const temp =
+            prev && display(Number(prev.ambient), "K") === ambient
+              ? prev.ambient
+              : si(Number(ambient), "K");
+          return { section, face, h: Number(h), ambient: temp };
+        });
+      continue;
+    }
     if (isContacts(v)) {
       if (v.length || original[key])
         inputs[key] = v.map(({ resistance }, i) => {
@@ -364,7 +432,31 @@ export function csv(run: Run) {
   ];
   const base = [run.case.solver, run.case.version, run.fingerprint];
   for (const [k, v] of Object.entries(run.case.inputs)) {
-    if (isContacts(v)) {
+    if (isFilms(v)) {
+      for (const film of v) {
+        const name = "film " + film.section + " " + film.face + " input";
+        rows.push(
+          [
+            ...base,
+            name,
+            "Ambient temperature",
+            "K",
+            String(film.ambient),
+            "",
+            "",
+          ],
+          [
+            ...base,
+            name,
+            "Heat transfer coefficient",
+            "W/(m²·K)",
+            String(film.h),
+            "",
+            "",
+          ],
+        );
+      }
+    } else if (isContacts(v)) {
       v.forEach((contact, i) =>
         rows.push([
           ...base,
@@ -544,6 +636,52 @@ export function csv(run: Run) {
     rows.slice(1).forEach((row) => row.push("", "", "", "", ""));
     const mid = (axis: number[], i: number) =>
       String((axis[i] + axis[i + 1]) / 2);
+    v.surfaces?.forEach((surface) => {
+      const name = "film " + surface.section + " " + surface.face;
+      for (const [label, unit, value] of [
+        ["Exposed area", "m²", surface.area],
+        ["Mean surface temperature", "K", surface.mean_temperature],
+        ["Outward power", "W", surface.power],
+      ] as const)
+        rows.push([
+          ...base,
+          name,
+          label,
+          unit,
+          String(value),
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          String(surface.section),
+        ]);
+      surface.cells.forEach((cell, i) => {
+        const coords = v.cells[cell].flatMap((n, d) => {
+          const axis = [v.x, v.y, v.z][d];
+          const position =
+            "XYZ"[d] === surface.face[1]
+              ? String(axis[n + (surface.face[0] === "+" ? 1 : 0)])
+              : mid(axis, n);
+          return [position, "m"];
+        });
+        for (const [label, unit, value] of [
+          ["Face area", "m²", surface.areas[i]],
+          ["Surface temperature", "K", surface.temperature[i]],
+          ["Outward heat flux", "W/m²", surface.flux[i]],
+        ] as const)
+          rows.push([
+            ...base,
+            name + " cell " + cell,
+            label,
+            unit,
+            String(value),
+            ...coords,
+            String(surface.section),
+          ]);
+      });
+    });
     v.interfaces?.forEach((join, i) => {
       const section = "join " + (i + 1);
       const at = [String(join.x), "m"];

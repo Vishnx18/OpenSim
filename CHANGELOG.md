@@ -23,3 +23,5 @@ Added steady heat conduction on custom polygon meshes with selectable edge condi
 Added convection on individual sketch edges with ambient temperature, heat transfer coefficient and signed film power. Added pin fin cooling, pipe insulation, shaft torsion, thick cylinder stress, rotating disk stress and laminar annular flow. Each new circular model includes an interactive profile, linked chart, 3D cutaway and full-size STL export. The example catalog supports search and discipline filters.
 
 Added independent thermal resistance at up to seven 3D joins. The contact map shows local heat flux, temperature jump and both surface temperatures. Run JSON and CSV retain the face samples. Existing thermal cases use ideal contact by default.
+
+Added 3D convection by section and outward direction, including steps, end faces and tube walls. Surface flux and temperature views, face probes, SI downloads and two editable cases use the same boundary rates as the energy balance.
