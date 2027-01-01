@@ -17,12 +17,14 @@ export function PartInputs({
   parts,
   contacts,
   films,
+  driven,
   field,
   update,
 }: {
   parts: Part[];
   contacts?: Contact[];
   films?: Film[];
+  driven: boolean;
   field: Field;
   update: (v: Part[], contacts?: Contact[], films?: Film[]) => void;
 }) {
@@ -51,6 +53,11 @@ export function PartInputs({
       item("Steel", "Block"),
     ],
     "Open channel": [item("Copper", "Block"), item("Aluminium", "Channel")],
+    "Nichrome bridge": [
+      item("Copper", "Block", 80),
+      item("Nichrome", "Step", 80),
+      item("Copper", "Block", 80),
+    ],
     "Hollow join": [item("Brass", "Tube"), item("Copper", "Block")],
     "Three-part beam": [
       item("Steel", "Block", 60),
@@ -90,7 +97,7 @@ export function PartInputs({
       { section: 2, face: "+X", h: 500, ambient: 20 },
     ],
   };
-  if (films) {
+  if (films && !driven) {
     layouts[heater] = [
       item("Copper", "Block", 60),
       { ...item("Nichrome", "Block", 40), power: 60 },
@@ -101,6 +108,8 @@ export function PartInputs({
       item("Copper", "Block", 60),
       { ...item("Steel", "Channel", 100), power: 70 },
     ];
+  }
+  if (films) {
     layouts[cooled] = [item("Steel", "Block", 100)];
     layouts[stepped] = layouts["Open channel"];
   }
@@ -138,7 +147,7 @@ export function PartInputs({
       </div>
       <div className="partCaption">
         <span>Left → right</span>
-        {films && <b>{fmt(heat)} W</b>}
+        {films && <b>{driven ? "DC" : fmt(heat) + " W"}</b>}
         <b>{fmt(total)} mm</b>
       </div>
       <div className="splitRatio">
@@ -315,7 +324,7 @@ export function PartInputs({
                 <span>mm</span>
               </div>
             </label>
-            {films && (
+            {films && !driven && (
               <label>
                 Internal heat
                 <div className="number">
@@ -373,7 +382,9 @@ export function PartInputs({
               <button
                 aria-label={"Split section " + (i + 1)}
                 title={
-                  "Split length and heat " +
+                  (driven
+                    ? "Split length and recompute DC losses "
+                    : "Split length and heat ") +
                   splitAt +
                   "% / " +
                   (100 - splitAt) +
@@ -382,7 +393,7 @@ export function PartInputs({
                 type="button"
                 disabled={
                   limit ||
-                  p.power === "" ||
+                  (!driven && p.power === "") ||
                   Number(p.length) * Math.min(splitAt, 100 - splitAt) < 500
                 }
                 onClick={() => duplicate(true)}

@@ -1,0 +1,38 @@
+{
+  "schema_version": "1",
+  "solver": "electric3d",
+  "version": "1.0.0",
+  "units": "SI",
+  "inputs": {
+    "parts": [
+      {
+        "length": 0.08,
+        "profile": "Block",
+        "material": "Copper",
+        "density": 8960.0,
+        "k": 400.0,
+        "sigma": 58000000.0
+      },
+      {
+        "length": 0.08,
+        "profile": "Step",
+        "material": "Nichrome",
+        "density": 8400.0,
+        "k": 11.0,
+        "sigma": 909000.0
+      },
+      {
+        "length": 0.08,
+        "profile": "Block",
+        "material": "Copper",
+        "density": 8960.0,
+        "k": 400.0,
+        "sigma": 58000000.0
+      }
+    ],
+    "width": 0.08,
+    "height": 0.08,
+    "resolution": "Medium",
+    "voltage": 0.04
+  }
+}

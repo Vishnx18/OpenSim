@@ -39,6 +39,56 @@ export function Inputs({
           .filter(([, f]) => f.group === group && active(f, data))
           .map(([k, f]) => {
             const value = data[k];
+            if (k === "dc_voltage") {
+              const driven = value !== undefined;
+              return (
+                <div key={k} className="sourceChoice">
+                  <label>
+                    Heating source
+                    <select
+                      aria-label="Heating source"
+                      value={driven ? "dc" : "manual"}
+                      onChange={(e) => {
+                        const next = { ...data };
+                        if (e.target.value === "dc")
+                          next.dc_voltage = f.example;
+                        else delete next.dc_voltage;
+                        edit(next);
+                      }}
+                    >
+                      <option value="manual">Manual watts by section</option>
+                      <option value="dc">DC Joule heating</option>
+                    </select>
+                  </label>
+                  {driven && (
+                    <>
+                      <label>
+                        DC voltage
+                        <div className="number">
+                          <input
+                            type="number"
+                            required
+                            aria-label="DC voltage"
+                            min={f.anyOf?.[0].minimum}
+                            max={f.anyOf?.[0].maximum}
+                            step="any"
+                            value={String(value)}
+                            onChange={(e) =>
+                              edit({ ...data, dc_voltage: e.target.value })
+                            }
+                          />
+                          <span>V</span>
+                        </div>
+                      </label>
+                      <p>
+                        Right end grounded. Recalculate local losses on each
+                        run. Manual watts are inactive.
+                      </p>
+                    </>
+                  )}
+                </div>
+              );
+            }
             if (cooledEnd(data, k))
               return (
                 <p className="filmEnd" key={k}>
@@ -68,6 +118,7 @@ export function Inputs({
                 <PartInputs
                   key={k}
                   parts={value}
+                  driven={data.dc_voltage !== undefined}
                   field={f}
                   contacts={
                     isContacts(data.contacts) ? data.contacts : undefined

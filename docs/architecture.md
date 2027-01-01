@@ -36,3 +36,9 @@ Store optional film conditions in the 3D thermal case, indexed by section and ou
 Store an optional total power in each thermal part. This keeps the load attached when a user reorders parts or edits a profile. A split divides both watts and length in the selected ratio and a copy carries the original power. Mass and electrical cases exclude thermal loads. Omitted powers keep older case fingerprints stable.
 
 Integrate the source on occupied volume cells using the existing conservative operator and use signed per-section balances to verify joins. Keep the unit-drop calculation for passive two-terminal cases. Hotspot inspection reads the saved temperatures and adds a display-only cut and marker. The STL exporter always builds a separate full mesh or closed section. The implementation uses the existing local solver and Three.js stack without new dependencies, external services or additional file permissions.
+
+## ADR 008 · One-way DC heating
+
+Keep the existing DC and thermal case types. An optional voltage on the thermal case requests a DC solve on the identical grid before the heat solve. The case retains the geometry, conductivities, voltage and thermal boundary conditions. Recomputing the source on each run avoids storing a large client-supplied array that could fall out of alignment after an edit. A manual section load and a DC drive are mutually exclusive.
+
+The scalar finite-volume operator already evaluates the signed normal current at every cell face. Use each material's own half-cell resistance to allocate the loss. This preserves variations near a constriction. A separate summary carries per-section watts and the power residual for the UI and exports. Both solves share the original request deadline. Conductivity stays constant throughout.

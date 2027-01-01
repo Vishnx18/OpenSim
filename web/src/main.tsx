@@ -1,3 +1,4 @@
+import { JoulePanel } from "./JoulePanel";
 import { SurfaceResults } from "./Cooling";
 import { Interfaces } from "./Interfaces";
 import { CircularWorkspace } from "./CircularView";
@@ -47,6 +48,8 @@ import {
 import {
   api,
   exportGeometry,
+  drivenHeat,
+  averagedHeat,
   isLinks,
   isParts,
   isEdges,
@@ -569,6 +572,32 @@ function App({ solvers, initial }: { solvers: Solver[]; initial: Saved }) {
                 run={run}
                 assembly={{ data, field: s.fields.parts }}
               />
+              {run?.result.volume?.joule && (
+                <JoulePanel
+                  info={run.result.volume.joule}
+                  parts={data.parts}
+                  thermal={s.id === "thermal3d"}
+                  busy={busy}
+                  transfer={() => {
+                    if (s.id === "electric3d") {
+                      const thermal = assemblies.find(
+                        (t) => t.id === "thermal3d",
+                      )!;
+                      open(fresh("DC heating", drivenHeat(run.case, thermal)));
+                    } else if (run.result.volume?.joule) {
+                      open(
+                        fresh(
+                          "Section averages",
+                          averagedHeat(
+                            run.case,
+                            run.result.volume.joule.section_power,
+                          ),
+                        ),
+                      );
+                    }
+                  }}
+                />
+              )}
               {!!run?.result.volume?.surfaces?.length && (
                 <SurfaceResults
                   surfaces={run.result.volume.surfaces}

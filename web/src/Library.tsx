@@ -133,6 +133,14 @@ export function Guide() {
         case with the same assembly and default end conditions.
       </p>
       <p>
+        In DC current, run the assembly and select Joule heating in the 3D field
+        menu. Use DC losses opens a separate heat case with both ends at 20 °C.
+        Each run recalculates local heating at the chosen voltage. Use section
+        averages creates an editable copy with uniform watts per section.
+        Electrical contacts are ideal and the current is independent of
+        temperature.
+      </p>
+      <p>
         For heat flow, set a contact resistance between sections. Zero means
         ideal contact. Each split creates a new ideal join. Reordering keeps the
         settings at their numbered positions. Removing a middle section creates

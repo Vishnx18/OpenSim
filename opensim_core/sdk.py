@@ -136,6 +136,15 @@ class FilmSurface(Strict):
     flux: list[float]
 
 
+class JouleHeating(Strict):
+    """Terminal volts, signed amperes and integrated losses in W in section order."""
+
+    voltage: float
+    current: float
+    section_power: list[float]
+    relative_error: float
+
+
 class Volume(Strict):
     """Rectilinear face coordinates, occupied cell indices and zero-based part IDs."""
 
@@ -147,6 +156,7 @@ class Volume(Strict):
     fields: list[CellField]
     interfaces: list[ThermalInterface] = []
     surfaces: list[FilmSurface] = []
+    joule: JouleHeating | None = None
 
 
 class Result(Strict):

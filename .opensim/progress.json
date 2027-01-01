@@ -1,6 +1,6 @@
 {
   "version": "0.1.0a1",
-  "milestone": "CI repair and Windows launcher verification, heated multi-material assemblies with proportional splits and hotspot inspection",
+  "milestone": "One-way 3D Joule heating from DC conduction with conserved per-cell and per-section power",
   "publication": "GitHub source repository, unreleased alpha",
   "repository": {
     "url": "https://github.com/Vishnx18/OpenSim",
@@ -40,7 +40,8 @@
     "Interactive surface flux and temperature fields, cell probes, SI CSV and JSON samples, cold and hot bath checks and stepped channel refinement",
     "Reproduced a floating-point CSV assertion on Windows and macOS. Validated analytical network pressures and exact exported values, isolated CI jobs and tested the Windows launcher offline.",
     "Added Nichrome and two heated three-material examples, per-part watts, ratio splits, heat generation fields, full balance checks, hotspot cutaways and SI exports.",
-    "Compared a fresh GitHub clone with the desktop ZIP, refreshed an outdated 14-tool local server and verified the live engine, interface and 28 example cases."
+    "Compared a fresh GitHub clone with the desktop ZIP, refreshed an outdated 14-tool local server and verified the live engine, interface and 28 example cases.",
+    "Added DC loss fields, a thermal drive, three copper and Nichrome bridge cases, an editable section-average copy, SI and VTU exports, analytical references and mesh checks."
   ],
   "commands": [
     {
@@ -238,16 +239,28 @@
     {
       "command": "uv audit --locked",
       "result": "OSV remained unreachable. PyPI listed no active advisories for all 59 pinned releases. npm audit and the secret scan had no findings."
+    },
+    {
+      "command": "python dev.py verify",
+      "result": "Clean CPython 3.14.11 build on Linux x86-64 passed 480 tests, including 43 Chromium workflows."
+    },
+    {
+      "command": "python dev.py bench",
+      "result": "77 checks passed across 21 tools. See docs/verification/joule-checks.md and docs/verification/joule-measurements.txt."
+    },
+    {
+      "command": "mypy --platform win32 opensim_core tests benchmarks dev.py start.py scripts/*.py",
+      "result": "Passed on 48 Python files."
     }
   ],
   "tests": {
-    "pytest": 382,
-    "vitest": 20,
-    "playwright": 40,
+    "pytest": 416,
+    "vitest": 21,
+    "playwright": 43,
     "failed": 0,
     "skipped": 0,
     "other": "Ruff, mypy, Bandit, ESLint, Prettier, TypeScript, Vite passed",
-    "live_references": 72
+    "live_references": 77
   },
   "limitations": [
     "Hosted Windows Server, macOS and Ubuntu passed the heated assembly build. Windows 11 client and Windows ARM64 execution pending.",
@@ -263,7 +276,7 @@
     "Thermal polygons assume uniform thickness and isotropic conductivity with insulated faces. Flux peaks at reentrant corners may be mesh dependent. At least one edge must have a fixed temperature or convection.",
     "Circular models use closed-form profiles. The cutaway displays these profiles. Stress results exclude failure prediction. Annular flow requires fully developed laminar flow with Re at most 2000.",
     "Each thermal film applies to all exposed faces sharing one section and outward normal, including cavity walls. The fluid temperature and coefficient are prescribed, with no airflow or radiation model.",
-    "Uniform prescribed source per occupied section, constant properties and grid-dependent peak cells. No electrical feedback or temperature-dependent data. Heated results above 3000 K are rejected."
+    "Steady heating with either uniform manual watts in each part or cell-level DC losses. Ideal electrical contacts and fixed properties. No temperature feedback. Peak cells depend on resolution. The thermal solver rejects more than 1 MW per section or a cell above 3000 K."
   ],
   "remaining": [
     "cross-platform and accessibility review",
@@ -271,7 +284,7 @@
     "independent verification and dependency review",
     "phase 4 research roadmap"
   ],
-  "next": "Transfer resistive losses from DC analysis into a separate thermal case. Check total heat against I ΔV and compare section losses with a series conductor.",
+  "next": "Add time-dependent heating for assemblies with explicit heat capacity and a voltage schedule. Verify stored energy against electrical input and heat removal.",
   "resume": ".venv/bin/python dev.py verify",
   "windows11": {
     "target": "Windows 11 x64, CPython 3.14, Node 24",
@@ -293,7 +306,8 @@
       "Circular models and edge convection passed mypy --platform win32 on 43 files.",
       "Thermal contact milestone passed mypy --platform win32 on 44 files.",
       "Surface cooling passed mypy --platform win32 on 46 files.",
-      "Hashed 27 locked runtime wheels each for Windows x64 and ARM64. Checked the packaged Windows launcher on windows-latest in run 53107118645. The heated build passed mypy --platform win32 on 47 files."
+      "Hashed 27 locked runtime wheels each for Windows x64 and ARM64. Checked the packaged Windows launcher on windows-latest in run 53107118645. The heated build passed mypy --platform win32 on 47 files.",
+      "DC heating passed Windows-targeted type checking on 48 Python files. The hosted Windows job uses Windows Server."
     ],
     "resume": "py -3.14 scripts/check_windows11.py",
     "output": "windows11-test.log",
@@ -317,6 +331,7 @@
     "package": "python scripts/bundle.py ../OpenSim.zip",
     "check": "python3.14 start.py --check",
     "locked_runtime_wheels_per_target": 27,
-    "verification": "docs/verification/workspace-review.md"
+    "verification": "docs/verification/workspace-review.md",
+    "numerical_verification": "docs/verification/joule-checks.md"
   }
 }

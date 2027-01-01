@@ -1,13 +1,11 @@
 # OpenSim local alpha · 0.1.0a1
 
 ## Current milestone
-The 3D builder has two heated three-material assemblies. Choose **60 W · Nichrome heater** or **100 W · Dual heater** and run. Set the split ratio before splitting a section to distribute its length and watts together. Inspect the generation field and locate the hottest cell in each part. Existing unheated cases retain their original equations and inputs.
+The 3D builder transfers cell-by-cell DC losses into a separate steady heat case. Choose **DC current**, set the **Nichrome bridge** preset to 0.04 V, run and select **Use DC losses**. At Medium resolution the two copper blocks and Nichrome step generate 57.026 W and reach 37.019 °C with both ends held at 20 °C. Use **Use section averages** for a separate copy with editable watts. Conductivities are constant and thermal contact resistance has no electrical effect.
 
-[All four platform jobs](https://github.com/Vishnx18/OpenSim/actions/runs/53134775038) passed for the heated assembly build. The [end-to-end check](docs/verification/workspace-review.md) found a running local engine that still listed only 14 tools. After rebuilding and restarting, all 21 default cases and 7 extra cases passed against the running server. Windows 11 desktop testing remains open.
+A clean CPython 3.14.11 build on Linux x86-64 passed 416 pytest, 21 Vitest and 43 Chromium tests. Windows-targeted type checks passed on 48 files. All 21 tools passed [77 numerical comparisons](docs/verification/joule-checks.md). See [raw measurements](docs/verification/joule-measurements.txt) and [three bridge cases](README.md#from-voltage-to-a-3d-temperature-map).
 
-A clean CPython 3.14.11 build on Linux x86-64 passed 382 pytest, 20 Vitest and 40 Chromium tests. Windows-targeted type checks passed on 47 files. All 21 tools passed [72 numerical comparisons](docs/verification/assembly-checks.md). See [raw measurements](docs/verification/assembly-measurements.txt) and the [earlier convection study](docs/verification/cooling-checks.md).
-
-The [desktop QA report](docs/verification/desktop-checks.md) covers the earlier 14 wizard flows and every pair of standard 3D profiles. STL export now checks final triangle connectivity and supports individual sections. The browser icon is served with the app.
+The [previous platform run](https://github.com/Vishnx18/OpenSim/actions/runs/53136299289) passed all four jobs. See [current CI](https://github.com/Vishnx18/OpenSim/actions) for the latest commit. A Windows 11 client test remains open. The [workspace check](docs/verification/workspace-review.md) explains how to detect an old server after an update. Rebuild the browser files and restart the local process after updating a source installation.
 
 Source updates go to [Vishnx18/OpenSim on GitHub](https://github.com/Vishnx18/OpenSim) on the `main` branch. The project is an unreleased alpha. The cloud setup draft remains separate from the source repository.
 
@@ -22,7 +20,7 @@ To package a local commit run `python scripts/bundle.py ../OpenSim.zip` with a f
 A clean export of the Git index without generated outputs passed setup and verification with Python 3.12 and Node 24 on Linux. The service ran and returned the documented sample quantities. 65 backend, 2 web unit and 5 Chromium tests passed. See [verification](docs/verification/README.md) and [.opensim/progress.json](.opensim/progress.json). Pre-commit used a writable temporary cache on this cloud machine. The dependency advisory fallback and Starlette warning are documented.
 
 ## Resume
-In the cloud checkout run `.venv/bin/python dev.py verify` then `.venv/bin/python dev.py run` if the server is stopped. Review ROADMAP.md and .opensim/progress.json. Next proposal — Transfer resistive losses from DC analysis into a separate thermal case. Check total heat against I ΔV and compare section losses with a series conductor. Keep unverified modules out of the registry.
+In the cloud checkout run `.venv/bin/python dev.py verify` then `.venv/bin/python dev.py run` if the server is stopped. Review ROADMAP.md and .opensim/progress.json. Next proposal — Add time-dependent heating for assemblies with explicit heat capacity and a voltage schedule. Verify stored energy against electrical input and heat removal. Keep unverified modules out of the registry.
 
 Before public release, resolve the naming conflict, confirm a private reporting channel, repeat OSV and license checks, obtain independent numerical review and exercise other platforms and accessibility tools.
 

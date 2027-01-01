@@ -78,7 +78,14 @@ export type ThermalInterface = {
   relative_imbalance: number;
   faces: ContactFace[];
 };
+export type JouleHeating = {
+  voltage: number;
+  current: number;
+  section_power: number[];
+  relative_error: number;
+};
 export type Volume = {
+  joule?: JouleHeating | null;
   x: number[];
   y: number[];
   z: number[];
@@ -256,39 +263,44 @@ export const inputScale = (key: string, field: Field) =>
         : 1;
 export function form(s: Solver, inputs: Data = {}): Data {
   return Object.fromEntries(
-    Object.entries(s.fields).map(([key, f]) => {
-      const v = inputs[key] ?? f.example;
-      if (isFilms(v))
+    Object.entries(s.fields)
+      .filter(([key]) => key !== "dc_voltage" || inputs[key] !== undefined)
+      .map(([key, f]) => {
+        const v = inputs[key] ?? f.example;
+        if (isFilms(v))
+          return [
+            key,
+            v.map((f) => ({ ...f, ambient: display(Number(f.ambient), "K") })),
+          ];
+        if (isContacts(v)) return [key, v];
+        if (isEdges(v))
+          return [
+            key,
+            v.map((e) =>
+              e.kind === "Temperature" || e.kind === "Convection"
+                ? { ...e, value: display(Number(e.value), "K") }
+                : e,
+            ),
+          ];
+        if (isParts(v))
+          return [
+            key,
+            v.map((p) => ({ ...p, length: Number(p.length) * 1000 })),
+          ];
+        if (isVertices(v)) return [key, v.map(millimetres)];
+        if (Array.isArray(v))
+          return [
+            key,
+            v.map((link) => ({
+              ...link,
+              diameter: Number(link.diameter) * 1000,
+            })),
+          ];
         return [
           key,
-          v.map((f) => ({ ...f, ambient: display(Number(f.ambient), "K") })),
+          typeof v === "string" ? v : display(v, f.unit) / inputScale(key, f),
         ];
-      if (isContacts(v)) return [key, v];
-      if (isEdges(v))
-        return [
-          key,
-          v.map((e) =>
-            e.kind === "Temperature" || e.kind === "Convection"
-              ? { ...e, value: display(Number(e.value), "K") }
-              : e,
-          ),
-        ];
-      if (isParts(v))
-        return [key, v.map((p) => ({ ...p, length: Number(p.length) * 1000 }))];
-      if (isVertices(v)) return [key, v.map(millimetres)];
-      if (Array.isArray(v))
-        return [
-          key,
-          v.map((link) => ({
-            ...link,
-            diameter: Number(link.diameter) * 1000,
-          })),
-        ];
-      return [
-        key,
-        typeof v === "string" ? v : display(v, f.unit) / inputScale(key, f),
-      ];
-    }),
+      }),
   );
 }
 export function makeCase(s: Solver, data: Data, original: Data = {}): Case {
@@ -296,6 +308,7 @@ export function makeCase(s: Solver, data: Data, original: Data = {}): Case {
   for (const [key, f] of Object.entries(s.fields)) {
     if (!active(f, data) || cooledEnd(data, key)) continue;
     const v = data[key];
+    if (key === "dc_voltage" && v === undefined) continue;
     if (v === "") throw Error(f.title + " is required");
     if (isFilms(v)) {
       const old = original[key];
@@ -357,21 +370,20 @@ export function makeCase(s: Solver, data: Data, original: Data = {}): Case {
       continue;
     }
     if (isParts(v)) {
+      const manual = s.id === "thermal3d" && data.dc_voltage === undefined;
       const originalParts = original[key];
       inputs[key] = v.map((p, i) => {
         const old = isParts(originalParts) ? originalParts[i] : undefined;
         const { power, ...section } = p;
         if (
-          s.id === "thermal3d" &&
+          manual &&
           power !== undefined &&
           (power === "" || !Number.isFinite(Number(power)))
         )
           throw Error("Enter heating in watts for section " + (i + 1) + ".");
         return {
           ...section,
-          ...(s.id === "thermal3d" && power !== undefined
-            ? { power: Number(power) }
-            : {}),
+          ...(manual && power !== undefined ? { power: Number(power) } : {}),
           length:
             old && Number(old.length) * 1000 === p.length
               ? old.length
@@ -426,6 +438,25 @@ export function makeCase(s: Solver, data: Data, original: Data = {}): Case {
     units: "SI",
     inputs,
   };
+}
+// Start from the saved SI case so an edit cannot reuse an earlier solution.
+export function drivenHeat(dc: Case, thermal: Solver): Case {
+  const { voltage, ...geometry } = dc.inputs;
+  return {
+    schema_version: "1",
+    solver: thermal.id,
+    version: thermal.version,
+    units: "SI",
+    inputs: { ...geometry, dc_voltage: voltage, left: 293.15, right: 293.15 },
+  };
+}
+export function averagedHeat(thermal: Case, power: number[]): Case {
+  const inputs = { ...thermal.inputs };
+  delete inputs.dc_voltage;
+  if (!isParts(inputs.parts) || inputs.parts.length !== power.length)
+    throw Error("DC sections changed. Run the simulation again.");
+  inputs.parts = inputs.parts.map((p, i) => ({ ...p, power: power[i] }));
+  return { ...thermal, inputs };
 }
 export function csv(run: Run) {
   const rows = [
@@ -644,10 +675,49 @@ export function csv(run: Run) {
   );
   if (run.result.volume) {
     const v = run.result.volume;
+    const j = v.joule;
+    if (j) {
+      rows.push([
+        ...base,
+        "DC terminals",
+        "Current",
+        "A",
+        String(j.current),
+        "",
+        "",
+      ]);
+      rows.push([
+        ...base,
+        "DC terminals",
+        "Power",
+        "W",
+        String(j.voltage * j.current),
+        "",
+        "",
+      ]);
+    }
     rows[0].push("y", "y_unit", "z", "z_unit", "section_id");
     rows.slice(1).forEach((row) => row.push("", "", "", "", ""));
     const mid = (axis: number[], i: number) =>
       String((axis[i] + axis[i + 1]) / 2);
+    if (j) {
+      j.section_power.forEach((power, i) =>
+        rows.push([
+          ...base,
+          "section " + (i + 1),
+          "Joule loss",
+          "W",
+          String(power),
+          "",
+          "",
+          "",
+          "",
+          "",
+          "",
+          String(i + 1),
+        ]),
+      );
+    }
     v.surfaces?.forEach((surface) => {
       const name = "film " + surface.section + " " + surface.face;
       for (const [label, unit, value] of [

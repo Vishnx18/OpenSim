@@ -82,9 +82,17 @@ For `thermal3d`, the optional input `contacts` is an ordered list of objects suc
 
 The thermal response contains one `result.volume.interfaces` entry per join ordered from left to right. Each includes position `x` (m), shared `area` (m²), area-specific `resistance` (m²·K/W), area means `left`, `right`, `jump` (K), signed `power` (W) and `relative_imbalance` (dimensionless). Each entry in `faces` has zero-based cell indices `y`, `z`, the two surface temperatures, jump (left minus right) and signed axial `flux` in W/m². The indices refer to intervals on the volume axes. Positive power and flux go toward +X. A single section has no joins. Inspect interface samples in the run manifest or SI CSV. The CSV uses face centres and one-based join numbers. VTU continues to describe volume cells.
 
+#### Joule heating
+
+The [DC bridge](cases/bridge-dc.json) uses `electric3d` with `voltage` in V. Its `result.volume.fields` includes `Joule heating` in W/m³ (`joule_heating_W_m3` in VTU). To solve the [driven thermal case](cases/bridge-heating.json), keep the same sections, envelope and resolution. Select `thermal3d`, replace `voltage` with `dc_voltage`, and supply thermal end conditions. See [bridge-cooled.json](cases/bridge-cooled.json) for films and thermal contact resistance.
+
+`dc_voltage` accepts −10 to 10 V relative to the grounded right end. Omit all part powers in this mode. Any numeric part power, including zero, conflicts with a drive. Each run recomputes the source on its own grid and reports `Heat generation` in W/m³, including an all-zero field at 0 V. The thermal solve rejects more than 1 MW per section or a cell above 3000 K.
+
+Both runs return `result.volume.joule` containing signed `voltage` (V), signed `current` (A), ordered nonnegative `section_power` (W) and dimensionless `relative_error` against terminal power. CSV includes terminal current and power, one Joule loss row per section with a one-based `section_id`, and the volumetric field at cell centres. Older stored runs may omit this summary.
+
 #### Internal heating
 
-Only `thermal3d` accepts an optional `power` in each part. Use a finite number between 0 and 1,000,000 W per section. Omission or zero means no internal heating. A heated result with a cell above 3000 K is rejected. The [Nichrome case](cases/nichrome-heater.json) and [dual heater](cases/dual-heater.json) use prescribed powers and films on both ends. The new illustrative Nichrome preset uses density 8400 kg/m³, k = 11 W/(m·K) and σ = 909000 S/m.
+Only `thermal3d` accepts an optional `power` in each part. Use a finite number between 0 and 1,000,000 W per section. In manual mode, omission or zero means no internal heating in that section. A heated result with a cell above 3000 K is rejected. The [Nichrome case](cases/nichrome-heater.json) and [dual heater](cases/dual-heater.json) use prescribed powers and films on both ends. The new illustrative Nichrome preset uses density 8400 kg/m³, k = 11 W/(m·K) and σ = 909000 S/m.
 
 Any positive power adds a `Heat generation` cell field in W/m³ (`heat_generation_W_m3` in VTU). The result gives generated watts, the hottest cell temperature in K, signed inputs at any fixed ends and net film output if applicable. A negative end input means heat leaves there. A passive two-terminal resistance is defined only for fixed ends without heating or films. Diagnostics report the hottest section (one-based), one maximizing cell centre in metres and net power into the solid including sources. Symmetric cases can have multiple equally hot cells. Inspect the full temperature field for ties.
 

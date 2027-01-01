@@ -7,5 +7,6 @@
 - Delivered area-specific thermal resistance at 3D joins with two-sided surface temperatures, local flux probes and a power balance on each contact patch.
 - Delivered independent convection on exposed 3D face groups, surface fields, signed heat loss and power balance through the remaining shared area.
 - Delivered prescribed section heating, proportional splits, hotspots and two multi-material thermal assemblies with contact and film balance checks.
-- Next proposal — Transfer resistive losses from DC analysis into a separate thermal case. Check total heat against I ΔV and compare section losses with a series conductor.
+- Delivered one-way DC heating with cell losses, section totals, three bridge examples and a separate editable thermal case.
+- Next proposal — Add time-dependent heating for assemblies with explicit heat capacity and a voltage schedule. Verify stored energy against electrical input and heat removal.
 - Later proposals require individual decisions and evidence. Consider multi-mode vibrations, developing flows and fitting losses, constrained sweeps and uncertainty-aware calibration. Require validated properties before more cycles. Geometry adapters must distinguish imported surfaces from computational meshes. No general CAD solver, GPU numerical solver, digital twins or distributed service is currently provided.

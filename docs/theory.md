@@ -169,7 +169,7 @@ A coarse, medium or fine mesh has n = 4, 8 or 12 subdivisions per section on eac
 
 ### Heat flow and direct current
 
-With no internal generation solve ∇·(a∇u) = 0. In the thermal model u is temperature in K and a is conductivity k in W/(m·K). In the electrical model u is potential in V and a is conductivity σ in S/m. Properties are constant in each section. By default the left and right ends have prescribed values. The electrical right end is 0 V. Unassigned sides have zero normal flux. DC conduction assumes ideal contacts. The thermal solver accepts finite contact resistance and convection on exposed surfaces. Thermal sections may generate heat. Both models omit radiation and thermal feedback from current flow.
+With no internal generation solve ∇·(a∇u) = 0. In the thermal model u is temperature in K and a is conductivity k in W/(m·K). In the electrical model u is potential in V and a is conductivity σ in S/m. Properties are constant in each section. By default the left and right ends have prescribed values. The electrical right end is 0 V. Unassigned sides have zero normal flux. DC conduction assumes ideal contacts. The thermal solver accepts finite contact resistance and convection on exposed surfaces. Thermal sections may generate heat. DC losses can drive a steady thermal solve. Both models omit radiation and temperature dependence of material properties.
 
 Each internal face with area A connects cell centres at half-cell distances dᵢ and dⱼ from the face. Its conductance is G = A/(dᵢ/aᵢ + R″ + dⱼ/aⱼ). R″ is zero inside each section and for all DC faces. The signed flow from i to j is G(uᵢ − uⱼ). A prescribed boundary contributes G = A aᵢ/dᵢ. Each interior flux enters the two neighbours with opposite signs. Without convection or internal heating the solver assembles a sparse symmetric system and solves for a unit drop before scaling to the requested end values. This retains a finite resistance for equal end values. The relative end-flow imbalance and largest absolute algebraic residual, both normalized by the unit-drop inlet flow, must be below or equal to 10⁻⁷.
 
@@ -204,6 +204,14 @@ A section with prescribed power P and occupied volume V satisfies ∇·(k∇T) +
 For each section, power heading right equals power arriving from the left plus internal generation and fixed-end inputs, less signed outward convection. At the final boundary the remainder must vanish. The scale for relative errors is half the sum of generated power and all absolute boundary face powers. The maximum accepted relative imbalance at each join and globally is 10⁻⁷. The same threshold applies to the maximum relative cell residual.
 
 For a uniform slab with equal fixed end temperatures T₀ and insulated sides the exact solution is T(x) = T₀ + (P/V)x(L−x)/(2k). The cell-centred approximation has an offset of (P/V)Δx²/(8k) on this grid. Refining halves the cell size from Coarse to Medium and quarters that error. A maximum sampled cell temperature depends on the grid, especially near a change of material or an exposed ledge. See the [heated assembly study](verification/assembly-checks.md).
+
+### DC losses as a heat source
+
+Each electrical face carries current I_f. With E denoting the voltage drop across a resistive half cell, its dissipation I_f E is I_f² dᵢ/(σᵢ A_f). Here dᵢ is half the cell length along the face normal. Divide by the occupied cell volume 2 dᵢ A_f and sum over the six faces to get qᵥ,ᵢ = Σ_f (I_f/A_f)²/(2σᵢ) in W/m³. Include each electrode half cell. Insulated faces carry zero current. Squaring each face current before averaging retains the loss from gradients where the path changes cross-section. Squaring the plotted cell-average current density would lose this information.
+
+The sum of qᵥ,ᵢ Vᵢ over the grid must equal the terminal power I ΔV to relative error at most 10⁻⁷. At zero voltage both sides vanish and the reported error is zero. Reversing the voltage reverses current and preserves heating. Each thermal right-hand side entry receives the corresponding cell watts. Geometry, ordering and material assignments must match. Thermal films and contact resistances affect only the resulting temperature and heat flux. The manual copy spreads each section total uniformly over that section's occupied volume.
+
+For a uniform bar with fixed equal end temperatures the source is σ(ΔV/L)². The analytical peak rise is σΔV²/(8k). See the [DC heating checks](verification/joule-checks.md) for a uniform bar, a two-material conductor and a stepped bridge.
 
 ### Mass properties
 

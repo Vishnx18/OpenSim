@@ -2,6 +2,17 @@
 
 **0.1.0a1 · unreleased · provisional name.** Build a model in your browser, run a numerical or analytical calculation locally, inspect its assumptions and export the case or the entire run. No account, paid services, cloud computation or telemetry. Designed for teaching and exploration. Engineering decisions require independent review.
 
+## From voltage to a 3D temperature map
+
+1. Open **3D builder → DC current** and choose **Nichrome bridge** under **Replace assembly**. Keep the 80 × 80 mm envelope and Medium resolution. Set **Left voltage** to **0.04 V** and run. You can also import the [DC case](docs/cases/bridge-dc.json).
+2. Choose **Joule heating** in the 3D field list. The thin Nichrome section generates 55.90 W of the total 57.03 W. Inspect the section totals below the model.
+3. Select **Use DC losses**. This opens a [separate thermal case](docs/cases/bridge-heating.json) with both ends fixed at 20 °C. Choose **Temperature** and **Explode**. The hottest cell reaches **37.02 °C**. Changing the voltage to 0.02 V and running again reduces generation to 14.26 W.
+4. Try the [cooled bridge](docs/cases/bridge-cooled.json) through **Case library → Import case**. Two finite thermal contacts and three cooling surfaces replace the ideal joins and fixed temperatures. The peak rises to **39.56 °C** with the same electrical losses. **Use section averages** opens an editable copy with uniform heating inside each section. This preserves the watts per section and may change the local temperatures.
+
+![Three-dimensional temperature map and section losses in the copper and Nichrome bridge](docs/joule.png)
+
+Each driven heat run recalculates current on the edited geometry. To add a voltage directly, choose **DC Joule heating** under **Heating source**. Rerun older DC cases to see the new fields. This one-way model assumes ideal electrical contacts and fixed properties. Temperature cannot change the current. The example draws about 1,426 A in the model and is intended only for numerical exploration. See the [energy checks and mesh study](docs/verification/joule-checks.md).
+
 ## Build a multi-material heater
 
 Open **3D builder → Replace assembly → 60 W · Nichrome heater**. Keep the default 80 × 80 mm envelope and Medium resolution. Select **Run simulation**, then **Temperature** and **Explode**. The 40 mm Nichrome section heats a 60 mm copper block and a 140 mm aluminium channel. Three cooled surfaces together remove 60 W. The hottest cell reaches **40.68 °C**.
@@ -11,7 +22,7 @@ Open **3D builder → Replace assembly → 60 W · Nichrome heater**. Keep the d
 - Select a section under **Hottest cell per section** to cut directly to its peak. A cross marks the cell. **End** looks down the axis. The readout gives its position in mm. **Show full assembly** restores the view.
 - Set **Split ratio** to 25% / 75% and split the Nichrome section. The two new pieces start at 10 and 30 mm with 15 and 45 W. Choose different materials, shapes or powers for the pieces. Each **Internal heat** input is the total watts generated in that section. The **Heat generation** field shows watts per cubic metre of occupied material.
 - For two heat sources select **100 W · Dual heater**. A 30 W brass tube and 70 W steel channel share a copper block. The top of the copper removes about 48.12 W at the default settings. Change the contact resistances or cooling and compare the indicated temperatures.
-- **Split** divides the watts with the length. **Copy** duplicates the watts. Reordering carries heating with the section. The mass and DC tools reuse the geometry and material constants in a separate case. Heating is prescribed independently of current.
+- **Split** divides the watts with the length. **Copy** duplicates the watts. Reordering carries heating with the section. The mass and DC tools reuse the geometry and material constants in a separate case. These two heater presets use manual watts.
 
 Import the exact [60 W](docs/cases/nichrome-heater.json) or [100 W](docs/cases/dual-heater.json) case through **Case library → Import case** to restore all dimensions and settings. Presets in the editor keep your envelope and resolution. These examples use illustrative constants. Check the [refinement study and numerical comparisons](docs/verification/assembly-checks.md) before interpreting local peaks.
 

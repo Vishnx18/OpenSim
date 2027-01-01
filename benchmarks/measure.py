@@ -193,6 +193,25 @@ def measure() -> None:
                 abs(supplied - sum(losses)),
             )
 
+    for name in ("bridge-dc", "bridge-heating", "bridge-cooled"):
+        assembly = Case.model_validate_json(Path(f"docs/cases/{name}.json").read_bytes())
+        print(name, "resolution | current A | section W | relative power error | peak K | film W")
+        for resolution in ("Coarse", "Medium", "Fine"):
+            assembly.inputs["resolution"] = resolution
+            result = calculate(assembly).result
+            if not result.volume or not result.volume.joule:
+                raise ValueError("Missing DC section losses.")
+            drive = result.volume.joule
+            metrics = {m.label: m.value for m in result.metrics}
+            print(
+                resolution,
+                drive.current,
+                drive.section_power,
+                drive.relative_error,
+                metrics.get("Hottest cell"),
+                [f.power for f in result.volume.surfaces],
+            )
+
 
 if __name__ == "__main__":
     measure()

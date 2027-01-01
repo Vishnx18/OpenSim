@@ -25,3 +25,5 @@ Added convection on individual sketch edges with ambient temperature, heat trans
 Added independent thermal resistance at up to seven 3D joins. The contact map shows local heat flux, temperature jump and both surface temperatures. Run JSON and CSV retain the face samples. Existing thermal cases use ideal contact by default.
 
 Added 3D convection by section and outward direction, including steps, end faces and tube walls. Surface flux and temperature views, face probes, SI downloads and two editable cases use the same boundary rates as the energy balance.
+
+Added cell-level Joule losses and per-section watts to 3D DC conduction. Heat flow can now use a DC drive or manual watts. Added three copper and Nichrome bridge cases, separate thermal and averaged copies, power checks, 3D probes and SI field exports.

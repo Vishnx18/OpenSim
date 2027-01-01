@@ -249,3 +249,34 @@ test("section heat in watts survives edits and stays with the thermal analysis",
     "watts",
   );
 });
+
+test("optional DC voltage keeps legacy cases stable and excludes manual heating, including at zero", () => {
+  const part = {
+    material: "Steel",
+    profile: "Block",
+    density: 7850,
+    k: 50,
+    sigma: 6e6,
+    length: 0.08,
+  };
+  const solver = {
+    id: "thermal3d",
+    fields: {
+      parts: { example: [part] },
+      dc_voltage: { title: "DC voltage", unit: "V", example: 0.001 },
+    },
+  } as unknown as Solver;
+  expect(makeCase(solver, form(solver)).inputs).toEqual({ parts: [part] });
+  for (const dc_voltage of [-0.03, 0, 0.002]) {
+    const input = { parts: [part], dc_voltage };
+    const f = form(solver, input);
+    expect(makeCase(solver, f).inputs).toEqual(input);
+    expect(
+      makeCase(solver, { ...f, parts: [{ ...part, length: 80, power: 42 }] })
+        .inputs,
+    ).toEqual(input);
+  }
+  expect(() => makeCase(solver, { ...form(solver), dc_voltage: "" })).toThrow(
+    "DC voltage",
+  );
+});

@@ -1,5 +1,9 @@
 # Local verification record · 0.1.0a1
 
+## DC losses and temperature
+
+The [Joule heating study](joule-checks.md) records 77 comparisons for 21 tools, a mesh study and checks of electrical power, local heat generation and cooling. The [raw results](joule-measurements.txt) include timings and dependency versions.
+
 ## End-to-end review
 
 The [workspace and desktop check](workspace-review.md) covers a fresh clone, both downloads, the hosted platform matrix, all 21 browser workflows and seven additional cases. It includes a live comparison for detecting an old server after an update.

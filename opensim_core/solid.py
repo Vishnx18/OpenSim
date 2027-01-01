@@ -15,6 +15,7 @@ from .sdk import (
     Context,
     Curve,
     Evidence,
+    JouleHeating,
     Metric,
     Result,
     Solver,
@@ -125,6 +126,13 @@ class Contact(Strict):
 
 
 class Thermal(Assembly):
+    dc_voltage: float | None = Field(
+        default=None,
+        ge=-10,
+        le=10,
+        title="DC voltage",
+        json_schema_extra={"group": "Assembly", "unit": "V", "example": 0.001},
+    )
     contacts: list[Contact] | None = Field(
         default=None,
         title="Contact resistance",
@@ -154,6 +162,10 @@ class Thermal(Assembly):
 
     @model_validator(mode="after")
     def check_contacts(self) -> Self:
+        if self.dc_voltage is not None and any(part.power is not None for part in self.parts):
+            raise ValueError(
+                "Choose DC voltage or manual section heating. Remove the other source."
+            )
         if self.contacts and len(self.contacts) != len(self.parts) - 1:
             raise ValueError("Provide one contact resistance per join, ordered from left to right.")
         seen = set()
@@ -289,7 +301,28 @@ def interface_results(
     return results
 
 
+JOULE_FIELD = "Joule heating"
+
+
 def solve(p: Assembly, ctx: Context) -> Result:
+    drive = None
+    if isinstance(p, Thermal) and p.dc_voltage is not None:
+        electric_case = Electric(
+            parts=p.parts,
+            width=p.width,
+            height=p.height,
+            resolution=p.resolution,
+            voltage=p.dc_voltage,
+        )
+        drive = solve_solid(electric_case, ctx).volume
+        if drive is None or drive.joule is None:
+            raise ValueError("DC losses are missing.")
+        if max(drive.joule.section_power) > 1e6:
+            raise ValueError("DC heating exceeds 1 MW in a section. Lower the DC voltage.")
+    return solve_solid(p, ctx, drive)
+
+
+def solve_solid(p: Assembly, ctx: Context, drive: Volume | None = None) -> Result:
     ctx.check()
     grid = geometry(p)
     ids = np.asarray(grid.parts)
@@ -368,11 +401,24 @@ def solve(p: Assembly, ctx: Context) -> Result:
     # For generated heat, solve directly for temperature above the coldest bath.
     # The occupied volume excludes slots and cavities, even on a custom profile.
     watts = np.array([s.power or 0.0 for s in p.parts], dtype=float)
-    heated = bool(watts.any())
+    heated = drive is not None or bool(watts.any())
     distributed = heated or bool(films)
     rhs = np.zeros(len(ids))
     if heated:
-        generation = (watts / np.bincount(ids, weights=volume))[ids]
+        if drive is not None:
+            if (drive.x, drive.y, drive.z, drive.cells, drive.parts) != (
+                grid.x,
+                grid.y,
+                grid.z,
+                grid.cells,
+                grid.parts,
+            ) or drive.joule is None:
+                raise ValueError("DC and thermal cells must coincide.")
+            grid.joule = drive.joule
+            watts = np.asarray(drive.joule.section_power)
+            generation = np.asarray(next(f.values for f in drive.fields if f.label == JOULE_FIELD))
+        else:
+            generation = (watts / np.bincount(ids, weights=volume))[ids]
         rhs = generation * volume
         grid.fields.insert(
             0, CellField(label="Heat generation", unit="W/m³", values=generation.tolist())
@@ -380,7 +426,7 @@ def solve(p: Assembly, ctx: Context) -> Result:
     if distributed:
         temperatures = [f.target for f in exterior]
         base = min(temperatures)
-        delta = 1.0 if heated else max(temperatures) - base
+        delta = 1.0 if watts.any() else max(temperatures) - base
         targets = [(t - base) / delta if delta else 0.0 for t in temperatures]
     else:
         # Preserve the two-terminal resistance even at equal end temperatures.
@@ -396,12 +442,22 @@ def solve(p: Assembly, ctx: Context) -> Result:
         raise ValueError("Conduction failed the bounded solution check. Check property contrasts.")
     values = base + delta * u
     if heated and values.max() > 3000:
+        if drive is not None:
+            raise ValueError("A cell exceeds 3000 K. Lower the DC voltage or increase cooling.")
         raise ValueError("A cell exceeds 3000 K. Reduce section heating or increase cooling.")
     flux = np.zeros((len(ids), 3))
+    # A face carries j through half of each neighbouring cell. Its local
+    # volumetric loss is j²/(2σ) on each side, including the electrode ends.
+    # Square before averaging to retain current spreading at steps.
+    loss = np.zeros(len(ids)) if isinstance(p, Electric) else None
     for d, (a, b, g, area) in enumerate(links):
         q = g * (u[a] - u[b]) / area
         flux[a, d] += q
         flux[b, d] += q
+        if loss is not None:
+            face_square = q**2
+            loss[a] += face_square
+            loss[b] += face_square
 
     # Each boundary contributes once, including different faces on the same corner cell.
     # In heated runs delta is one, so the normalized loads here are in watts.
@@ -415,6 +471,8 @@ def solve(p: Assembly, ctx: Context) -> Result:
         throughput += float(np.abs(outward).sum()) / 2
         incoming -= np.bincount(ids[indices], weights=outward, minlength=len(incoming))
         flux[indices, boundary.axis] += boundary.sign * outward / boundary.area
+        if loss is not None:
+            loss[indices] += (outward / boundary.area) ** 2
         if boundary.film:
             grid.surfaces.append(boundary.report(delta * outward))
         elif not distributed and boundary.sign < 0:
@@ -424,7 +482,7 @@ def solve(p: Assembly, ctx: Context) -> Result:
             metrics.append(measure(side + " end input", -delta * outward.sum(), "W"))
     flux *= delta / 2
     scale = throughput if distributed else conductance
-    if films and delta == 0:
+    if distributed and delta == 0:
         scale = 1.0  # All normalized loads are exactly zero.
     if not np.isfinite(scale) or scale <= 0:
         raise ValueError("Conduction failed the flow check. Check property contrasts.")
@@ -436,6 +494,26 @@ def solve(p: Assembly, ctx: Context) -> Result:
         grid.interfaces = interface_results(
             grid, cells, ids, links[0], resistance, half, u, incoming.cumsum(), scale, delta, base
         )
+    if loss is not None:
+        # Use the full applied voltage for both the terminal and local powers.
+        generation = loss * (delta**2 / (2 * coefficient))
+        section_power = np.bincount(ids, weights=generation * volume)
+        current = conductance * delta
+        terminal = current * delta
+        error = float(abs(section_power.sum() - terminal) / terminal) if terminal else 0.0
+        if not np.isfinite(error) or error > 1e-7:
+            raise ValueError(
+                "DC losses do not balance terminal power. Reduce conductivity contrast."
+            )
+        grid.joule = JouleHeating(
+            voltage=delta,
+            current=current,
+            section_power=section_power.tolist(),
+            relative_error=error,
+        )
+        grid.fields.insert(0, CellField(label=JOULE_FIELD, unit="W/m³", values=generation.tolist()))
+    if grid.joule:
+        diagnostics.append(measure("Relative DC power error", grid.joule.relative_error, "1"))
     magnitude = np.linalg.norm(flux, axis=1)
     density = "Heat flux" if isinstance(p, Thermal) else "Current density"
     grid.fields = (
@@ -536,7 +614,22 @@ def verify_heat() -> list[Evidence]:
     if not mixed.volume:
         raise ValueError("Missing heated assembly.")
     ends = {m.label: m.value for m in mixed.metrics}
+    # Uniform steel bar. Peak rise σ ΔV²/(8k) = 24 K at 40 mV.
+    driven = solve(
+        Thermal(
+            parts=[part("Steel", "Block", 0.08)],
+            width=0.08,
+            height=0.08,
+            left=300,
+            right=300,
+            dc_voltage=0.04,
+            resolution="Coarse",
+        ),
+        Context(float("inf")),
+    )
     return [
+        reference("DC to heat transfer", driven.metrics[0].value, 768, "W", 1e-8),
+        reference("DC heated slab peak", max(driven.curves[0].y), 324, "K", 1e-9),
         reference("Two layers in series", r.metrics[0].value, q, "W", 1e-9),
         reference(
             "First slice temperature",
@@ -567,7 +660,22 @@ def verify_electric() -> list[Evidence]:
         resolution="Coarse",
     )
     r = solve(p, Context(float("inf")))
+    # Series resistances 1/6000 and 1/15000 ohm give 300 A at 70 mV.
+    series = Electric(
+        parts=[part("Steel", "Block", 0.1), part("Brass", "Block", 0.1)],
+        width=0.01,
+        height=0.01,
+        voltage=0.07,
+        resolution="Coarse",
+    )
+    result = solve(series, Context(float("inf")))
+    if not result.volume or not result.volume.joule:
+        raise ValueError("Missing section losses.")
+    steel, brass = result.volume.joule.section_power
     return [
+        reference("Series current", result.metrics[0].value, 300, "A", 1e-8),
+        reference("Steel Joule loss", steel, 15, "W", 1e-9),
+        reference("Brass Joule loss", brass, 6, "W", 1e-9),
         reference("Hollow steel conductor", r.metrics[0].value, -72, "A", 1e-8),
         reference("Ohmic dissipation", r.metrics[2].value, 0.072, "W", 1e-10),
     ]
@@ -600,8 +708,8 @@ thermal = Solver[Thermal](
     name="3D heat conduction",
     example="Two-part heat sink",
     method=METHOD,
-    equations="∇·(k∇T) + P/V = 0 per section, q = −k∇T. At each join, T_left − T_right = qₓ R″. Surface flux qₙ = h(Tₛ − T∞).",
-    assumptions="Steady conduction. Each section distributes its prescribed watts uniformly over occupied volume. Ends are fixed unless assigned a film. Unassigned sides are insulated. Uniform film per section and normal, including cavity walls. No radiation or electrical feedback. Constant isotropic properties. Uniform contact resistance per join on overlapping faces only. Illustrative materials.",
+    equations="∇·(k∇T) + qᵥ = 0. Manual qᵥ = P/V per section. DC qᵥ = |J|²/σ, q = −k∇T. At each join, T_left − T_right = qₓ R″. Surface flux qₙ = h(Tₛ − T∞).",
+    assumptions="Steady conduction. Manual heating is uniform in each section. DC heating uses local losses with ideal electrical contacts. Thermal contact resistance affects heat flow only. Ends are fixed unless assigned a film. Unassigned sides are insulated. Uniform film per section and normal, including cavity walls. No radiation or electrical feedback. Constant isotropic properties. Uniform contact resistance per join on overlapping faces only. Illustrative materials.",
     conventions=DIRECTIONS
     + " Axial heat flow is positive to the right. Film power is positive outwards. Fixed end power is positive inwards. R″ in m²·K/W defaults to zero (ideal contact).",
     model=Thermal,
@@ -615,7 +723,7 @@ electric = Solver[Electric](
     name="3D DC conduction",
     example="Composite busbar",
     method=METHOD,
-    equations="∇·(σ∇V) = 0, J = −σ∇V. Power = I ΔV.",
+    equations="∇·(σ∇V) = 0, J = −σ∇V. Power = I ΔV. Joule heating qᵥ = |J|²/σ.",
     assumptions="Steady ohmic conduction without temperature feedback or current limits." + CONTACT,
     conventions=DIRECTIONS + " Right end grounded. Positive current goes to the right.",
     model=Electric,

@@ -74,3 +74,9 @@
 1. Isolate failures in the operating-system matrix. Report failing checks in GitHub annotations and exercise the packaged Windows launcher from a path with spaces.
 2. Fix reproduced failures without dropping checks. Verify the supported Windows Python 3.14 path on the hosted runner and separate this evidence from Windows 11 client testing.
 3. Extend the 3D builder with editable multi-material cases, per-section heat sources and hotspot inspection. Verify conservation, exported fields and assembly editing on the full matrix.
+
+## One-way Joule heating
+
+1. Recover local DC losses from the signed face currents. Check integrated watts against terminal power and verify separate materials with a series conductor.
+2. Start a separate thermal case with the same geometry and voltage. Recompute the DC field on the same grid when editing the thermal case. Keep manual sources available separately.
+3. Inspect losses in the viewer and exports. Test reversal, zero bias, energy conservation, transfer and restoration, desktop startup and the hosted matrix.

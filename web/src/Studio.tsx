@@ -205,7 +205,13 @@ export default function Studio({ run, assembly, selection }: StudioProps) {
                     {i + 1} · {parts[i].material}
                   </span>
                   <b>{fmt(display(temp, "K"), 5)} °C</b>
-                  <span>{fmt(Number(parts[i].power ?? 0))} W generated</span>
+                  <span>
+                    {fmt(
+                      volume.joule?.section_power[i] ??
+                        Number(parts[i].power ?? 0),
+                    )}{" "}
+                    W generated
+                  </span>
                 </button>
               );
             })}
@@ -361,7 +367,8 @@ export default function Studio({ run, assembly, selection }: StudioProps) {
               (_, i) =>
                 i < 2 ||
                 i === index ||
-                volume.fields[i].label === "Heat generation",
+                volume.fields[i].label === "Heat generation" ||
+                volume.fields[i].label === "Joule heating",
             )
             .map((f) => (
               <span key={f.label}>
