@@ -213,6 +213,22 @@ The sum of qᵥ,ᵢ Vᵢ over the grid must equal the terminal power I ΔV to re
 
 For a uniform bar with fixed equal end temperatures the source is σ(ΔV/L)². The analytical peak rise is σΔV²/(8k). See the [DC heating checks](verification/joule-checks.md) for a uniform bar, a two-material conductor and a stepped bridge.
 
+### Heat capacity and time stepping
+
+With K the steady conductance matrix and diagonal Cᵢ = ρᵢ cₚᵢ Vᵢ, the shift θ = T − T₀ gives (K + C/Δt) θⁿ = (C/Δt)θⁿ⁻¹ + b + Pⁿ. Each bath contributes G(T_bath − T₀) to b. Time steps divide each stage exactly. A manual fraction f multiplies the cell watts and a voltage fraction f multiplies DC watts by f². The source starts after the initial frame. Material constants, ideal electrical contacts, heat sinks and thermal contact resistances remain fixed.
+
+Each cell stores Cᵢθᵢ J relative to its initial state. Summing at each step gives ΔU = Δt (ΣPᵢ − ΣG(Tᵢ − T_bath)). The reported balance scales the absolute power discrepancy by total absolute generation, boundary and storage rates, with a 1 W floor. The algebraic residual uses the same scale. Both must be within 10⁻⁷. The cumulative balance uses the largest absolute energy term with a 1 J floor. Backward Euler is first order in time. Compare smaller time steps for fast load changes. Motion playback changes only the displayed frame.
+
+### Linear elastic hexahedra
+
+The occupied cells share corner nodes. Each brick uses trilinear shape functions, engineering shear strains and a 2 × 2 × 2 Gauss rule. With B the symmetric gradient and D the isotropic constitutive matrix, assemble ∫ BᵀDB dV. The thermal load is ∫ BᵀD εₜ dV with the three normal components of εₜ equal to α(T_cell − T_free) and zero shear. The cell temperature is constant within each brick. Thermal contact resistance permits temperature jumps while mechanical bonding enforces displacement continuity. The strain does not change the geometry used by the thermal calculation.
+
+The clamped option fixes all left-face displacement components. Sliding fixes left X, two transverse translations at one left corner and one Z translation at a second corner at the same Z. Restrained also fixes right X. Uniform end load divides among occupied right faces in proportion to their area and equally among each face's corners. Reaction forces come from the full residual after enforcing supports. Global imbalance and free residuals are checked against 10⁻⁷ times the summed absolute assembled load with a 1 N floor.
+
+Stress components shown per cell are the average of the eight samples. Von Mises uses the largest sample, computed as √(((σₓ−σᵧ)²+(σᵧ−σ_z)²+(σ_z−σₓ)²)/2 + 3(τₓᵧ²+τᵧz²+τ_zₓ²)). Utilization is the local equivalent stress divided by section yield strength. The minimum yield factor is the reciprocal of the largest utilization and is omitted for peaks of 1 Pa or less. Cell displacement is the magnitude of the mean nodal vector. Maximum displacement is evaluated on nodes.
+
+The model rejects total or elastic engineering strain components beyond 2%, motion beyond 5% of the largest envelope dimension, and joins that would introduce isolated shared edges or corners. These are numerical guards. First-order bricks can be too stiff in bending. Local peaks at support and interface corners can remain mesh dependent. See the [convergence checks](verification/study-checks.md).
+
 ### Mass properties
 
 Integrate density ρ over occupied rectangular cells. Mass M = Σmᵢ with mᵢ = ρᵢVᵢ. The centre of mass c = Σmᵢrᵢ/M uses cell centres rᵢ. About the axis through c parallel to X,

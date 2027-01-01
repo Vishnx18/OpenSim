@@ -145,6 +145,36 @@ class JouleHeating(Strict):
     relative_error: float
 
 
+class HeatFrame(Strict):
+    """End of one implicit step, in seconds, watts, joules and kelvin."""
+
+    time: float
+    stage: int
+    factor: float
+    generated: float
+    outward: float
+    stored: float
+    peak: float
+    mean: float
+    temperature: list[float]
+
+
+class HeatHistory(Strict):
+    frames: list[HeatFrame]
+    nominal_generation: list[float]
+    nominal_watts: list[float]
+    minimum: float
+    maximum: float
+
+
+class Structure(Strict):
+    """Reference nodes in m, VTK hexahedra and physical displacement vectors in m."""
+
+    points: list[list[float]]
+    cells: list[list[int]]
+    displacement: list[list[float]]
+
+
 class Volume(Strict):
     """Rectilinear face coordinates, occupied cell indices and zero-based part IDs."""
 
@@ -157,6 +187,8 @@ class Volume(Strict):
     interfaces: list[ThermalInterface] = []
     surfaces: list[FilmSurface] = []
     joule: JouleHeating | None = None
+    history: HeatHistory | None = None
+    structure: Structure | None = None
 
 
 class Result(Strict):

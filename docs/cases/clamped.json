@@ -1,0 +1,31 @@
+{
+  "schema_version": "1",
+  "solver": "thermal3d",
+  "version": "1.0.0",
+  "units": "SI",
+  "inputs": {
+    "parts": [
+      {
+        "length": 0.2,
+        "profile": "Block",
+        "material": "Steel",
+        "density": 7850.0,
+        "k": 50.0,
+        "sigma": 6000000.0,
+        "young": 200000000000.0,
+        "poisson": 0.3,
+        "expansion": 1.2e-05,
+        "strength": 250000000.0
+      }
+    ],
+    "width": 0.04,
+    "height": 0.04,
+    "resolution": "Medium",
+    "support3d": "Clamped",
+    "stress_free": 300.0,
+    "axial_force": 0.0,
+    "side_force": -500,
+    "left": 300.0,
+    "right": 300.0
+  }
+}

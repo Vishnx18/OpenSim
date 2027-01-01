@@ -1,0 +1,82 @@
+{
+  "schema_version": "1",
+  "solver": "thermal3d",
+  "version": "1.0.0",
+  "units": "SI",
+  "inputs": {
+    "parts": [
+      {
+        "length": 0.08,
+        "profile": "Block",
+        "material": "Copper",
+        "density": 8960.0,
+        "k": 400.0,
+        "sigma": 58000000.0,
+        "young": 110000000000.0,
+        "poisson": 0.34,
+        "expansion": 1.6499999999999998e-05,
+        "strength": 70000000.0
+      },
+      {
+        "length": 0.08,
+        "profile": "Step",
+        "material": "Nichrome",
+        "density": 8400.0,
+        "k": 11.0,
+        "sigma": 909000.0,
+        "young": 200000000000.0,
+        "poisson": 0.3,
+        "expansion": 1.4e-05,
+        "strength": 350000000.0
+      },
+      {
+        "length": 0.08,
+        "profile": "Block",
+        "material": "Copper",
+        "density": 8960.0,
+        "k": 400.0,
+        "sigma": 58000000.0,
+        "young": 110000000000.0,
+        "poisson": 0.34,
+        "expansion": 1.6499999999999998e-05,
+        "strength": 70000000.0
+      }
+    ],
+    "width": 0.08,
+    "height": 0.08,
+    "resolution": "Medium",
+    "support3d": "Restrained",
+    "stress_free": 293.15,
+    "axial_force": 0.0,
+    "side_force": 0.0,
+    "dc_voltage": 0.04,
+    "contacts": [
+      {
+        "resistance": 0.00025
+      },
+      {
+        "resistance": 0.0005
+      }
+    ],
+    "films": [
+      {
+        "section": 1,
+        "face": "-X",
+        "h": 500.0,
+        "ambient": 293.15
+      },
+      {
+        "section": 2,
+        "face": "+Y",
+        "h": 300.0,
+        "ambient": 293.15
+      },
+      {
+        "section": 3,
+        "face": "+X",
+        "h": 500.0,
+        "ambient": 293.15
+      }
+    ]
+  }
+}

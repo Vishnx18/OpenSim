@@ -2132,3 +2132,361 @@ nav .builderNav {
     grid-column: 1/-1;
   }
 }
+
+/* Time-resolved 3D heat studies */
+.studyMode,
+.stageFoot,
+.transport,
+.frameReadout,
+.materialTools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.studyMode {
+  padding: 3px;
+  background: #eaf0fa;
+  border-radius: 8px;
+  margin-top: 10px;
+  gap: 3px;
+}
+.studyMode button {
+  flex: 1;
+  height: 30px;
+  color: #475f84;
+  font-size: 12px;
+  padding: 0 5px;
+}
+.studyMode button[aria-pressed="true"] {
+  background: #fff;
+  color: #165acb;
+  box-shadow: 0 1px 4px #2545741a;
+}
+.timeSetup p,
+.alloys p {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.stageGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 0.8fr 26px;
+  gap: 5px;
+  color: #4d6481;
+  font-size: 11px;
+}
+.stageRow {
+  display: contents;
+}
+.stageGrid input,
+.materialTools input {
+  background: white;
+  color: #1e3756;
+  min-width: 0;
+  max-width: 100%;
+  border: 1px solid #ccd9ee;
+  border-radius: 5px;
+  padding: 7px 5px;
+  font-size: 12px;
+}
+.stageGrid button.icon {
+  width: 26px;
+}
+.stageFoot {
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 5px;
+}
+.stageFoot button,
+.transport button:not(.primary),
+.assemblyInputs .catalogOpen {
+  padding: 0 4px;
+  height: 30px;
+  color: #165acb;
+  font-size: 12px;
+}
+.assemblyInputs .catalogOpen {
+  margin: 0;
+  align-self: flex-start;
+  border: 0;
+  justify-content: flex-start;
+}
+.timeline {
+  padding: 12px 15px 10px;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  background: #fbfcff;
+}
+.transport {
+  font-size: 12px;
+  color: var(--muted);
+}
+.transport b,
+.frameReadout b {
+  color: #183969;
+  font-variant-numeric: tabular-nums;
+}
+.transport button.primary,
+.transport select {
+  height: 29px;
+  padding: 0 9px;
+  font-size: 12px;
+}
+.transport select {
+  width: auto;
+}
+.spark {
+  margin: 10px 3px 6px;
+}
+.spark svg,
+.spark input {
+  display: block;
+  width: 100%;
+  margin: 0;
+}
+.spark svg {
+  height: 42px;
+}
+.spark input {
+  cursor: pointer;
+  accent-color: var(--blue);
+  height: 16px;
+  margin-top: -4px;
+}
+.frameReadout {
+  font-size: 11px;
+  color: var(--muted);
+  gap: 5px 10px;
+  justify-content: space-between;
+}
+.frameReadout span {
+  white-space: nowrap;
+}
+dialog.alloys {
+  width: min(760px, 94vw);
+  padding: 0;
+}
+.materialTools input,
+.materialTools select {
+  width: auto;
+  flex: 1 1 145px;
+  min-width: 0;
+  font-size: 12px;
+  height: 34px;
+}
+.materialScroll {
+  overflow: auto;
+  max-height: 52vh;
+}
+.materialScroll table {
+  min-width: 550px;
+  width: 100%;
+  text-align: right;
+  border-collapse: collapse;
+  font-size: 12px;
+  color: #243b5c;
+}
+.materialScroll td,
+.materialScroll th {
+  text-align: right;
+  padding: 6px;
+  border-bottom: 1px solid var(--line);
+}
+.materialScroll th {
+  position: sticky;
+  top: 0;
+  background: #eef4fc;
+  color: #445d82;
+  font-size: 11px;
+}
+.materialScroll th:first-child {
+  text-align: left;
+}
+.materialScroll tr:hover {
+  background: #f6f9ff;
+}
+.materialScroll td button {
+  font-size: 12px;
+  height: 24px;
+  color: #165acb;
+  padding: 0 2px;
+}
+.materialScroll td i {
+  display: block;
+  height: 3px;
+  margin: 2px 0 0 auto;
+  border-radius: 3px;
+  background: #4b89fb;
+}
+@media (max-width: 620px) {
+  .timeline {
+    padding: 9px;
+  }
+  .transport {
+    gap: 5px;
+  }
+  .transport .push {
+    margin-left: 0;
+  }
+}
+.support p,
+.magnify span {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+.magnify {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--line);
+  padding: 8px 14px;
+  background: #f6faff;
+}
+.magnify label {
+  margin: 0;
+}
+.magnify select {
+  width: auto;
+  height: 29px;
+  font-size: 12px;
+}
+.experiments details {
+  padding: 14px 17px;
+  min-width: 0;
+}
+.experiments details + details {
+  border-top: 1px solid var(--line);
+}
+.experiments summary {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.experiments summary::after {
+  content: "+";
+  margin-left: auto;
+  color: var(--blue);
+  font-size: 18px;
+}
+.experiments details[open] summary::after {
+  content: "−";
+}
+.experiments summary svg {
+  color: var(--blue);
+}
+.experiments p {
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+.studyControls,
+.studyTools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+}
+.studyTools {
+  margin-top: 12px;
+}
+.studyTools label {
+  margin: 0;
+}
+.studyControls select {
+  max-width: 100%;
+  flex: 1 1 155px;
+}
+.experiments .text {
+  width: 100px;
+  height: 32px;
+}
+.experiments .tableWrap {
+  margin-top: 12px;
+  overflow: auto;
+}
+.experiments table {
+  width: 100%;
+  font-size: 12px;
+  text-align: right;
+  border-collapse: collapse;
+}
+.experiments th,
+.experiments td {
+  padding: 6px;
+  border-top: 1px solid var(--line);
+  white-space: normal;
+}
+.experiments td[colspan] {
+  text-align: left;
+  color: #ad3c1c;
+  min-width: 160px;
+}
+.experiments .winning {
+  background: #e2f7ee;
+}
+.experiments td button {
+  padding: 0 3px;
+  color: #1c56b6;
+  height: 28px;
+  font-size: 12px;
+}
+.setup > header {
+  gap: 5px;
+}
+.setup > header .icon {
+  width: 26px;
+  padding: 3px;
+}
+.paper {
+  display: none;
+}
+@media print {
+  :root,
+  body {
+    background: white;
+    color: #111;
+  }
+  #root > div > :not(.paper) {
+    display: none !important;
+  }
+  .paper {
+    display: block;
+    font-size: 10pt;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+  .paper h2 {
+    font-size: 18pt;
+  }
+  .paper h3 {
+    break-after: avoid;
+    color: #143867;
+  }
+  .paper table {
+    border-collapse: collapse;
+    width: 100%;
+  }
+  .paper td,
+  .paper th {
+    padding: 3px 5px;
+    text-align: left;
+    border-bottom: 1px solid #d8e1ec;
+  }
+  .paper tr {
+    break-inside: avoid;
+  }
+  .paper pre {
+    white-space: pre-wrap;
+    overflow: visible;
+    max-height: none;
+  }
+}

@@ -2,6 +2,35 @@
 
 **0.1.0a1 · unreleased · provisional name.** Build a model in your browser, run a numerical or analytical calculation locally, inspect its assumptions and export the case or the entire run. No account, paid services, cloud computation or telemetry. Designed for teaching and exploration. Engineering decisions require independent review.
 
+## Heat a part, cool it and inspect the stresses
+
+Open **3D builder**. **Pulse demo** and **Stress demo** each start a new case using the same copper and Nichrome geometry.
+
+### Watch heating and cooling
+
+Choose **Pulse demo → Play**. The bridge starts at 20 °C, receives 40 mV for 120 s and cools for 180 s. The hottest cell reaches **26.25 °C** and ends at **23.22 °C**. Drag the timeline or press its arrow keys to inspect a computed step. **Go to peak** returns to the first maximum. The temperature scale stays fixed during playback.
+
+![Heating pulse on three joined parts with an editable schedule and a temperature timeline](docs/pulse.png)
+
+In **Heat flow → Transient**, add up to eight stages. Set duration in seconds, number of steps and a factor. For DC, a factor of −0.5 reverses current and gives one quarter of the heating. For manual inputs, 0.5 halves each section's watts. Zero turns generation off. Set the initial temperature and specific heat of each section. The baths stay active throughout. Import the [DC bridge](docs/cases/pulse-bridge.json) or [60 W manual heater](docs/cases/pulse-heater.json). **Export → Cell history CSV** includes every cell at every step. VTU contains the final state.
+
+### Inspect stress and displacement
+
+Choose **Stress demo → Mesh → Deformation**. The bridge generates about 57 W under steady voltage. Restraining axial expansion at both ends gives a peak von Mises stress of **37.19 MPa** on the Medium grid. Deformation scale exaggerates the view only. Select a stress component, displacement or yield utilization and click a face to inspect a cell.
+
+![Steady Joule heating and bonded 3D brick stress with deformation exaggerated 1000 times](docs/solid-stress.png)
+
+Under **Steady → Solid mechanics**, set the support, stress-free temperature and end forces. **Sliding** fixes left axial travel while permitting lateral contraction. **Clamped** fixes the left face and allows a transverse load. **Restrained** fixes axial travel on both ends. For purely mechanical loading, set both end temperatures to the stress-free value and turn heating off. Try the [cantilever](docs/cases/clamped.json), [two-metal joint](docs/cases/hot-joint.json) or [restrained bridge](docs/cases/bridge-stress.json).
+
+The finite elements assume bonded small-strain linear elasticity. Heat affects stress in one direction. The yield factor uses illustrative material strengths and excludes fracture, fatigue, buckling and plasticity. Local maxima near clamps and corners depend on mesh resolution. See the [checks, limits and per-tool errors](docs/verification/study-checks.md).
+
+### Compare designs
+
+- **Compare materials** searches and sorts 14 illustrative metals by density, thermal or electrical conductivity, heat capacity and diffusivity. Select a section and apply a material. Edit specific heat or elastic properties for the selected analysis.
+- **Design studies** below the model compares mesh sizes, time steps, materials, dimensions or active loads. Choose **Run study**. Enter a peak temperature limit to identify the lightest completed sample within it. **Open** creates a separate case. **Study CSV** records input fingerprints and outcomes. A failed sample remains visible and is excluded from ranking.
+- **Material cost** multiplies each occupied section's mass by your price per kg. All prices should use the same currency. Download **Cost CSV** before leaving the case.
+- Across the workspace, **Undo edit** and **Redo edit** move through up to 40 input edits in the current case. Rerun after editing. **Export → Print / Save PDF** uses your browser to print SI results, assumptions, reference checks, inputs and provenance.
+
 ## From voltage to a 3D temperature map
 
 1. Open **3D builder → DC current** and choose **Nichrome bridge** under **Replace assembly**. Keep the 80 × 80 mm envelope and Medium resolution. Set **Left voltage** to **0.04 V** and run. You can also import the [DC case](docs/cases/bridge-dc.json).

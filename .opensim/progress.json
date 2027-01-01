@@ -1,6 +1,6 @@
 {
   "version": "0.1.0a1",
-  "milestone": "One-way 3D Joule heating from DC conduction with conserved per-cell and per-section power",
+  "milestone": "Transient 3D heating, steady thermoelastic bricks, material and parameter studies",
   "publication": "GitHub source repository, unreleased alpha",
   "repository": {
     "url": "https://github.com/Vishnx18/OpenSim",
@@ -41,7 +41,11 @@
     "Reproduced a floating-point CSV assertion on Windows and macOS. Validated analytical network pressures and exact exported values, isolated CI jobs and tested the Windows launcher offline.",
     "Added Nichrome and two heated three-material examples, per-part watts, ratio splits, heat generation fields, full balance checks, hotspot cutaways and SI exports.",
     "Compared a fresh GitHub clone with the desktop ZIP, refreshed an outdated 14-tool local server and verified the live engine, interface and 28 example cases.",
-    "Added DC loss fields, a thermal drive, three copper and Nichrome bridge cases, an editable section-average copy, SI and VTU exports, analytical references and mesh checks."
+    "Added DC loss fields, a thermal drive, three copper and Nichrome bridge cases, an editable section-average copy, SI and VTU exports, analytical references and mesh checks.",
+    "Verified DC and manual staged heating with 3D temperature playback, step history, energy tracking and frame CSV.",
+    "Expanded material presets to 14 metals. Added search, comparison, editable heat capacities and elastic inputs and a section cost calculator.",
+    "Added one-way steady thermoelasticity, 3D solid end loads, three supports, yield utilization, nodal displacement, adjustable deformation and VTU vectors.",
+    "Added sequential design studies, mesh and time refinement, temperature screening, CSV comparisons, input undo and redo and printable reports."
   ],
   "commands": [
     {
@@ -251,16 +255,32 @@
     {
       "command": "mypy --platform win32 opensim_core tests benchmarks dev.py start.py scripts/*.py",
       "result": "Passed on 48 Python files."
+    },
+    {
+      "command": "python dev.py verify",
+      "result": "542 passed on a clean CPython 3.14.11 Linux x86-64 export. Includes 51 Chromium tests."
+    },
+    {
+      "command": "python dev.py bench",
+      "result": "84 comparisons passed for 21 tools. See docs/verification/study-checks.md."
+    },
+    {
+      "command": "mypy --platform win32 opensim_core tests benchmarks dev.py start.py scripts/*.py",
+      "result": "Passed on 52 Python files."
+    },
+    {
+      "command": "python dev.py run",
+      "result": "Served web files and source digests matched. All 21 defaults and 15 additional cases passed on loopback."
     }
   ],
   "tests": {
-    "pytest": 416,
-    "vitest": 21,
-    "playwright": 43,
+    "pytest": 469,
+    "vitest": 22,
+    "playwright": 51,
     "failed": 0,
     "skipped": 0,
     "other": "Ruff, mypy, Bandit, ESLint, Prettier, TypeScript, Vite passed",
-    "live_references": 77
+    "live_references": 84
   },
   "limitations": [
     "Hosted Windows Server, macOS and Ubuntu passed the heated assembly build. Windows 11 client and Windows ARM64 execution pending.",
@@ -276,15 +296,18 @@
     "Thermal polygons assume uniform thickness and isotropic conductivity with insulated faces. Flux peaks at reentrant corners may be mesh dependent. At least one edge must have a fixed temperature or convection.",
     "Circular models use closed-form profiles. The cutaway displays these profiles. Stress results exclude failure prediction. Annular flow requires fully developed laminar flow with Re at most 2000.",
     "Each thermal film applies to all exposed faces sharing one section and outward normal, including cavity walls. The fluid temperature and coefficient are prescribed, with no airflow or radiation model.",
-    "Steady heating with either uniform manual watts in each part or cell-level DC losses. Ideal electrical contacts and fixed properties. No temperature feedback. Peak cells depend on resolution. The thermal solver rejects more than 1 MW per section or a cell above 3000 K."
+    "Thermal studies allow steady or staged manual and DC heat, with fixed properties and no temperature feedback. 160 steps, 4096 cells and 240000 stored values maximum.",
+    "Steady structural cases assume bonded small-strain isotropic linear elasticity, 1600 bricks maximum. Stress peaks can be mesh dependent. No dynamics, plasticity or certification.",
+    "Design studies sample a single parameter. Cost estimates require user prices and exclude processing costs."
   ],
   "remaining": [
+    "Remaining capabilities and candidate integrations in ROADMAP.md",
     "cross-platform and accessibility review",
     "private reporting and distinct release name",
     "independent verification and dependency review",
     "phase 4 research roadmap"
   ],
-  "next": "Add time-dependent heating for assemblies with explicit heat capacity and a voltage schedule. Verify stored energy against electrical input and heat removal.",
+  "next": "Build a dimensioned closed polygon and extrusion with verified volume, centroid and face normals. Preserve units on save and reload.",
   "resume": ".venv/bin/python dev.py verify",
   "windows11": {
     "target": "Windows 11 x64, CPython 3.14, Node 24",
@@ -307,7 +330,8 @@
       "Thermal contact milestone passed mypy --platform win32 on 44 files.",
       "Surface cooling passed mypy --platform win32 on 46 files.",
       "Hashed 27 locked runtime wheels each for Windows x64 and ARM64. Checked the packaged Windows launcher on windows-latest in run 53107118645. The heated build passed mypy --platform win32 on 47 files.",
-      "DC heating passed Windows-targeted type checking on 48 Python files. The hosted Windows job uses Windows Server."
+      "DC heating passed Windows-targeted type checking on 48 Python files. The hosted Windows job uses Windows Server.",
+      "The transient and structural study build passed mypy --platform win32 on 52 files."
     ],
     "resume": "py -3.14 scripts/check_windows11.py",
     "output": "windows11-test.log",
@@ -332,6 +356,6 @@
     "check": "python3.14 start.py --check",
     "locked_runtime_wheels_per_target": 27,
     "verification": "docs/verification/workspace-review.md",
-    "numerical_verification": "docs/verification/joule-checks.md"
+    "numerical_verification": "docs/verification/study-checks.md"
   }
 }

@@ -1,7 +1,15 @@
+import { MaterialBrowser } from "./Materials";
 import { useId, useState } from "react";
 import { moveFilms } from "./filmGroups";
 import { ArrowUp, ArrowDown, Copy, Plus, Split, Trash2 } from "lucide-react";
-import { fmt, type Contact, type Film, type Field, type Part } from "./data";
+import {
+  elasticDefaults,
+  fmt,
+  type Contact,
+  type Film,
+  type Field,
+  type Part,
+} from "./data";
 
 export const swatches: Record<string, string> = {
   Copper: "#ce7042",
@@ -10,6 +18,14 @@ export const swatches: Record<string, string> = {
   Titanium: "#8876be",
   Steel: "#536c8b",
   Nichrome: "#b44462",
+  "Stainless 304": "#677f9c",
+  Nickel: "#548c82",
+  Zinc: "#7396c7",
+  Tungsten: "#60598f",
+  Silver: "#91a4b6",
+  Bronze: "#986037",
+  Iron: "#655f68",
+  Magnesium: "#5699b0",
   Custom: "#149983",
 };
 
@@ -18,6 +34,8 @@ export function PartInputs({
   contacts,
   films,
   driven,
+  timed,
+  mechanical,
   field,
   update,
 }: {
@@ -25,6 +43,8 @@ export function PartInputs({
   contacts?: Contact[];
   films?: Film[];
   driven: boolean;
+  timed: boolean;
+  mechanical: boolean;
   field: Field;
   update: (v: Part[], contacts?: Contact[], films?: Film[]) => void;
 }) {
@@ -133,6 +153,7 @@ export function PartInputs({
           <option key={name}>{name}</option>
         ))}
       </select>
+      <MaterialBrowser parts={parts} field={field} update={update} />
       <div className="partSizes" aria-label="Relative section lengths">
         {parts.map((p, i) => (
           <span
@@ -247,6 +268,14 @@ export function PartInputs({
                 onChange={(e) =>
                   patch({
                     material: e.target.value,
+                    ...elasticDefaults(
+                      field,
+                      e.target.value === "Custom" ? p.material : e.target.value,
+                    ),
+                    cp:
+                      e.target.value === "Custom"
+                        ? (p.cp ?? field.capacities?.[p.material])
+                        : undefined,
                     ...materials[e.target.value],
                   })
                 }
@@ -339,6 +368,68 @@ export function PartInputs({
                     onChange={(e) => patch({ power: e.target.value })}
                   />
                   <span>W</span>
+                </div>
+              </label>
+            )}
+            {mechanical && (
+              <details open={p.material === "Custom"}>
+                <summary>Elastic properties</summary>
+                {(
+                  [
+                    ["young", "Young’s modulus", 1e9, "GPa", 0.01, 1000],
+                    ["poisson", "Poisson ratio", 1, "", 0, 0.45],
+                    ["expansion", "Expansion", 1e-6, "µm/m/K", 0, 1000],
+                    ["strength", "Yield strength", 1e6, "MPa", 0.01, 10000],
+                  ] as const
+                ).map(([k, title, scale, unit, min, max]) => {
+                  const val = p[k] ?? elasticDefaults(field, p.material)[k];
+                  return (
+                    <label key={k}>
+                      {title}
+                      <div className="number">
+                        <input
+                          type="number"
+                          required
+                          step="any"
+                          min={min}
+                          max={max}
+                          aria-label={label + " " + title}
+                          value={
+                            val === "" || val === undefined
+                              ? ""
+                              : Number((Number(val) / scale).toPrecision(12))
+                          }
+                          onChange={(e) =>
+                            patch({
+                              [k]:
+                                e.target.value === ""
+                                  ? ""
+                                  : Number(e.target.value) * scale,
+                            })
+                          }
+                        />
+                        <span>{unit}</span>
+                      </div>
+                    </label>
+                  );
+                })}
+              </details>
+            )}
+            {timed && (
+              <label>
+                Specific heat
+                <div className="number">
+                  <input
+                    type="number"
+                    step="any"
+                    required
+                    min="1"
+                    max="20000"
+                    aria-label={label + " specific heat"}
+                    value={p.cp ?? field.capacities?.[p.material] ?? ""}
+                    onChange={(e) => patch({ cp: e.target.value })}
+                  />
+                  <span>J/(kg·K)</span>
                 </div>
               </label>
             )}

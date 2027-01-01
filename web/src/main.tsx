@@ -1,3 +1,8 @@
+import { Report } from "./Report";
+import { Studies } from "./Studies";
+import stressDemo from "../../docs/cases/bridge-stress.json";
+import { historyCsv } from "./TimeStudy";
+import bridgeDemo from "../../docs/cases/pulse-bridge.json";
 import { JoulePanel } from "./JoulePanel";
 import { SurfaceResults } from "./Cooling";
 import { Interfaces } from "./Interfaces";
@@ -24,6 +29,8 @@ import { createRoot } from "react-dom/client";
 import { useState, useEffect } from "react";
 import {
   Activity,
+  Undo2,
+  Redo2,
   BookOpen,
   Box,
   Boxes,
@@ -111,7 +118,9 @@ function Results({ s, run }: { s: Solver; run: Run }) {
                     <>
                       {fmt(m.value * 60000)} <em>L/min</em>
                     </>
-                  ) : (s.id === "elastic" || isCircular(s.id)) &&
+                  ) : (s.id === "elastic" ||
+                      !!run.result.volume?.structure ||
+                      isCircular(s.id)) &&
                     m.unit === "Pa" ? (
                     <>
                       {fmt(m.value / 1e6)} <em>MPa</em>
@@ -122,6 +131,7 @@ function Results({ s, run }: { s: Solver; run: Run }) {
                     </>
                   ) : (s.id === "mesh" ||
                       s.id === "elastic" ||
+                      !!run.result.volume?.structure ||
                       isCircular(s.id)) &&
                     m.unit === "m" ? (
                     <>
@@ -244,7 +254,27 @@ function App({ solvers, initial }: { solvers: Solver[]; initial: Saved }) {
       setExporting(false);
     }
   }
+  const [past, remember] = useState<Data[]>([]);
+  const [future, forward] = useState<Data[]>([]);
   function edit(v: Data) {
+    remember((old) => [...old.slice(-39), data]);
+    forward([]);
+    replaceInputs(v);
+  }
+  function moveEdit(undo: boolean) {
+    const source = undo ? past : future;
+    const item = source.at(-1);
+    if (!item || busy) return;
+    if (undo) {
+      remember(source.slice(0, -1));
+      forward([...future, data]);
+    } else {
+      forward(source.slice(0, -1));
+      remember([...past, data]);
+    }
+    replaceInputs(item);
+  }
+  function replaceInputs(v: Data) {
     set(v);
     done(undefined);
     fail("");
@@ -289,6 +319,8 @@ function App({ solvers, initial }: { solvers: Solver[]; initial: Saved }) {
       show("");
       return;
     }
+    remember([]);
+    forward([]);
     select(target);
     set(form(solver, target.item.inputs));
     done(target.run);
@@ -327,6 +359,19 @@ function App({ solvers, initial }: { solvers: Solver[]; initial: Saved }) {
     <div
       onKeyDown={(e) => {
         if (e.key === "Escape") toggle(false);
+        if (
+          !modal &&
+          (e.ctrlKey || e.metaKey) &&
+          !(e.target as Element).closest(
+            "input,textarea,select,dialog,[contenteditable]",
+          )
+        ) {
+          const key = e.key.toLowerCase();
+          if (key === "z" || key === "y") {
+            e.preventDefault();
+            moveEdit(key === "z" && !e.shiftKey);
+          }
+        }
       }}
       onClick={(e) => {
         if (!(e.target as Element).closest(".exports")) toggle(false);
@@ -408,9 +453,17 @@ function App({ solvers, initial }: { solvers: Solver[]; initial: Saved }) {
               <button onClick={() => download("run.json", run)}>
                 Run manifest
               </button>
+              <button onClick={() => window.print()}>Print / Save PDF</button>
               <button onClick={() => download("results.csv", csv(run))}>
                 Results CSV
               </button>
+              {run.result.volume?.history && (
+                <button
+                  onClick={() => download("history.csv", historyCsv(run))}
+                >
+                  Cell history CSV
+                </button>
+              )}
               {run.result.mesh && (
                 <button onClick={() => void exportFile(run, "dxf")}>
                   DXF outline
@@ -472,8 +525,28 @@ function App({ solvers, initial }: { solvers: Solver[]; initial: Saved }) {
             </button>
             <button
               type="button"
-              disabled={busy}
+              disabled={!past.length || busy}
               className="push icon"
+              aria-label="Undo edit"
+              title="Undo edit"
+              onClick={() => moveEdit(true)}
+            >
+              <Undo2 />
+            </button>
+            <button
+              type="button"
+              disabled={!future.length || busy}
+              className="icon"
+              aria-label="Redo edit"
+              title="Redo edit"
+              onClick={() => moveEdit(false)}
+            >
+              <Redo2 />
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              className="icon"
               aria-label="Reset defaults"
               onClick={() => edit(form(s))}
             >
@@ -566,13 +639,63 @@ function App({ solvers, initial }: { solvers: Solver[]; initial: Saved }) {
                         : "Mass properties"}
                   </button>
                 ))}
+                {s.id === "thermal3d" && (
+                  <button
+                    disabled={busy}
+                    title="Start a separate time study with a copper and Nichrome bridge"
+                    onClick={() =>
+                      open(
+                        fresh("Heating pulse", {
+                          schema_version: "1",
+                          solver: s.id,
+                          version: s.version,
+                          units: "SI",
+                          inputs: bridgeDemo.inputs as Data,
+                        }),
+                      )
+                    }
+                  >
+                    Pulse demo
+                  </button>
+                )}
+                {s.id === "thermal3d" && (
+                  <button
+                    disabled={busy}
+                    onClick={() =>
+                      open(
+                        fresh("Restrained bridge", {
+                          schema_version: "1",
+                          solver: s.id,
+                          version: s.version,
+                          units: "SI",
+                          inputs: stressDemo.inputs as Data,
+                        }),
+                      )
+                    }
+                  >
+                    Stress demo
+                  </button>
+                )}
               </div>
               <Space
-                key={current.id}
+                key={
+                  current.id +
+                  (run?.result.volume?.history || run?.result.volume?.structure
+                    ? run.fingerprint
+                    : "")
+                }
                 run={run}
                 assembly={{ data, field: s.fields.parts }}
               />
-              {run?.result.volume?.joule && (
+              {run?.result.volume && (
+                <Studies
+                  key={"study-" + run.fingerprint}
+                  run={run}
+                  field={s.fields.parts}
+                  open={(r) => open(fresh("Study · " + r.label, r.item))}
+                />
+              )}
+              {run?.result.volume?.joule && !run.result.volume.history && (
                 <JoulePanel
                   info={run.result.volume.joule}
                   parts={data.parts}
@@ -720,6 +843,7 @@ function App({ solvers, initial }: { solvers: Solver[]; initial: Saved }) {
           </section>
         )}
       </main>
+      {run && <Report s={s} name={current.name} run={run} />}
       {modal && (
         <Modal title={modal} close={() => show("")}>
           {modal === "Guide" ? (

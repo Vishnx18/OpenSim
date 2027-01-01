@@ -80,3 +80,11 @@
 1. Recover local DC losses from the signed face currents. Check integrated watts against terminal power and verify separate materials with a series conductor.
 2. Start a separate thermal case with the same geometry and voltage. Recompute the DC field on the same grid when editing the thermal case. Keep manual sources available separately.
 3. Inspect losses in the viewer and exports. Test reversal, zero bias, energy conservation, transfer and restoration, desktop startup and the hosted matrix.
+
+## Time-dependent 3D assembly studies
+
+1. Reuse the steady conductance matrix and DC field. Add a bounded backward Euler time integrator, per-section heat capacities, staged power or voltage and energy accounting. Verify decay and forcing with independent references.
+2. Add searchable material properties and comparison, editable stage inputs, playback on a fixed temperature scale and SI history downloads. Preserve prior saved cases.
+3. Run the existing tools and new examples through the API, browser, portable build and platform matrix. Keep subsequent disciplines on the roadmap until each has verification evidence.
+4. With the time solver and material workflow verified, extend steady assemblies with a bounded, bonded 3D thermoelastic calculation. Check analytical traction, free expansion, restrained stress, equilibrium and export geometry before exposing the controls.
+5. Run bounded comparisons of assembly variants and export the actual results. Each sampled design must use the same validated service as an individual run.

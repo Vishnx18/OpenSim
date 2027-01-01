@@ -82,6 +82,25 @@ For `thermal3d`, the optional input `contacts` is an ordered list of objects suc
 
 The thermal response contains one `result.volume.interfaces` entry per join ordered from left to right. Each includes position `x` (m), shared `area` (m²), area-specific `resistance` (m²·K/W), area means `left`, `right`, `jump` (K), signed `power` (W) and `relative_imbalance` (dimensionless). Each entry in `faces` has zero-based cell indices `y`, `z`, the two surface temperatures, jump (left minus right) and signed axial `flux` in W/m². The indices refer to intervals on the volume axes. Positive power and flux go toward +X. A single section has no joins. Inspect interface samples in the run manifest or SI CSV. The CSV uses face centres and one-based join numbers. VTU continues to describe volume cells.
 
+#### Time studies
+
+For a [transient case](cases/pulse-bridge.json), set `initial` in K (1–3000), each part's `cp` in J/(kg·K) (1–20000) and `schedule` to one through eight stages. Each stage has `duration` in seconds (0.001–86400), an integer `steps` (1–160) and a `factor` in [0, 1] for manual watts or [−1, 1] for DC voltage. Total steps ≤ 160, occupied cells ≤ 4096 and cells × (steps + 1) ≤ 240000. Omit these inputs together for steady state.
+
+`result.volume.history.frames` starts before power application at stage zero. Each subsequent entry uses a one-based stage and contains `time` in s, `factor`, `generated` and net `outward` rates in W, `stored` energy relative to the start in J, and `temperature`, `peak` and capacity-weighted `mean` in K. A positive outward rate removes energy. `nominal_watts`, `nominal_generation` and the optional `joule` summary refer to the full drive. VTU has final cell temperature and generation, density and specific heat. The history replaces the steady flux and interface tables.
+
+#### Steady thermoelasticity
+
+Use `support3d` of `Sliding`, `Clamped` or `Restrained` together with `stress_free` in K (1–3000). Optional signed `axial_force` and `side_force` are total +X and +Y forces on the right face, bounded by ±10⁸ N. A transverse force requires a clamp. Axial loading is excluded for two restrained ends. Omit all structural inputs in a time study. Add four constants to each part as in the [cantilever](cases/clamped.json).
+
+| Part field | SI unit | Range |
+| --- | --- | --- |
+| `young` | Pa | 10⁷–10¹² |
+| `poisson` | 1 | 0–0.45 |
+| `expansion` | 1/K | 0–0.001 |
+| `strength` | Pa | 10⁴–10¹⁰ |
+
+The browser shows GPa, dimensionless ratio, µm/(m·K) and MPa respectively. Catalog presets in `fields.parts.elastic` use these display units. The actual case always stores SI. `result.volume.structure` holds `points` and `displacement` vectors in m and zero-based VTK hexahedron `cells`. VTU carries nodal `displacement_m` and cell fields. The CSV includes nodal displacement and reference coordinates. The 1600-cell cap applies before matrix assembly.
+
 #### Joule heating
 
 The [DC bridge](cases/bridge-dc.json) uses `electric3d` with `voltage` in V. Its `result.volume.fields` includes `Joule heating` in W/m³ (`joule_heating_W_m3` in VTU). To solve the [driven thermal case](cases/bridge-heating.json), keep the same sections, envelope and resolution. Select `thermal3d`, replace `voltage` with `dc_voltage`, and supply thermal end conditions. See [bridge-cooled.json](cases/bridge-cooled.json) for films and thermal contact resistance.

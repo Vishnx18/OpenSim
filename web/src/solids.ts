@@ -157,6 +157,7 @@ export function solidModel(
   cut: number,
   wire: boolean,
   hotspot?: number,
+  magnification = 0,
 ): SceneModel {
   const faces = new Faces(),
     existing = new Map<string, number>();
@@ -189,7 +190,16 @@ export function solidModel(
         unit: quantity === "flux" ? "W/m²" : "K",
       })
     : field
-      ? range(field.values, field.label, field.unit)
+      ? v.history && field.label === "Temperature"
+        ? {
+            min: v.history.minimum,
+            max: v.history.maximum,
+            label: field.label,
+            unit: field.unit,
+          }
+        : v.history && field.label === "Heat generation"
+          ? range([0, ...v.history.nominal_generation], field.label, field.unit)
+          : range(field.values, field.label, field.unit)
       : undefined;
   const gap = explode ? v.x.at(-1)! * 0.075 : 0;
   v.cells.forEach((p, i) => {
@@ -214,6 +224,13 @@ export function solidModel(
       [end, h, b],
       [start, h, b],
     ];
+    if (v.structure && magnification) {
+      const structure = v.structure;
+      points.forEach((point, j) => {
+        const displacement = structure.displacement[structure.cells[i][j]];
+        for (let d = 0; d < 3; d++) point[d] += magnification * displacement[d];
+      });
+    }
     const color =
       field && scale
         ? tint(scale, field.values[i])

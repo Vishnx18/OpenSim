@@ -9,6 +9,7 @@ from scipy.ndimage import label as components
 from scipy.sparse import coo_matrix
 from scipy.sparse.linalg import spsolve
 
+from .heat_history import Stage, integrate
 from .sdk import (
     CellField,
     ContactFace,
@@ -25,6 +26,7 @@ from .sdk import (
     choice,
     number,
 )
+from .solid_stress import ELASTIC, stress
 from .surfaces import Film, boundaries
 
 # Profiles are read from bottom to top (+y), then left to right (+z).
@@ -45,6 +47,31 @@ MATERIALS = {
     "Brass": {"density": 8500.0, "k": 110.0, "sigma": 15e6},
     "Titanium": {"density": 4500.0, "k": 22.0, "sigma": 2.4e6},
     "Nichrome": {"density": 8400.0, "k": 11.0, "sigma": 909000.0},
+    "Stainless 304": {"density": 8000.0, "k": 16.2, "sigma": 1.39e6},
+    "Nickel": {"density": 8900.0, "k": 91.0, "sigma": 14.3e6},
+    "Zinc": {"density": 7140.0, "k": 116.0, "sigma": 16.9e6},
+    "Tungsten": {"density": 19300.0, "k": 174.0, "sigma": 18.2e6},
+    "Silver": {"density": 10490.0, "k": 429.0, "sigma": 63e6},
+    "Bronze": {"density": 8800.0, "k": 60.0, "sigma": 7.5e6},
+    "Iron": {"density": 7870.0, "k": 80.0, "sigma": 10e6},
+    "Magnesium": {"density": 1740.0, "k": 156.0, "sigma": 22.6e6},
+}
+
+SPECIFIC_HEAT = {
+    "Copper": 385,
+    "Aluminium": 900,
+    "Steel": 470,
+    "Brass": 380,
+    "Titanium": 523,
+    "Nichrome": 450,
+    "Stainless 304": 500,
+    "Nickel": 444,
+    "Zinc": 388,
+    "Tungsten": 134,
+    "Silver": 235,
+    "Bronze": 380,
+    "Iron": 449,
+    "Magnesium": 1020,
 }
 
 
@@ -52,10 +79,31 @@ class Part(Strict):
     length: float = Field(ge=0.005, le=1.0)
     profile: Literal["Block", "Tube", "Channel", "I-beam", "Angle", "Step", "Custom"]
     mask: str | None = Field(default=None, pattern="^[01]{16}$")
-    material: Literal["Copper", "Aluminium", "Steel", "Brass", "Titanium", "Nichrome", "Custom"]
+    material: Literal[
+        "Copper",
+        "Aluminium",
+        "Steel",
+        "Brass",
+        "Titanium",
+        "Nichrome",
+        "Stainless 304",
+        "Nickel",
+        "Zinc",
+        "Tungsten",
+        "Silver",
+        "Bronze",
+        "Iron",
+        "Magnesium",
+        "Custom",
+    ]
     density: float = Field(ge=1, le=30000)
     k: float = Field(ge=0.1, le=1000)
     sigma: float = Field(ge=1e4, le=1e8)
+    young: float | None = Field(default=None, ge=1e7, le=1e12)
+    poisson: float | None = Field(default=None, ge=0, le=0.45)
+    expansion: float | None = Field(default=None, ge=0, le=0.001)
+    strength: float | None = Field(default=None, ge=1e4, le=1e10)
+    cp: float | None = Field(default=None, ge=1, le=20000, description="Specific heat in J/(kg·K)")
     power: float | None = Field(default=None, ge=0, le=1e6, description="Internal heating in W")
 
     def face(self) -> np.ndarray:
@@ -94,6 +142,8 @@ def layout(*items: Part) -> Any:
             "example": [p.model_dump(exclude_none=True) for p in items],
             "profiles": to_jsonable_python(PROFILES),
             "materials": to_jsonable_python(MATERIALS),
+            "capacities": to_jsonable_python(SPECIFIC_HEAT),
+            "elastic": to_jsonable_python(ELASTIC),
         },
     )
 
@@ -109,6 +159,14 @@ class Assembly(Strict):
     @model_validator(mode="after")
     def proportions(self) -> Self:
         for i, p in enumerate(self.parts, 1):
+            mechanical = [p.young, p.poisson, p.expansion, p.strength]
+            if isinstance(self, Thermal) and self.support3d:
+                if None in mechanical:
+                    raise ValueError(f"Enter all mechanical properties on section {i}.")
+            elif any(v is not None for v in mechanical):
+                raise ValueError("Select structural analysis to use mechanical properties.")
+            if p.cp is not None and not (isinstance(self, Thermal) and self.schedule):
+                raise ValueError("Specific heat is only used with a time schedule.")
             if p.power is not None and not isinstance(self, Thermal):
                 raise ValueError("Section heating is only available for 3D heat conduction.")
             if i > 1 and not np.any(p.face() & self.parts[i - 2].face()):
@@ -126,6 +184,53 @@ class Contact(Strict):
 
 
 class Thermal(Assembly):
+    support3d: Literal["Sliding", "Clamped", "Restrained"] | None = Field(
+        default=None,
+        title="Left support",
+        json_schema_extra={"group": "Solid mechanics", "unit": "", "example": "Sliding"},
+    )
+    stress_free: float | None = Field(
+        default=None,
+        ge=1,
+        le=3000,
+        title="Stress-free temperature",
+        json_schema_extra={"group": "Solid mechanics", "unit": "K", "example": 293.15},
+    )
+    axial_force: float | None = Field(
+        default=None,
+        ge=-1e8,
+        le=1e8,
+        title="End force X",
+        json_schema_extra={"group": "Solid mechanics", "unit": "N", "example": 0},
+    )
+    side_force: float | None = Field(
+        default=None,
+        ge=-1e8,
+        le=1e8,
+        title="End force Y",
+        json_schema_extra={"group": "Solid mechanics", "unit": "N", "example": 0},
+    )
+    schedule: list[Stage] | None = Field(
+        default=None,
+        min_length=1,
+        max_length=8,
+        title="Heating schedule",
+        json_schema_extra={
+            "group": "Time study",
+            "unit": "SI",
+            "example": [
+                {"duration": 120, "steps": 12, "factor": 1},
+                {"duration": 180, "steps": 18, "factor": 0},
+            ],
+        },
+    )
+    initial: float | None = Field(
+        default=None,
+        ge=1,
+        le=3000,
+        title="Initial temperature",
+        json_schema_extra={"group": "Time study", "unit": "K", "example": 293.15},
+    )
     dc_voltage: float | None = Field(
         default=None,
         ge=-10,
@@ -162,6 +267,45 @@ class Thermal(Assembly):
 
     @model_validator(mode="after")
     def check_contacts(self) -> Self:
+        if self.support3d is not None:
+            if self.stress_free is None or self.schedule is not None:
+                raise ValueError(
+                    "Use a steady case and a stress-free temperature with structural analysis."
+                )
+            if self.side_force and self.support3d != "Clamped":
+                raise ValueError("Select Clamped for a transverse force.")
+            if self.axial_force and self.support3d == "Restrained":
+                raise ValueError("Remove the axial force when restraining both ends.")
+            if (
+                sum(int(p.face().sum()) for p in self.parts)
+                * {"Coarse": 4, "Medium": 32, "Fine": 108}[self.resolution]
+                > 1600
+            ):
+                raise ValueError(
+                    "Structural analysis supports at most 1600 cells. Reduce the resolution."
+                )
+        elif any(v is not None for v in [self.axial_force, self.side_force, self.stress_free]):
+            raise ValueError(
+                "Select a structural support to use forces or a stress-free temperature."
+            )
+        if (self.schedule is None) != (self.initial is None):
+            raise ValueError("Set an initial temperature together with a time schedule.")
+        if self.schedule:
+            if any(p.cp is None for p in self.parts):
+                raise ValueError("Provide specific heat in J/(kg·K) for every section.")
+            if self.dc_voltage is None and any(stage.factor < 0 for stage in self.schedule):
+                raise ValueError("Use a nonnegative fraction for manual heating.")
+            count = sum(stage.steps for stage in self.schedule)
+            if count > 160:
+                raise ValueError("Use at most 160 time steps across all stages.")
+            cells = (
+                sum(int(p.face().sum()) for p in self.parts)
+                * {"Coarse": 4, "Medium": 32, "Fine": 108}[self.resolution]
+            )
+            if cells > 4096 or cells * (count + 1) > 240000:
+                raise ValueError(
+                    "Time study too large. Reduce resolution or step count (4096 cells and 240000 saved values maximum)."
+                )
         if self.dc_voltage is not None and any(part.power is not None for part in self.parts):
             raise ValueError(
                 "Choose DC voltage or manual section heating. Remove the other source."
@@ -308,7 +452,18 @@ def solve(p: Assembly, ctx: Context) -> Result:
     drive = None
     if isinstance(p, Thermal) and p.dc_voltage is not None:
         electric_case = Electric(
-            parts=p.parts,
+            parts=[
+                section.model_copy(
+                    update={
+                        "cp": None,
+                        "young": None,
+                        "poisson": None,
+                        "expansion": None,
+                        "strength": None,
+                    }
+                )
+                for section in p.parts
+            ],
             width=p.width,
             height=p.height,
             resolution=p.resolution,
@@ -319,7 +474,10 @@ def solve(p: Assembly, ctx: Context) -> Result:
             raise ValueError("DC losses are missing.")
         if max(drive.joule.section_power) > 1e6:
             raise ValueError("DC heating exceeds 1 MW in a section. Lower the DC voltage.")
-    return solve_solid(p, ctx, drive)
+    result = solve_solid(p, ctx, drive)
+    if isinstance(p, Thermal) and p.support3d:
+        return stress(p, result, ctx)
+    return result
 
 
 def solve_solid(p: Assembly, ctx: Context, drive: Volume | None = None) -> Result:
@@ -401,7 +559,8 @@ def solve_solid(p: Assembly, ctx: Context, drive: Volume | None = None) -> Resul
     # For generated heat, solve directly for temperature above the coldest bath.
     # The occupied volume excludes slots and cavities, even on a custom profile.
     watts = np.array([s.power or 0.0 for s in p.parts], dtype=float)
-    heated = drive is not None or bool(watts.any())
+    timed = isinstance(p, Thermal) and p.schedule is not None
+    heated = drive is not None or bool(watts.any()) or timed
     distributed = heated or bool(films)
     rhs = np.zeros(len(ids))
     if heated:
@@ -419,6 +578,22 @@ def solve_solid(p: Assembly, ctx: Context, drive: Volume | None = None) -> Resul
             generation = np.asarray(next(f.values for f in drive.fields if f.label == JOULE_FIELD))
         else:
             generation = (watts / np.bincount(ids, weights=volume))[ids]
+        if isinstance(p, Thermal) and p.schedule and p.initial is not None:
+            capacities = np.array([section.cp for section in p.parts], dtype=float)[ids]
+            return integrate(
+                ctx,
+                grid,
+                p.schedule,
+                p.initial,
+                matrix,
+                exterior,
+                masses,
+                capacities,
+                volume,
+                generation,
+                watts,
+                diagnostics,
+            )
         rhs = generation * volume
         grid.fields.insert(
             0, CellField(label="Heat generation", unit="W/m³", values=generation.tolist())
@@ -627,7 +802,64 @@ def verify_heat() -> list[Evidence]:
         ),
         Context(float("inf")),
     )
+    # Exact volume mean of a slab cooling to two fixed 300 K baths.
+    bar = part("Steel", "Block", 0.08)
+    bar.cp = 470
+    history = Thermal(
+        parts=[bar],
+        width=0.08,
+        height=0.08,
+        left=300,
+        right=300,
+        initial=350,
+        resolution="Medium",
+        schedule=[Stage(factor=0, duration=60, steps=40)],
+    )
+    decay = solve(history, Context(float("inf")))
+    modes = np.arange(1, 32, 2) * np.pi
+    exact = 300 + 400 * np.sum(np.exp(-(modes**2) * 50 * 60 / (7850 * 470 * 0.08**2)) / modes**2)
+    history.initial = 300
+    history.dc_voltage = 0.04
+    history.schedule = [
+        Stage(factor=1, duration=5, steps=5),
+        Stage(factor=-0.5, duration=10, steps=5),
+    ]
+    pulse = solve(history, Context(float("inf")))
+    energies = {m.label: m.value for m in pulse.metrics}
+    # 40 mm square, free lateral contraction. Uniform uniaxial stress.
+    steel = part("Steel", "Block", 0.2)
+    steel.young, steel.poisson, steel.expansion, steel.strength = 200e9, 0.3, 12e-6, 250e6
+    structural = Thermal(
+        parts=[steel],
+        width=0.04,
+        height=0.04,
+        resolution="Coarse",
+        support3d="Sliding",
+        stress_free=300,
+        left=300,
+        right=300,
+        axial_force=16000,
+    )
+    pull = solve(structural, Context(float("inf")))
+    structural.axial_force = 0
+    structural.stress_free = 250
+    free = solve(structural, Context(float("inf")))
+    structural.support3d = "Restrained"
+    fixed = solve(structural, Context(float("inf")))
     return [
+        reference("Brick tensile stress", pull.metrics[0].value, 1e7, "Pa", 0.01),
+        reference("Brick axial elongation", pull.metrics[2].value, 1e-5, "m", 1e-12),
+        reference("Free thermal expansion", free.metrics[2].value, 0.00012, "m", 1e-11),
+        reference("Restrained thermal stress", fixed.metrics[0].value, 120e6, "Pa", 0.01),
+        reference("Cooling slab mean at 60 s", decay.curves[1].y[-1], exact, "K", 0.65),
+        reference("Two-stage DC energy", energies["Heat generated"], 5760, "J", 1e-7),
+        reference(
+            "Stored plus removed heat",
+            energies["Stored energy change"] + energies["Net heat removed"],
+            5760,
+            "J",
+            1e-7,
+        ),
         reference("DC to heat transfer", driven.metrics[0].value, 768, "W", 1e-8),
         reference("DC heated slab peak", max(driven.curves[0].y), 324, "K", 1e-9),
         reference("Two layers in series", r.metrics[0].value, q, "W", 1e-9),
@@ -707,9 +939,9 @@ thermal = Solver[Thermal](
     discipline="3D assemblies",
     name="3D heat conduction",
     example="Two-part heat sink",
-    method=METHOD,
-    equations="∇·(k∇T) + qᵥ = 0. Manual qᵥ = P/V per section. DC qᵥ = |J|²/σ, q = −k∇T. At each join, T_left − T_right = qₓ R″. Surface flux qₙ = h(Tₛ − T∞).",
-    assumptions="Steady conduction. Manual heating is uniform in each section. DC heating uses local losses with ideal electrical contacts. Thermal contact resistance affects heat flow only. Ends are fixed unless assigned a film. Unassigned sides are insulated. Uniform film per section and normal, including cavity walls. No radiation or electrical feedback. Constant isotropic properties. Uniform contact resistance per join on overlapping faces only. Illustrative materials.",
+    method=METHOD + " · backward Euler for time studies · trilinear bricks for elasticity",
+    equations="ρ cₚ ∂T/∂t = ∇·(k∇T) + qᵥ. Steady state has ∂T/∂t = 0. Manual qᵥ = P/V per section. DC qᵥ = |J|²/σ, q = −k∇T. At each join, T_left − T_right = qₓ R″. Surface flux qₙ = h(Tₛ − T∞). Optional stress σ = C : (ε − α(T − T₀)I), ∇·σ = 0.",
+    assumptions="Time studies start at a uniform temperature. Optional steady mechanical results assume linear small strain, perfectly bonded interfaces and uniform end loads. Stresses are sampled at eight Gauss points per cell. No plasticity, buckling or failure prediction. Each time stage scales manual watts or DC voltage, with constant boundary conditions. Manual heating is uniform in each section. DC heating uses local losses with ideal electrical contacts. Thermal contact resistance affects heat flow only. Ends are fixed unless assigned a film. Unassigned sides are insulated. Uniform film per section and normal, including cavity walls. No radiation or electrical feedback. Constant isotropic properties. Uniform contact resistance per join on overlapping faces only. Illustrative materials.",
     conventions=DIRECTIONS
     + " Axial heat flow is positive to the right. Film power is positive outwards. Fixed end power is positive inwards. R″ in m²·K/W defaults to zero (ideal contact).",
     model=Thermal,

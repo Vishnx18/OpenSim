@@ -415,7 +415,9 @@ export function Wizard({ solvers, start }: Launch) {
     [data, edit] = useState(form(s)),
     [name, rename] = useState("New simulation");
   const [error, fail] = useState("");
-  const groups = [...new Set(Object.values(s.fields).map((f) => f.group))];
+  const groups = [...new Set(Object.values(s.fields).map((f) => f.group))].sort(
+    (a, b) => Number(b === "Time study") - Number(a === "Time study"),
+  );
   const pages = [
     "Discipline",
     "Solver",
@@ -435,6 +437,12 @@ export function Wizard({ solvers, start }: Launch) {
         e.preventDefault();
         fail("");
         if (step < pages.length - 1) {
+          try {
+            if (pages[step + 1] === "Review") makeCase(s, data);
+          } catch (e) {
+            fail((e as Error).message);
+            return;
+          }
           go(step + 1);
           return;
         }

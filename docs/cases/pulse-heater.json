@@ -1,0 +1,82 @@
+{
+  "schema_version": "1",
+  "solver": "thermal3d",
+  "version": "1.0.0",
+  "units": "SI",
+  "inputs": {
+    "parts": [
+      {
+        "length": 0.06,
+        "profile": "Block",
+        "material": "Copper",
+        "density": 8960.0,
+        "k": 400.0,
+        "sigma": 58000000.0,
+        "cp": 385
+      },
+      {
+        "length": 0.04,
+        "profile": "Block",
+        "material": "Nichrome",
+        "density": 8400.0,
+        "k": 11.0,
+        "sigma": 909000.0,
+        "power": 60.0,
+        "cp": 450
+      },
+      {
+        "length": 0.14,
+        "profile": "Channel",
+        "material": "Aluminium",
+        "density": 2700.0,
+        "k": 205.0,
+        "sigma": 35000000.0,
+        "cp": 900
+      }
+    ],
+    "width": 0.08,
+    "height": 0.08,
+    "resolution": "Medium",
+    "contacts": [
+      {
+        "resistance": 0.0002
+      },
+      {
+        "resistance": 0.0004
+      }
+    ],
+    "films": [
+      {
+        "section": 1,
+        "face": "-X",
+        "h": 500.0,
+        "ambient": 293.15
+      },
+      {
+        "section": 3,
+        "face": "+X",
+        "h": 500.0,
+        "ambient": 293.15
+      },
+      {
+        "section": 3,
+        "face": "+Y",
+        "h": 180.0,
+        "ambient": 293.15
+      }
+    ],
+    "initial": 293.15,
+    "schedule": [
+      {
+        "duration": 120,
+        "steps": 12,
+        "factor": 1
+      },
+      {
+        "duration": 180,
+        "steps": 18,
+        "factor": 0
+      }
+    ]
+  }
+}

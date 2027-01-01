@@ -134,3 +134,28 @@ test("hotspot cuts include the exact cell and leave full geometry available for 
   dispose(cut.object);
   expect(solidBytes(exportModel(grid, parts, -1))?.length).toBe(84 + 20 * 50);
 });
+
+test("magnification moves only displayed points, leaving STL and nodal data unchanged", () => {
+  const { volume, parts } = cubePair([1, 0, 0]);
+  const data = {
+    ...volume,
+    structure: {
+      points: [],
+      cells: [
+        Array.from({ length: 8 }, (_, i) => i),
+        Array.from({ length: 8 }, (_, i) => i + 8),
+      ],
+      displacement: Array.from({ length: 16 }, () => [0, 0.01, 0]),
+    },
+  };
+  const mesh = solidModel(data, parts, -1, false, 100, false, undefined, 10);
+  const position = (mesh.object.children[0] as Mesh).geometry.getAttribute(
+    "position",
+  );
+  expect(position.getY(0)).toBeCloseTo(0.1);
+  expect(data.structure.displacement[0]).toEqual([0, 0.01, 0]);
+  expect(solidBytes(exportModel(data, parts, -1))).toEqual(
+    solidBytes(exportModel(volume, parts, -1)),
+  );
+  dispose(mesh.object);
+});

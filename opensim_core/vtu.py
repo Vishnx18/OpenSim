@@ -7,6 +7,7 @@ import meshio
 import numpy as np
 
 from .sdk import Case, Result, Volume
+from .solid_stress import nodes as solid_nodes
 
 
 def _rectangular(case: Case, result: Result) -> meshio.Mesh:
@@ -34,22 +35,26 @@ def _rectangular(case: Case, result: Result) -> meshio.Mesh:
 
 
 def _solid(grid: Volume) -> meshio.Mesh:
-    # VTK hexahedron corners, counterclockwise on the low and high Z faces.
-    corners = np.array(
-        [[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0], [0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]]
-    )
-    cells = np.asarray(grid.cells)[:, None, :] + corners
-    indices, inverse = np.unique(cells.reshape(-1, 3), axis=0, return_inverse=True)
-    points = np.column_stack(
-        [np.asarray(axis)[indices[:, d]] for d, axis in enumerate((grid.x, grid.y, grid.z))]
-    )
-    units = {"kg/m³": "kg_m3", "V": "V", "K": "K", "A/m²": "A_m2", "W/m²": "W_m2", "W/m³": "W_m3"}
+    points, cells = solid_nodes(grid)
+    units = {
+        "Pa": "Pa",
+        "m": "m",
+        "1": "1",
+        "J/(kg·K)": "J_kg_K",
+        "kg/m³": "kg_m3",
+        "V": "V",
+        "K": "K",
+        "A/m²": "A_m2",
+        "W/m²": "W_m2",
+        "W/m³": "W_m3",
+    }
     fields: dict[str, list[np.ndarray]] = {
         f.label.lower().replace(" ", "_") + "_" + units[f.unit]: [np.asarray(f.values)]
         for f in grid.fields
     }
     fields["section"] = [np.asarray(grid.parts, dtype=np.int64) + 1]
-    return meshio.Mesh(points, [("hexahedron", inverse.reshape(-1, 8))], cell_data=fields)
+    vectors = {"displacement_m": np.asarray(grid.structure.displacement)} if grid.structure else {}
+    return meshio.Mesh(points, [("hexahedron", cells)], point_data=vectors, cell_data=fields)
 
 
 def encode(case: Case, result: Result) -> bytes:

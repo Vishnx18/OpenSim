@@ -1,5 +1,9 @@
 # Local verification record · 0.1.0a1
 
+## Time studies, materials and 3D stress
+
+See [84 numerical comparisons for all 21 registered tools](study-checks.md) and [raw results](study-measurements.txt). The new tests include a cooling slab series solution, heat balance at every frame, constant strain and rigid motion, signed axial loads, thermal expansion and restraint, cantilever refinement, VTU nodal displacements and browser exports.
+
 ## DC losses and temperature
 
 The [Joule heating study](joule-checks.md) records 77 comparisons for 21 tools, a mesh study and checks of electrical power, local heat generation and cooling. The [raw results](joule-measurements.txt) include timings and dependency versions.

@@ -27,3 +27,5 @@ Added independent thermal resistance at up to seven 3D joins. The contact map sh
 Added 3D convection by section and outward direction, including steps, end faces and tube walls. Surface flux and temperature views, face probes, SI downloads and two editable cases use the same boundary rates as the energy balance.
 
 Added cell-level Joule losses and per-section watts to 3D DC conduction. Heat flow can now use a DC drive or manual watts. Added three copper and Nichrome bridge cases, separate thermal and averaged copies, power checks, 3D probes and SI field exports.
+
+Added 3D heat histories with editable power and voltage stages, time playback and full CSV export. Expanded the materials catalog to 14 metals. Added optional bonded 3D linear thermoelasticity for steady cases, editable end loads and supports, von Mises and stress fields, displacement scaling and nodal VTU output. Added five example cases, design sweeps, mass-based cost estimates, print reports and undo and redo for inputs.

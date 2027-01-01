@@ -1,11 +1,11 @@
 # OpenSim local alpha · 0.1.0a1
 
 ## Current milestone
-The 3D builder transfers cell-by-cell DC losses into a separate steady heat case. Choose **DC current**, set the **Nichrome bridge** preset to 0.04 V, run and select **Use DC losses**. At Medium resolution the two copper blocks and Nichrome step generate 57.026 W and reach 37.019 °C with both ends held at 20 °C. Use **Use section averages** for a separate copy with editable watts. Conductivities are constant and thermal contact resistance has no electrical effect.
+The 3D builder now supports a transient heat schedule, or an optional steady bonded elastic calculation with thermal strain and end loads. Start **Pulse demo** or **Stress demo**. Search 14 materials, edit part properties, compare meshes and loads in **Design studies** and estimate material cost. All tools have undo and redo for input changes and a printable report.
 
-A clean CPython 3.14.11 build on Linux x86-64 passed 416 pytest, 21 Vitest and 43 Chromium tests. Windows-targeted type checks passed on 48 files. All 21 tools passed [77 numerical comparisons](docs/verification/joule-checks.md). See [raw measurements](docs/verification/joule-measurements.txt) and [three bridge cases](README.md#from-voltage-to-a-3d-temperature-map).
+The clean Linux x86-64 checkout with CPython 3.14.11 passed 469 pytest, 22 Vitest and 51 Chromium tests. Windows-targeted type checks passed on 52 files. The [verification report](docs/verification/study-checks.md) covers 84 numerical comparisons across 21 tools and separate mesh and time checks. See [raw measurements](docs/verification/study-measurements.txt). The [running server check](docs/verification/workspace-review.md) matched all 21 default and 15 additional cases to the checkout.
 
-The [previous platform run](https://github.com/Vishnx18/OpenSim/actions/runs/53136299289) passed all four jobs. See [current CI](https://github.com/Vishnx18/OpenSim/actions) for the latest commit. A Windows 11 client test remains open. The [workspace check](docs/verification/workspace-review.md) explains how to detect an old server after an update. Rebuild the browser files and restart the local process after updating a source installation.
+[Current platform checks](https://github.com/Vishnx18/OpenSim/actions) cover Windows Server, macOS and Ubuntu. The [prior DC milestone](https://github.com/Vishnx18/OpenSim/actions/runs/53169974229) passed all four jobs. Windows 11 client testing remains open. Fixed properties, bonded linear elasticity and aligned rectangular cells limit applicability. See [remaining work](ROADMAP.md).
 
 Source updates go to [Vishnx18/OpenSim on GitHub](https://github.com/Vishnx18/OpenSim) on the `main` branch. The project is an unreleased alpha. The cloud setup draft remains separate from the source repository.
 
@@ -20,7 +20,7 @@ To package a local commit run `python scripts/bundle.py ../OpenSim.zip` with a f
 A clean export of the Git index without generated outputs passed setup and verification with Python 3.12 and Node 24 on Linux. The service ran and returned the documented sample quantities. 65 backend, 2 web unit and 5 Chromium tests passed. See [verification](docs/verification/README.md) and [.opensim/progress.json](.opensim/progress.json). Pre-commit used a writable temporary cache on this cloud machine. The dependency advisory fallback and Starlette warning are documented.
 
 ## Resume
-In the cloud checkout run `.venv/bin/python dev.py verify` then `.venv/bin/python dev.py run` if the server is stopped. Review ROADMAP.md and .opensim/progress.json. Next proposal — Add time-dependent heating for assemblies with explicit heat capacity and a voltage schedule. Verify stored energy against electrical input and heat removal. Keep unverified modules out of the registry.
+In the cloud checkout run `.venv/bin/python dev.py verify` then `.venv/bin/python dev.py run` if the server is stopped. Review ROADMAP.md and .opensim/progress.json. Next proposal — Build a dimensioned closed polygon and extrusion with verified volume, centroid and face normals. Preserve units on save and reload. Keep unverified modules out of the registry.
 
 Before public release, resolve the naming conflict, confirm a private reporting channel, repeat OSV and license checks, obtain independent numerical review and exercise other platforms and accessibility tools.
 

@@ -1,3 +1,4 @@
+import { atStep, Timeline } from "./TimeStudy";
 import { isCircular, circularCurve, type Selection } from "./circular";
 import { roundSolid } from "./roundSolid";
 import { triangleFields } from "./triangleFields";
@@ -41,7 +42,14 @@ export default function Studio({ run, assembly, selection }: StudioProps) {
     [cut, slice] = useState(100);
   const [sketchDepth, thicken] = useState(25),
     [step, scrub] = useState(0),
-    [selected, choose] = useState(-1);
+    [selected, choose] = useState(
+      run?.result.volume?.history
+        ? 0
+        : run?.result.volume?.structure
+          ? run.result.volume.fields.findIndex((f) => f.label === "Von Mises")
+          : -1,
+    );
+  const [magnification, magnify] = useState(0);
   const [probe, inspect] = useState<{ index: number; object: object } | null>(
     null,
   );
@@ -53,9 +61,14 @@ export default function Studio({ run, assembly, selection }: StudioProps) {
     : sketchDepth;
   const data = assembly?.data,
     field = assembly?.field;
+  const history = run?.result.volume?.history;
+  const [instant, seek] = useState(() =>
+    history ? history.frames.findIndex((f) => f.peak === history.maximum) : 0,
+  );
+  const frame = history?.frames[instant];
   const volume = useMemo(
     () =>
-      run?.result.volume ??
+      (run?.result.volume ? atStep(run.result.volume, instant) : undefined) ??
       (parts && data && field
         ? draft(
             parts,
@@ -64,7 +77,7 @@ export default function Studio({ run, assembly, selection }: StudioProps) {
             Number(data.width) / 1000,
           )
         : undefined),
-    [run, parts, data, field],
+    [run, parts, data, field, instant],
   );
   const [focus, locate] = useState<{ volume: Volume; cell: number } | null>(
     null,
@@ -96,6 +109,7 @@ export default function Studio({ run, assembly, selection }: StudioProps) {
         run ? cut : 100,
         wire,
         hotspot,
+        magnification,
       );
     if (grid) return extrude(grid, depth / 1000, wire, index);
     return legacy(run!, step, index, wire);
@@ -107,6 +121,7 @@ export default function Studio({ run, assembly, selection }: StudioProps) {
     grid,
     run,
     hotspot,
+    magnification,
     index,
     gap,
     cut,
@@ -166,10 +181,40 @@ export default function Studio({ run, assembly, selection }: StudioProps) {
           )}
         </div>
       </header>
+      {volume?.structure && (
+        <div className="magnify">
+          <label>
+            Deformation
+            <select
+              aria-label="3D deformation scale"
+              value={magnification}
+              onChange={(e) => {
+                locate(null);
+                magnify(Number(e.target.value));
+              }}
+            >
+              {[0, 1, 10, 50, 100, 250, 500, 1000].map((n) => (
+                <option key={n} value={n}>
+                  {n ? n + "×" : "Undeformed"}
+                </option>
+              ))}
+            </select>
+          </label>
+          <span>Display only · STL uses original geometry</span>
+        </div>
+      )}
       <Viewport
         object={model.object}
         pick={(index) => inspect({ index, object: model.object })}
       />
+      {history && (
+        <Timeline
+          history={history}
+          step={instant}
+          seek={seek}
+          voltage={volume?.joule?.voltage}
+        />
+      )}
       {parts && (
         <div className="sectionKey">
           {parts.map((p, i) => (
@@ -197,6 +242,7 @@ export default function Studio({ run, assembly, selection }: StudioProps) {
                   aria-label={"Locate hottest cell in section " + (i + 1)}
                   onClick={() => {
                     choose(0);
+                    magnify(0);
                     inspect(null);
                     locate(active ? null : { volume, cell: id });
                   }}
@@ -207,8 +253,11 @@ export default function Studio({ run, assembly, selection }: StudioProps) {
                   <b>{fmt(display(temp, "K"), 5)} °C</b>
                   <span>
                     {fmt(
-                      volume.joule?.section_power[i] ??
-                        Number(parts[i].power ?? 0),
+                      history && frame
+                        ? history.nominal_watts[i] *
+                            (volume.joule ? frame.factor ** 2 : frame.factor)
+                        : (volume.joule?.section_power[i] ??
+                            Number(parts[i].power ?? 0)),
                     )}{" "}
                     W generated
                   </span>
@@ -367,6 +416,10 @@ export default function Studio({ run, assembly, selection }: StudioProps) {
               (_, i) =>
                 i < 2 ||
                 i === index ||
+                (volume.structure &&
+                  ["Von Mises", "Displacement", "Yield utilization"].includes(
+                    volume.fields[i].label,
+                  )) ||
                 volume.fields[i].label === "Heat generation" ||
                 volume.fields[i].label === "Joule heating",
             )

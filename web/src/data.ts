@@ -27,6 +27,32 @@ export type Mesh = {
   areas: number[];
   quality: number[];
 };
+export type Stage = {
+  duration: number | string;
+  steps: number | string;
+  factor: number | string;
+};
+export function isSchedule(v: Data[string]): v is Stage[] {
+  return Array.isArray(v) && v.length > 0 && "duration" in v[0];
+}
+export type HeatFrame = {
+  time: number;
+  stage: number;
+  factor: number;
+  generated: number;
+  outward: number;
+  stored: number;
+  peak: number;
+  mean: number;
+  temperature: number[];
+};
+export type HeatHistory = {
+  frames: HeatFrame[];
+  nominal_generation: number[];
+  nominal_watts: number[];
+  minimum: number;
+  maximum: number;
+};
 export type Properties = {
   density: number | string;
   k: number | string;
@@ -36,6 +62,11 @@ export type Part = Properties & {
   length: number | string;
   profile: string;
   mask?: string;
+  cp?: number | string;
+  young?: number | string;
+  poisson?: number | string;
+  expansion?: number | string;
+  strength?: number | string;
   power?: number | string;
   material: string;
 };
@@ -85,6 +116,12 @@ export type JouleHeating = {
   relative_error: number;
 };
 export type Volume = {
+  history?: HeatHistory | null;
+  structure?: {
+    points: number[][];
+    cells: number[][];
+    displacement: number[][];
+  } | null;
   joule?: JouleHeating | null;
   x: number[];
   y: number[];
@@ -97,7 +134,15 @@ export type Volume = {
 };
 export type Data = Record<
   string,
-  number | string | Link[] | Vertex[] | Part[] | Boundary[] | Contact[] | Film[]
+  | number
+  | string
+  | Link[]
+  | Vertex[]
+  | Part[]
+  | Boundary[]
+  | Contact[]
+  | Film[]
+  | Stage[]
 >;
 export function isFilms(value: Data[string]): value is Film[] {
   return Array.isArray(value) && (!value.length || "face" in value[0]);
@@ -154,6 +199,8 @@ export type Field = {
   anyOf?: Field[];
   profiles?: Record<string, string[]>;
   materials?: Record<string, Properties>;
+  capacities?: Record<string, number>;
+  elastic?: Record<string, [number, number, number, number]>;
 };
 export type Solver = {
   id: string;
@@ -261,12 +308,31 @@ export const inputScale = (key: string, field: Field) =>
           field.unit === "Pa"
         ? 1e9
         : 1;
+export function elasticDefaults(f: Field, name: string) {
+  const values = f.elastic?.[name];
+  if (!values)
+    return {
+      young: undefined,
+      poisson: undefined,
+      expansion: undefined,
+      strength: undefined,
+    };
+  const [e, nu, a, y] = values;
+  return { young: e * 1e9, poisson: nu, expansion: a / 1e6, strength: y * 1e6 };
+}
+
 export function form(s: Solver, inputs: Data = {}): Data {
   return Object.fromEntries(
     Object.entries(s.fields)
-      .filter(([key]) => key !== "dc_voltage" || inputs[key] !== undefined)
+      .filter(
+        ([key, f]) =>
+          (f.group !== "Solid mechanics" &&
+            !["dc_voltage", "schedule", "initial"].includes(key)) ||
+          inputs[key] !== undefined,
+      )
       .map(([key, f]) => {
         const v = inputs[key] ?? f.example;
+        if (isSchedule(v)) return [key, v];
         if (isFilms(v))
           return [
             key,
@@ -308,7 +374,28 @@ export function makeCase(s: Solver, data: Data, original: Data = {}): Case {
   for (const [key, f] of Object.entries(s.fields)) {
     if (!active(f, data) || cooledEnd(data, key)) continue;
     const v = data[key];
-    if (key === "dc_voltage" && v === undefined) continue;
+    if (
+      (f.group === "Solid mechanics" ||
+        ["dc_voltage", "schedule", "initial"].includes(key)) &&
+      v === undefined
+    )
+      continue;
+    if (isSchedule(v)) {
+      inputs[key] = v.map(({ duration, steps, factor }, i) => {
+        if (
+          [duration, steps, factor].some(
+            (n) => n === "" || !Number.isFinite(Number(n)),
+          )
+        )
+          throw Error("Complete stage " + (i + 1) + ".");
+        return {
+          duration: Number(duration),
+          steps: Number(steps),
+          factor: Number(factor),
+        };
+      });
+      continue;
+    }
     if (v === "") throw Error(f.title + " is required");
     if (isFilms(v)) {
       const old = original[key];
@@ -374,7 +461,29 @@ export function makeCase(s: Solver, data: Data, original: Data = {}): Case {
       const originalParts = original[key];
       inputs[key] = v.map((p, i) => {
         const old = isParts(originalParts) ? originalParts[i] : undefined;
-        const { power, ...section } = p;
+        const { power, cp, young, poisson, expansion, strength, ...section } =
+          p;
+        const mechanics = s.id === "thermal3d" && !!data.support3d;
+        const preset = elasticDefaults(f, p.material);
+        const props = {
+          young: young ?? preset.young,
+          poisson: poisson ?? preset.poisson,
+          expansion: expansion ?? preset.expansion,
+          strength: strength ?? preset.strength,
+        };
+        if (
+          mechanics &&
+          Object.values(props).some(
+            (n) => n === "" || !Number.isFinite(Number(n)),
+          )
+        )
+          throw Error(
+            "Complete mechanical properties for section " + (i + 1) + ".",
+          );
+        const timed = s.id === "thermal3d" && isSchedule(data.schedule);
+        const heatCapacity = cp ?? f.capacities?.[p.material];
+        if (timed && (!heatCapacity || !Number.isFinite(Number(heatCapacity))))
+          throw Error("Enter specific heat for section " + (i + 1) + ".");
         if (
           manual &&
           power !== undefined &&
@@ -383,6 +492,15 @@ export function makeCase(s: Solver, data: Data, original: Data = {}): Case {
           throw Error("Enter heating in watts for section " + (i + 1) + ".");
         return {
           ...section,
+          ...(timed ? { cp: Number(heatCapacity) } : {}),
+          ...(mechanics
+            ? {
+                young: Number(props.young),
+                poisson: Number(props.poisson),
+                expansion: Number(props.expansion),
+                strength: Number(props.strength),
+              }
+            : {}),
           ...(manual && power !== undefined ? { power: Number(power) } : {}),
           length:
             old && Number(old.length) * 1000 === p.length
@@ -424,12 +542,13 @@ export function makeCase(s: Solver, data: Data, original: Data = {}): Case {
       continue;
     }
     const prev = original[key];
-    inputs[key] = f.enum
-      ? v
-      : typeof prev === "number" &&
-          v === display(prev, f.unit) / inputScale(key, f)
-        ? prev
-        : si(Number(v) * inputScale(key, f), f.unit);
+    inputs[key] =
+      f.enum || key === "support3d"
+        ? v
+        : typeof prev === "number" &&
+            v === display(prev, f.unit) / inputScale(key, f)
+          ? prev
+          : si(Number(v) * inputScale(key, f), f.unit);
   }
   return {
     schema_version: "1",
@@ -474,7 +593,20 @@ export function csv(run: Run) {
   ];
   const base = [run.case.solver, run.case.version, run.fingerprint];
   for (const [k, v] of Object.entries(run.case.inputs)) {
-    if (isFilms(v)) {
+    if (isSchedule(v)) {
+      v.forEach((stage, i) => {
+        for (const [key, value] of Object.entries(stage))
+          rows.push([
+            ...base,
+            "stage " + (i + 1) + " input",
+            key,
+            key === "duration" ? "s" : "1",
+            String(value),
+            "",
+            "",
+          ]);
+      });
+    } else if (isFilms(v)) {
       for (const film of v) {
         const name = "film " + film.section + " " + film.face + " input";
         rows.push(
@@ -537,6 +669,11 @@ export function csv(run: Run) {
     } else if (isParts(v)) {
       const units: Record<string, string> = {
         density: "kg/m³",
+        cp: "J/(kg·K)",
+        young: "Pa",
+        poisson: "1",
+        expansion: "1/K",
+        strength: "Pa",
         k: "W/(m·K)",
         sigma: "S/m",
         power: "W",
@@ -676,19 +813,12 @@ export function csv(run: Run) {
   if (run.result.volume) {
     const v = run.result.volume;
     const j = v.joule;
+    const rating = v.history ? "Rated DC terminals" : "DC terminals";
     if (j) {
+      rows.push([...base, rating, "Current", "A", String(j.current), "", ""]);
       rows.push([
         ...base,
-        "DC terminals",
-        "Current",
-        "A",
-        String(j.current),
-        "",
-        "",
-      ]);
-      rows.push([
-        ...base,
-        "DC terminals",
+        rating,
         "Power",
         "W",
         String(j.voltage * j.current),
@@ -705,7 +835,7 @@ export function csv(run: Run) {
         rows.push([
           ...base,
           "section " + (i + 1),
-          "Joule loss",
+          v.history ? "Rated Joule loss" : "Joule loss",
           "W",
           String(power),
           "",
@@ -717,6 +847,27 @@ export function csv(run: Run) {
           String(i + 1),
         ]),
       );
+    }
+    if (v.structure) {
+      const structure = v.structure;
+      structure.points.forEach((point, i) => {
+        for (const [a, name] of ["X", "Y", "Z"].entries()) {
+          rows.push([
+            ...base,
+            "node " + (i + 1),
+            "Displacement " + name,
+            "m",
+            String(structure.displacement[i][a]),
+            String(point[0]),
+            "m",
+            String(point[1]),
+            "m",
+            String(point[2]),
+            "m",
+            "",
+          ]);
+        }
+      });
     }
     v.surfaces?.forEach((surface) => {
       const name = "film " + surface.section + " " + surface.face;

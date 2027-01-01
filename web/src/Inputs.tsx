@@ -1,3 +1,4 @@
+import { ScheduleEditor } from "./TimeStudy";
 import { CoolingEditor } from "./Cooling";
 import { changeOutline, Conditions } from "./Boundary";
 import { PartInputs } from "./Parts";
@@ -7,6 +8,7 @@ import {
   inputScale,
   active,
   isParts,
+  isSchedule,
   isContacts,
   isFilms,
   cooledEnd,
@@ -32,6 +34,7 @@ export function Inputs({
   const fields = Object.entries(s.fields);
   return [...new Set(fields.map(([, f]) => f.group))]
     .filter((g) => (only ? g === only : g !== "Edge conditions"))
+    .sort((a, b) => Number(b === "Time study") - Number(a === "Time study"))
     .map((group) => (
       <fieldset key={group}>
         <legend>{group}</legend>
@@ -39,6 +42,71 @@ export function Inputs({
           .filter(([, f]) => f.group === group && active(f, data))
           .map(([k, f]) => {
             const value = data[k];
+            if (k === "support3d") {
+              const timed = isSchedule(data.schedule);
+              return (
+                <div key={k} className="support">
+                  <label>
+                    3D stress
+                    <select
+                      aria-label="3D stress"
+                      disabled={timed}
+                      value={String(value ?? "")}
+                      onChange={(e) => {
+                        const support = e.target.value;
+                        const next = { ...data };
+                        if (!support) {
+                          for (const name of [
+                            "support3d",
+                            "stress_free",
+                            "axial_force",
+                            "side_force",
+                          ])
+                            delete next[name];
+                        } else {
+                          next.support3d = support;
+                          next.stress_free = data.stress_free ?? 20;
+                          next.axial_force =
+                            support === "Restrained"
+                              ? 0
+                              : (data.axial_force ?? 0);
+                          next.side_force =
+                            support === "Clamped" ? (data.side_force ?? 0) : 0;
+                        }
+                        edit(next);
+                      }}
+                    >
+                      <option value="">Off</option>
+                      <option value="Sliding">Sliding · left X fixed</option>
+                      <option value="Clamped">Clamped · left face fixed</option>
+                      <option value="Restrained">
+                        Restrained · both ends X fixed
+                      </option>
+                    </select>
+                  </label>
+                  {timed ? (
+                    <p>Choose Steady for stress and expansion.</p>
+                  ) : value ? (
+                    <p>
+                      Bonded hexahedra · 1,600 cells maximum. Forces act on the
+                      right face. Set elastic properties in each section.
+                    </p>
+                  ) : null}
+                </div>
+              );
+            }
+            if (
+              f.group === "Solid mechanics" &&
+              (!data.support3d ||
+                (k === "side_force" && data.support3d !== "Clamped") ||
+                (k === "axial_force" && data.support3d === "Restrained"))
+            )
+              return null;
+            if (k === "schedule")
+              return (
+                <ScheduleEditor key={k} data={data} edit={edit} field={f} />
+              );
+            if (k === "initial" && !isSchedule(data.schedule)) return null;
             if (k === "dc_voltage") {
               const driven = value !== undefined;
               return (
@@ -119,6 +187,8 @@ export function Inputs({
                   key={k}
                   parts={value}
                   driven={data.dc_voltage !== undefined}
+                  timed={isSchedule(data.schedule)}
+                  mechanical={!!data.support3d}
                   field={f}
                   contacts={
                     isContacts(data.contacts) ? data.contacts : undefined

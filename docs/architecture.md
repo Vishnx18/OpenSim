@@ -42,3 +42,13 @@ Integrate the source on occupied volume cells using the existing conservative op
 Keep the existing DC and thermal case types. An optional voltage on the thermal case requests a DC solve on the identical grid before the heat solve. The case retains the geometry, conductivities, voltage and thermal boundary conditions. Recomputing the source on each run avoids storing a large client-supplied array that could fall out of alignment after an edit. A manual section load and a DC drive are mutually exclusive.
 
 The scalar finite-volume operator already evaluates the signed normal current at every cell face. Use each material's own half-cell resistance to allocate the loss. This preserves variations near a constriction. A separate summary carries per-section watts and the power residual for the UI and exports. Both solves share the original request deadline. Conductivity stays constant throughout.
+
+## ADR 009 · Thermal histories on the existing assembly grid
+
+An optional time schedule extends the thermal case. Omitting it retains the existing steady equations and case fingerprints. Each section stores a specific heat for time studies. The heat capacity of each occupied cell is its mass times that value. Use the same assembled conductances, including exposed faces and imperfect joins. A piecewise constant step multiplier scales either manual source watts or DC voltage. With fixed conductivities, cell losses scale with the square of applied voltage and require one electrical solve.
+
+Factor the shifted sparse matrix for each distinct time step and check the existing deadline throughout. Store temperatures only at calculated steps, plus energy and boundary rates. Bound saved cells and steps to limit memory. Keep animation and presentation independent of the numerical time step. Export the final volume for VTU and the history with the run.
+
+## ADR 010 · Bonded solid mechanics
+
+For the steady heat case, use an optional small-strain linear elastic analysis on the same occupied hexahedra. Share the VTK node order between the finite element calculation and the exporter. Use full integration and stress-free thermal strains at cell temperatures. Restrict the mesh and boundary choices to reproducible, bounded cases. Keep nodal displacement separate from the display scale. The transient mode retains a separate temperature history and has no quasi-static or dynamic stress results.
