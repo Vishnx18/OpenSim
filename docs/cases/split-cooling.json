@@ -1,0 +1,74 @@
+{
+  "schema_version": "1",
+  "solver": "thermal2d",
+  "version": "1.0.0",
+  "units": "SI",
+  "inputs": {
+    "vertices": [
+      {
+        "x": 0.0,
+        "y": 0.0
+      },
+      {
+        "x": 0.24,
+        "y": 0.0
+      },
+      {
+        "x": 0.24,
+        "y": 0.04
+      },
+      {
+        "x": 0.24,
+        "y": 0.08
+      },
+      {
+        "x": 0.1,
+        "y": 0.08
+      },
+      {
+        "x": 0.1,
+        "y": 0.18
+      },
+      {
+        "x": 0.0,
+        "y": 0.18
+      }
+    ],
+    "levels": 2,
+    "edges": [
+      {
+        "kind": "Insulated",
+        "value": 0.0
+      },
+      {
+        "kind": "Convection",
+        "value": 288.15,
+        "h": 120.0
+      },
+      {
+        "kind": "Convection",
+        "value": 288.15,
+        "h": 65.0
+      },
+      {
+        "kind": "Insulated",
+        "value": 0.0
+      },
+      {
+        "kind": "Insulated",
+        "value": 0.0
+      },
+      {
+        "kind": "Insulated",
+        "value": 0.0
+      },
+      {
+        "kind": "Temperature",
+        "value": 373.15
+      }
+    ],
+    "thickness": 0.01,
+    "conductivity": 205.0,
+    "generation": 0.0
+  }
+}

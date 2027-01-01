@@ -424,20 +424,24 @@ export function SketchView({
         {grid && mode === "Flux" && range && (
           <FluxArrows grid={grid} view={view} peak={range.max} />
         )}
-        {edges?.map(({ kind, value }, i) => {
+        {edges?.map(({ kind, value, h }, i) => {
           const a = projected[i],
             b = projected[(i + 1) % edges.length];
           const label = edgeName(i, edges.length);
           const ink =
-            kind === "Temperature"
-              ? "#c2410c"
-              : kind === "Heat flux"
-                ? "#6d28d9"
-                : "#345277";
+            kind === "Convection"
+              ? "#00756f"
+              : kind === "Temperature"
+                ? "#c2410c"
+                : kind === "Heat flux"
+                  ? "#6d28d9"
+                  : "#345277";
           const description =
             kind === "Insulated"
               ? kind
-              : value + (kind === "Temperature" ? " °C" : " W/m²");
+              : kind === "Convection"
+                ? "Ambient " + value + " °C · h = " + h + " W/(m²·K)"
+                : value + (kind === "Temperature" ? " °C" : " W/m²");
           const coords = { x1: a.x, y1: a.y, x2: b.x, y2: b.y };
           return (
             <g
@@ -498,8 +502,10 @@ export function SketchView({
                       textAnchor="middle"
                       fill={ink}
                     >
-                      {fmt(Number(value), 4)}
-                      {kind === "Temperature" ? " °C" : " W/m²"}
+                      {kind === "Convection"
+                        ? "Air " + fmt(Number(value), 3) + " °C"
+                        : fmt(Number(value), 4) +
+                          (kind === "Temperature" ? " °C" : " W/m²")}
                     </text>
                   </g>
                 )}

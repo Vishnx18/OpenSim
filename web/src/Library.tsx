@@ -2,6 +2,13 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { openDB } from "idb";
 import {
   PanelsTopLeft,
+  Search,
+  Fan,
+  Cylinder,
+  CircleDot,
+  Wind,
+  RotateCw,
+  Disc,
   Network,
   Pentagon,
   Box,
@@ -53,6 +60,12 @@ export const iconFor = (id: string) =>
     network: <Network />,
     mesh: <Pentagon />,
     thermal2d: <Flame />,
+    fin: <Fan />,
+    insulation: <Cylinder />,
+    torsion: <RotateCw />,
+    cylinder: <CircleDot />,
+    disk: <Disc />,
+    annulus: <Wind />,
     thermal3d: <Box />,
     electric3d: <Zap />,
     mass3d: <Scale />,
@@ -148,10 +161,24 @@ export function Guide() {
         inspect triangle quality. Export DXF for the outline in mm or ParaView
         VTU for triangles in metres. Use Apply heat flow to copy the outline
         into a new thermal case. Choose an edge to set its temperature,
-        insulation or inward heat flux. Run again to see the field. Splitting an
-        edge copies its condition to both halves. Removing a vertex keeps the
-        condition from the preceding edge. Replacing the outline resets all
-        edges.
+        convection, insulation or inward heat flux. Run again to see the field.
+        Splitting an edge copies its condition to both halves. Removing a vertex
+        keeps the condition from the preceding edge. Replacing the outline
+        resets all edges.
+      </p>
+      <h3>Cooling a sketched part</h3>
+      <p>
+        Choose Convection on a side. Set the ambient air temperature in °C and
+        the heat transfer coefficient in W/(m²·K). Positive film power leaves
+        the panel. A convection edge can anchor the temperature even without a
+        fixed edge.
+      </p>
+      <h3>Circular sections</h3>
+      <p>
+        Search Examples for a shaft, cylinder, rotor, fin, insulation or annular
+        flow. Change the section field to update the chart, then drag the
+        station slider or point at the field. Select 3D view to inspect a
+        cutaway. STL exports the whole part at actual size.
       </p>
       <h3>Local storage</h3>
       <p>
@@ -291,10 +318,56 @@ export function Library({
 
 type Launch = { solvers: Solver[]; start: (c: Saved) => void };
 export function Examples({ solvers, start }: Launch) {
+  const [term, search] = useState("");
+  const [category, filter] = useState("");
+  const visible = solvers.filter(
+    (s) =>
+      (!category || s.discipline === category) &&
+      [s.id, s.name, s.example, s.method, s.discipline]
+        .join(" ")
+        .toLowerCase()
+        .includes(term.trim().toLowerCase()),
+  );
   return (
     <>
-      <p>Run an illustrative model with the local engine.</p>
-      {solvers.map((s) => (
+      <div className="catalogTools">
+        <label>
+          <Search />
+          <input
+            type="search"
+            aria-label="Search examples"
+            placeholder="Search examples or solvers"
+            value={term}
+            onChange={(e) => search(e.target.value)}
+          />
+        </label>
+        <select
+          aria-label="Filter discipline"
+          value={category}
+          onChange={(e) => filter(e.target.value)}
+        >
+          <option value="">All disciplines</option>
+          {[...new Set(solvers.map((s) => s.discipline))].map((d) => (
+            <option key={d}>{d}</option>
+          ))}
+        </select>
+      </div>
+      <p aria-live="polite">
+        {visible.length} of {solvers.length} examples · Select a model to run it
+        locally.
+      </p>
+      {!visible.length && (
+        <button
+          className="outline"
+          onClick={() => {
+            search("");
+            filter("");
+          }}
+        >
+          Clear filters
+        </button>
+      )}
+      {visible.map((s) => (
         <button
           className="example"
           key={s.id}

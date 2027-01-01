@@ -95,3 +95,34 @@ test("use an existing sketch, select edges, split a load and reopen", async ({
   await expect(page.locator(".details")).toContainText("4 W");
   await expect(page.locator(".edgePick")).toHaveCount(4);
 });
+
+test("individual convection edges keep h and ambient through export, split and reload", async ({
+  page,
+}) => {
+  await example(page, /Heated bracket/);
+  await button(page, "Select Edge 2 → 3").click();
+  await page.getByLabel("Edge 2 condition").selectOption("Convection");
+  await page.getByLabel("Edge 2 ambient").fill("15");
+  await page.getByLabel("Edge 2 coefficient").fill("120");
+  await button(page, "Insert after vertex 2").click();
+  await page.getByLabel("Selected edge").selectOption("2");
+  await expect(page.getByLabel("Edge 3 coefficient")).toHaveValue("120");
+  await page.getByLabel("Edge 3 coefficient").fill("65");
+  await button(page, "Run simulation").click();
+  await expect(page.locator(".metrics")).toContainText("Convection · net out");
+  await expect(page.locator(".details")).toContainText("Edge 3 · film out");
+  await button(page, "Export").click();
+  const download = page.waitForEvent("download");
+  await button(page, "Results CSV").click();
+  const text = await readFile(await (await download).path(), "utf8");
+  expect(text).toContain(
+    '"edge 3 input","Heat transfer coefficient","W/(m²·K)","65"',
+  );
+  expect(text).toContain('"edge 2 input","Ambient temperature","K","288.15"');
+  await page.reload();
+  await page.getByLabel("Selected edge").selectOption("2");
+  await expect(page.getByLabel("Edge 3 ambient")).toHaveValue("15");
+  await expect(page.getByLabel("Edge 3 coefficient")).toHaveValue("65");
+  if (process.env.CAPTURE)
+    await page.screenshot({ path: "../docs/convection.png", fullPage: true });
+});

@@ -14,13 +14,19 @@ from .sdk import Context, Evidence, Metric, Result, Solver, Strict, ThermalField
 
 
 class Edge(Strict):
-    kind: Literal["Insulated", "Temperature", "Heat flux"]
+    kind: Literal["Insulated", "Temperature", "Heat flux", "Convection"]
     value: float = Field(ge=-1e8, le=1e8)
+
+    h: float | None = Field(default=None, ge=0.01, le=1e6)
 
     @model_validator(mode="after")
     def physical(self) -> "Edge":
-        if self.kind == "Temperature" and not 0 < self.value <= 5000:
-            raise ValueError("Set each fixed temperature above 0 K and at most 5000 K.")
+        if self.kind == "Convection" and self.h is None:
+            raise ValueError("Convection requires a positive heat transfer coefficient h.")
+        if self.kind != "Convection" and self.h is not None:
+            raise ValueError("Only convection edges accept a heat transfer coefficient.")
+        if self.kind in {"Temperature", "Convection"} and not 0 < self.value <= 5000:
+            raise ValueError("Set each fixed or ambient temperature above 0 K and at most 5000 K.")
         if self.kind == "Insulated" and self.value != 0:
             raise ValueError("An insulated edge requires zero flux.")
         return self
@@ -38,9 +44,10 @@ class Panel(Sketch):
         title="Edge conditions",
         json_schema_extra={
             "group": "Edge conditions",
-            "unit": "K or W/m²",
+            "unit": "K or W/m², h in W/(m²·K)",
             "example": [
-                e.model_dump() for e in (INSULATED, COLD, INSULATED, INSULATED, INSULATED, HOT)
+                e.model_dump(exclude_none=True)
+                for e in (INSULATED, COLD, INSULATED, INSULATED, INSULATED, HOT)
             ],
         },
     )
@@ -52,8 +59,10 @@ class Panel(Sketch):
     def check_edges(self) -> "Panel":
         if len(self.edges) != len(self.vertices):
             raise ValueError("Assign one condition per outline edge, including the closing edge.")
-        if not any(e.kind == "Temperature" for e in self.edges):
-            raise ValueError("Set a temperature on at least one edge to anchor the solution.")
+        if not any(e.kind in {"Temperature", "Convection"} for e in self.edges):
+            raise ValueError(
+                "Set a temperature or convection on at least one edge to anchor the solution."
+            )
         for i, edge in enumerate(self.edges):
             prev = self.edges[i - 1]
             if prev.kind == edge.kind == "Temperature" and prev.value != edge.value:
@@ -85,19 +94,35 @@ def solve(p: Panel, ctx: Context) -> Result:
     np.add.at(loads, cells, (volume * p.generation / 3)[:, None])
     fixed = np.zeros(count, dtype=bool)
     # Solve for offsets to avoid cancellation near a uniform temperature.
-    base = next(e.value for e in p.edges if e.kind == "Temperature")
+    base = next(e.value for e in p.edges if e.kind in {"Temperature", "Convection"})
+    # Integrated Robin stiffness, including the off-diagonal shape function products.
+    film_rows: list[int] = []
+    film_cols: list[int] = []
+    film_values: list[float] = []
+    films: list[tuple[int, int, int, float, float]] = []
     offset = np.zeros(count)
     supplied = 0.0
-    for edge, path in zip(p.edges, paths, strict=True):
+    for index, (edge, path) in enumerate(zip(p.edges, paths, strict=True)):
         if edge.kind == "Temperature":
             fixed[path] = True
             offset[path] = edge.value - base
+        elif edge.h is not None:
+            ambient = edge.value - base
+            for a, b in zip(path[:-1], path[1:], strict=True):
+                ha = edge.h * p.thickness * dist(xy[a], xy[b])
+                film_rows.extend((a, a, b, b))
+                film_cols.extend((a, b, a, b))
+                film_values.extend((ha / 3, ha / 6, ha / 6, ha / 3))
+                loads[[a, b]] += ha * ambient / 2
+                films.append((index, a, b, ha, ambient))
         elif edge.kind == "Heat flux":
             for a, b in zip(path[:-1], path[1:], strict=True):
                 power = edge.value * p.thickness * dist(xy[a], xy[b])
                 supplied += power
                 loads[[a, b]] += power / 2
     ctx.check()
+    if films:
+        matrix += coo_matrix((film_values, (film_rows, film_cols)), shape=(count, count)).tocsr()
     free = ~fixed
     if np.any(free):
         offset[free] = spsolve(matrix[free][:, free], (loads - matrix @ offset)[free])
@@ -112,8 +137,16 @@ def solve(p: Panel, ctx: Context) -> Result:
     reactions = residual[fixed]
     generated = float(volume.sum()) * p.generation
     net = float(reactions.sum())
-    error = abs(net + supplied + generated)
-    scale = max(1.0, float(abs(reactions).sum() + abs(loads).sum()))
+    cooling: dict[int, float] = {}
+    for index, a, b, ha, ambient in films:
+        watts = float(ha * ((offset[a] + offset[b]) / 2 - ambient))
+        cooling[index] = cooling.get(index, 0.0) + watts
+    removed = sum(cooling.values())
+    error = abs(net + supplied + generated - removed)
+    scale = max(
+        1.0,
+        float(abs(reactions).sum()) + sum(map(abs, cooling.values())) + generated + abs(supplied),
+    )
     if max(error, float(abs(residual[free]).max(initial=0))) > 1e-8 * scale:
         raise ValueError("Heat balance failed. Improve element shapes or reduce input extremes.")
     ctx.check()
@@ -139,6 +172,11 @@ def solve(p: Panel, ctx: Context) -> Result:
         Metric(label="Fixed edges · out", value=float(-reactions.clip(max=0).sum()), unit="W"),
         Metric(label="Triangles", value=len(cells), unit="1"),
     ]
+    if films:
+        result.metrics.append(Metric(label="Convection · net out", value=removed, unit="W"))
+        result.diagnostics.extend(
+            Metric(label=f"Edge {i + 1} · film out", value=q, unit="W") for i, q in cooling.items()
+        )
     if not free.any():
         result.warnings.append(
             "All nodes have prescribed temperatures. Increase refinement to resolve the interior."
@@ -165,7 +203,33 @@ def verify() -> list[Evidence]:
         raise ValueError("Missing thermal field.")
     field = r.mesh.thermal
     expected = 293.15 + 400 * np.asarray(r.mesh.points)[:, 0]
+    film = Edge(kind="Convection", value=293.15, h=50)
+    p.edges = [INSULATED, film, INSULATED, HOT]
+    cooled = solve(p, ctx)
+    # R_cond = 20 K/W, R_film = 20 K/W. The 80 K drop splits equally.
+    p.edges = [film] * 4
+    equilibrium = solve(p, ctx)
+    p.generation = 20000
+    heated = solve(p, ctx)
     return [
+        Evidence(
+            reference="Conduction and film in series",
+            error=abs(cooled.metrics[-1].value - 2),
+            unit="W",
+            tolerance=1e-9,
+        ),
+        Evidence(
+            reference="Ambient equilibrium",
+            error=max(abs(m.value - 293.15) for m in equilibrium.metrics[:2]),
+            unit="K",
+            tolerance=1e-9,
+        ),
+        Evidence(
+            reference="Generated heat removed by films",
+            error=abs(heated.metrics[-1].value - 4),
+            unit="W",
+            tolerance=1e-9,
+        ),
         Evidence(
             reference="Linear temperature patch",
             error=float(np.max(abs(np.asarray(field.temperature) - expected))),
@@ -194,9 +258,9 @@ plugin = Solver(
     name="Polygon heat flow",
     example="Heated bracket",
     method="Linear triangular finite elements",
-    equations="−∇·(k ∇T) = Q. Heat flux q = −k ∇T. Element loads use the panel thickness. Fixed-edge powers are summed nodal reactions.",
+    equations="−∇·(k ∇T) = Q. Heat flux q = −k ∇T. Element loads use the panel thickness. Fixed-edge powers are summed nodal reactions. Convection removes h(T − T∞) per unit area.",
     assumptions="Steady planar conduction, constant isotropic conductivity and thickness. Insulated front and back. Flux is constant per triangle. Corner peaks can depend strongly on refinement.",
-    conventions="Edge i starts at vertex i and ends at the next vertex, wrapping to 1. Heat flux is positive into the panel. Temperatures in K internally, °C in the editor. +x right, +y up.",
+    conventions="Edge i starts at vertex i and ends at the next vertex, wrapping to 1. Applied flux is positive into the panel. Positive film power leaves the panel. Each convection edge has its own ambient and h. Temperatures in K internally, °C in the editor. +x right, +y up.",
     model=Panel,
     solve=solve,
     verify=verify,

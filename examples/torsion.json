@@ -1,0 +1,13 @@
+{
+  "schema_version": "1",
+  "solver": "torsion",
+  "version": "1.0.0",
+  "units": "SI",
+  "inputs": {
+    "inner": 0.01,
+    "outer": 0.02,
+    "length": 0.25,
+    "shear": 80000000000.0,
+    "torque": 200.0
+  }
+}

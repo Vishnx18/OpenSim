@@ -45,7 +45,8 @@ export function Condition({
   const edge = edges[i];
   const set = (value: Boundary) =>
     update(edges.map((e, j) => (i === j ? value : e)));
-  const temp = edge.kind === "Temperature";
+  const film = edge.kind === "Convection";
+  const temp = edge.kind === "Temperature" || film;
   return (
     <>
       <select
@@ -53,12 +54,17 @@ export function Condition({
         value={edge.kind}
         onChange={(e) => {
           const kind = e.target.value as Boundary["kind"];
-          set({ kind, value: kind === "Temperature" ? 20 : 0 });
+          set(
+            kind === "Convection"
+              ? { kind, value: 20, h: 25 }
+              : { kind, value: kind === "Temperature" ? 20 : 0 },
+          );
         }}
       >
         <option>Insulated</option>
         <option>Temperature</option>
         <option>Heat flux</option>
+        <option>Convection</option>
       </select>
       {edge.kind === "Insulated" ? (
         <span className="adiabatic">No heat flow</span>
@@ -69,7 +75,11 @@ export function Condition({
               "Edge " +
               (i + 1) +
               " " +
-              (temp ? "temperature (°C)" : "heat flux (W/m²)")
+              (film
+                ? "ambient (°C)"
+                : temp
+                  ? "temperature (°C)"
+                  : "heat flux (W/m²)")
             }
             form={external ? "inputs" : undefined}
             type="number"
@@ -80,8 +90,27 @@ export function Condition({
             value={edge.value}
             onChange={(e) => set({ ...edge, value: e.target.value })}
           />
-          <span>{temp ? "°C" : "W/m²"}</span>
+          <span>{film ? "Air °C" : temp ? "°C" : "W/m²"}</span>
         </div>
+      )}
+      {film && (
+        <label className="filmInput">
+          Heat transfer coefficient
+          <div className="number">
+            <input
+              aria-label={"Edge " + (i + 1) + " coefficient"}
+              form={external ? "inputs" : undefined}
+              type="number"
+              step="any"
+              min="0.01"
+              max="1000000"
+              required
+              value={edge.h ?? ""}
+              onChange={(e) => set({ ...edge, h: e.target.value })}
+            />
+            <span>W/(m²·K)</span>
+          </div>
+        </label>
       )}
     </>
   );
@@ -91,7 +120,7 @@ export function Conditions({ edges, update }: Editor) {
     <>
       <p>
         Each edge joins the numbered vertices. Positive flux enters the panel.
-        Fix at least one temperature.
+        Choose temperature or convection for at least one edge.
       </p>
       {edges.map((_, i) => (
         <div key={i} className="edgeRow">
@@ -123,15 +152,18 @@ export function EdgeControls({
               {edgeName(i, edges.length)} ·{" "}
               {edge.kind === "Insulated"
                 ? "Insulated"
-                : edge.value + (edge.kind === "Temperature" ? " °C" : " W/m²")}
+                : edge.kind === "Convection"
+                  ? "Air " + edge.value + " °C"
+                  : edge.value +
+                    (edge.kind === "Temperature" ? " °C" : " W/m²")}
             </option>
           ))}
         </select>
         <Condition i={selected} edges={edges} update={update} external />
       </div>
       <p>
-        Pick an edge on the outline. Positive flux enters the panel. Fix at
-        least one temperature.
+        Pick an edge on the outline. Positive flux enters the panel. Use a fixed
+        temperature or convection on at least one edge.
       </p>
     </fieldset>
   );

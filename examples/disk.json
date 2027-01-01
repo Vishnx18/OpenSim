@@ -1,0 +1,14 @@
+{
+  "schema_version": "1",
+  "solver": "disk",
+  "version": "1.0.0",
+  "units": "SI",
+  "inputs": {
+    "inner": 0.02,
+    "outer": 0.12,
+    "length": 0.008,
+    "density": 7800.0,
+    "poisson": 0.3,
+    "speed": 300.0
+  }
+}

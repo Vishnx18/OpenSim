@@ -2,17 +2,40 @@
 
 **0.1.0a1 · unreleased · provisional name.** Build a model in your browser, run a numerical or analytical calculation locally, inspect its assumptions and export the case or the entire run. No account, paid services, cloud computation or telemetry. Designed for teaching and exploration. Engineering decisions require independent review.
 
+## Explore the 21 tools
+
+Choose **Examples** and search by model, solver, method or discipline. The six circular models link the section view, profile chart and 3D view. Move the station slider to inspect a value. Try selecting a second field, then rotate the part and toggle **Cutaway**. **STL · mm** exports the complete part at its specified dimensions. The annular flow example exports the fluid region.
+
+| Example | What to try | Default result |
+| --- | --- | --- |
+| [Aluminium cooling pin](examples/fin.json) | Change the film coefficient and look at the tip temperature. | 6.926 W from the base |
+| [Insulated hot pipe](examples/insulation.json) | Compare the insulated pipe with the bare pipe. | 8.983 W vs 37.699 W |
+| [Hollow drive shaft](examples/torsion.json) | Set the bore radius to zero or reverse the torque. | 16.977 MPa peak shear |
+| [Pressurised cylinder](examples/cylinder.json) | Switch from closed to open ends and check axial stress. | 10 MPa bore hoop stress |
+| [Annular rotor](examples/disk.json) | Double the angular speed and compare the stress. | 8.389 MPa bore hoop stress |
+| [Concentric oil passage](examples/annulus.json) | Probe velocity across the gap. | 9.499 L/min |
+
+![Hoop stress across the wall of a pressurised cylinder](docs/cylinder.png)
+
+Read the [numerical checks and tolerances](docs/verification/circular-checks.md). These examples use idealised material values. The stress and flow models have specific limits and provide no design certification.
+
 ## Solve heat flow on your outline
 
 Open **Examples → Heated bracket**, or open a polygon case and choose **Apply heat flow** after generating its mesh. This creates a separate case with the same outline and refinement. The example fixes edge 6 → 1 at 100 °C and edge 2 → 3 at 20 °C.
 
-1. Click a side or use **Selected edge**. Choose **Temperature**, **Heat flux** or **Insulated**. Positive flux adds heat. Keep at least one fixed temperature. Fixed edges that meet must agree at the shared vertex.
+1. Click a side or use **Selected edge**. Choose **Temperature**, **Heat flux**, **Convection** or **Insulated**. Positive applied flux adds heat. Keep at least one fixed temperature or convection edge. Fixed edges that meet must agree at the shared vertex.
 2. Set the thickness in mm, conductivity and uniform heat generation. Choose **Run simulation**. Switch between **Temperature**, **Flux** and **Quality**. Arrows show the direction of heat flow. Point to a triangle for the two flux components.
 3. Use **3D view** to inspect the through-thickness extrusion. **STL · mm** uses the specified thickness. The calculation assumes no variation through the thickness. Export **ParaView VTU** or **Results CSV** for the numerical fields.
 
 ![Temperature on a sketched bracket](docs/polygon-heat.png)
 
-Splitting a side copies its condition to both halves. Removing a vertex keeps the condition of the preceding side. Replacing the outline resets the edge conditions. Compare several refinement levels before interpreting peak flux near corners. See [checks and errors for all 15 tools](docs/verification/polygon-checks.md).
+Splitting a side copies its condition to both halves. Removing a vertex keeps the condition of the preceding side. Replacing the outline resets the edge conditions. Compare several refinement levels before interpreting peak flux near corners. See [polygon mesh convergence](docs/verification/polygon-checks.md).
+
+### Give two halves different cooling conditions
+
+Load [split-cooling.json](docs/cases/split-cooling.json) via **Case library → Import case**, or open **Heated bracket** and click **+** beside vertex 2. Select each new edge and choose **Convection**. Set the air temperature to 15 °C on both. Use 120 W/(m²·K) on edge 2 → 3 and 65 W/(m²·K) on edge 3 → 4. Run again. The two halves remove about 3.73 W and 2.03 W. Each side can have a different ambient temperature. A negative film power means the air heats the panel.
+
+![Two different convection conditions on a split edge](docs/convection.png)
 
 ## Build a model in sections
 

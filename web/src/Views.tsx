@@ -1,3 +1,4 @@
+import { isCircular, circularCurve } from "./circular";
 import { FieldView } from "./FieldView";
 import { useRef, useState, useEffect } from "react";
 import { Box, ChartLine, Maximize2, Minimize2, Table2 } from "lucide-react";
@@ -566,8 +567,9 @@ export function Charts({
   const [i, set] = selection ?? local,
     [table, show] = useState(false);
   const c = run.result.curves[i];
-  const plot =
-    run.case.solver !== "elastic"
+  const plot = isCircular(run.case.solver)
+    ? circularCurve(run, c)
+    : run.case.solver !== "elastic"
       ? c
       : {
           ...c,

@@ -1,3 +1,5 @@
+import { isCircular, circularCurve, type Selection } from "./circular";
+import { roundSolid } from "./roundSolid";
 import { triangleFields } from "./triangleFields";
 import { useMemo, useState } from "react";
 import { Box, Download } from "lucide-react";
@@ -27,9 +29,12 @@ import { swatches } from "./Parts";
 
 export type StudioProps = {
   run?: Run;
+  selection?: Selection;
   assembly?: { data: Data; field: Field };
 };
-export default function Studio({ run, assembly }: StudioProps) {
+export default function Studio({ run, assembly, selection }: StudioProps) {
+  const [open, cutOpen] = useState(true);
+  const [roundFailed, reportFailure] = useState(false);
   const [wire, mesh] = useState(false),
     [gap, explode] = useState(false),
     [cut, slice] = useState(100);
@@ -61,19 +66,43 @@ export default function Studio({ run, assembly }: StudioProps) {
     [run, parts, data, field],
   );
   const panelFields = useMemo(() => (grid ? triangleFields(grid) : []), [grid]);
-  const fields = grid
-    ? panelFields
-    : (volume?.fields ?? run?.result.grids ?? []);
-  const index = volume ? selected : Math.max(0, selected);
+  const round = run && isCircular(run.case.solver) ? run : undefined;
+  const fields = round
+    ? round.result.curves.map((c) => ({ label: c.title }))
+    : grid
+      ? panelFields
+      : (volume?.fields ?? run?.result.grids ?? []);
+  const index = selection
+    ? selection[0]
+    : volume
+      ? selected
+      : Math.max(0, selected);
   const model = useMemo(() => {
+    if (round) return roundSolid(round, index, wire, open);
     if (parts && volume)
       return solidModel(volume, parts, index, gap, run ? cut : 100, wire);
     if (grid) return extrude(grid, depth / 1000, wire, index);
     return legacy(run!, step, index, wire);
-  }, [parts, volume, grid, run, index, gap, cut, depth, step, wire]);
+  }, [
+    round,
+    open,
+    parts,
+    volume,
+    grid,
+    run,
+    index,
+    gap,
+    cut,
+    depth,
+    step,
+    wire,
+  ]);
   const { scale } = model;
   const cell = probe?.object === model.object ? probe.index : undefined;
   const owner = cell != null ? volume?.parts[cell] : undefined;
+  const selectedCurve = round
+    ? circularCurve(round, round.result.curves[index])
+    : undefined;
   const name = run?.case.solver;
   const frames =
     name === "transient"
@@ -91,7 +120,9 @@ export default function Studio({ run, assembly }: StudioProps) {
             <select
               aria-label="3D field"
               value={volume && index >= fields.length ? -1 : index}
-              onChange={(e) => choose(Number(e.target.value))}
+              onChange={(e) =>
+                (selection ? selection[1] : choose)(Number(e.target.value))
+              }
             >
               {volume && <option value={-1}>Materials</option>}
               {fields.map((f, i) => (
@@ -189,6 +220,30 @@ export default function Studio({ run, assembly }: StudioProps) {
             {depth} mm
           </label>
         )}
+        {round && (
+          <>
+            <button aria-pressed={open} onClick={() => cutOpen(!open)}>
+              Cutaway
+            </button>
+            <button
+              className="outline"
+              title="Export full circular geometry in millimetres"
+              onClick={() => {
+                reportFailure(
+                  !saveSolid(roundSolid(round, index, false, false, true), -1),
+                );
+              }}
+            >
+              <Download />
+              STL · mm
+            </button>
+          </>
+        )}
+        {round && roundFailed && (
+          <div role="alert" className="warning">
+            STL lost precision. Check the wall thickness and radii.
+          </div>
+        )}
         {run && (grid || volume) && (
           <SurfaceDownload
             grid={grid}
@@ -198,6 +253,18 @@ export default function Studio({ run, assembly }: StudioProps) {
           />
         )}
       </div>
+      {cell != null && selectedCurve && (
+        <div className="cellReadout">
+          <b>
+            {selectedCurve.x_label} {fmt(selectedCurve.x[cell])} mm
+          </b>
+          <span>
+            {selectedCurve.title}{" "}
+            {fmt(display(selectedCurve.y[cell], selectedCurve.y_unit))}{" "}
+            {displayUnit(selectedCurve.y_unit)}
+          </span>
+        </div>
+      )}
       {cell != null && volume && owner != null && (
         <div className="cellReadout">
           <b>Section {owner + 1}</b> · {parts![owner].profile} ·{" "}

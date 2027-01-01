@@ -181,3 +181,78 @@ def test_api_round_trip_and_geometry(tmp_path: Path) -> None:
             )
     body["inputs"]["edges"].pop()
     assert client.post("/api/v1/runs", json=body).status_code == 422
+
+
+@pytest.mark.parametrize("level", range(5))
+@pytest.mark.parametrize("clockwise", [True, False])
+def test_convection_strip(level: int, clockwise: bool) -> None:
+    f = Edge(kind="Convection", value=293.15, h=50)
+    p = rectangle([INSULATED, f, INSULATED, HOT], level, clockwise)
+    r = solve(p, context())
+    assert r.mesh and r.mesh.thermal
+    x = np.array(r.mesh.points)[:, 0]
+    np.testing.assert_allclose(r.mesh.thermal.temperature, 373.15 - 200 * x, atol=1e-9, rtol=0)
+    assert r.diagnostics[0].value == pytest.approx(2)
+    assert r.metrics[-1].value == pytest.approx(2)
+    assert r.diagnostics[3].value < 1e-9
+
+
+def test_distinct_ambients_and_signed_power() -> None:
+    hot = Edge(kind="Convection", value=373.15, h=100)
+    cold = Edge(kind="Convection", value=293.15, h=50)
+    p = rectangle([INSULATED, cold, INSULATED, hot])
+    r = solve(p, context())
+    assert [m.value for m in r.diagnostics[-2:]] == pytest.approx([1.6, -1.6])
+    assert r.metrics[0].value == pytest.approx(357.15)
+    assert r.metrics[1].value == pytest.approx(325.15)
+    assert r.metrics[-1].value == pytest.approx(0, abs=1e-10)
+
+
+def test_film_on_split_irregular_outline() -> None:
+    p = Panel.model_validate(sample("thermal2d").inputs)
+    p.edges = [Edge(kind="Convection", value=333, h=10 + 30 * i) for i in range(6)]
+    r = solve(p, context())
+    assert r.mesh and r.mesh.thermal and set(r.mesh.thermal.temperature) == {333}
+    p.edges[4] = Edge(kind="Heat flux", value=2000)
+    p.generation = 30000
+    r = solve(p, context())
+    assert r.metrics[-1].value == pytest.approx(30000 * 0.0292 * 0.01 + 2000 * 0.10 * 0.01)
+    assert r.diagnostics[3].value < 1e-8
+
+
+@pytest.mark.parametrize("h", [None, 0, -2, 1e7])
+def test_invalid_film(h: float | None) -> None:
+    with pytest.raises(ValidationError):
+        Edge(kind="Convection", value=300, h=h)
+    with pytest.raises(ValidationError):
+        Edge(kind="Insulated", value=0, h=5)
+
+
+def test_split_cooling_case_and_energy() -> None:
+    from opensim_core.sdk import Case
+
+    case = Case.model_validate_json(Path("docs/cases/split-cooling.json").read_bytes())
+    original = calculate(case)
+    assert original.case == case
+    data = original.result
+    mesh = data.mesh
+    assert mesh and mesh.thermal
+    # Independently integrate the two halves using physical node positions.
+    q = []
+    for i, h in enumerate((120, 65)):
+        samples = sorted(
+            (y, t - 288.15)
+            for (x, y), t in zip(mesh.points, mesh.thermal.temperature, strict=True)
+            if x == 0.24 and i * 0.04 <= y <= (i + 1) * 0.04
+        )
+        assert len(samples) == 5
+        pos, delta = zip(*samples, strict=True)
+        q.append(float(np.trapezoid(delta, pos) * 0.01 * h))
+    assert [m.value for m in data.diagnostics[-2:]] == pytest.approx(q)
+    assert data.metrics[-1].value == pytest.approx(sum(q))
+    assert data.diagnostics[0].value == pytest.approx(sum(q))
+    client = TestClient(app, base_url="http://127.0.0.1")
+    assert (
+        client.post("/api/v1/runs", json=case.model_dump()).json()["fingerprint"]
+        == original.fingerprint
+    )

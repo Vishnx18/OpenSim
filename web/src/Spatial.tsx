@@ -1,3 +1,4 @@
+import type { Selection } from "./circular";
 import { lazy, Suspense, useState, type ReactNode } from "react";
 import { Box, PanelsTopLeft } from "lucide-react";
 import type { Run } from "./data";
@@ -16,7 +17,15 @@ export function Space(props: StudioProps) {
     </Suspense>
   );
 }
-export function Spatial({ run, children }: { run?: Run; children: ReactNode }) {
+export function Spatial({
+  run,
+  children,
+  selection,
+}: {
+  run?: Run;
+  children: ReactNode;
+  selection?: Selection;
+}) {
   const [active, set] = useState(false);
   return (
     <>
@@ -31,7 +40,7 @@ export function Spatial({ run, children }: { run?: Run; children: ReactNode }) {
           </button>
         </div>
       )}
-      {run && active ? <Space run={run} /> : children}
+      {run && active ? <Space run={run} selection={selection} /> : children}
     </>
   );
 }

@@ -137,3 +137,34 @@ test("uniform Fourier flux does not amplify roundoff into a gradient", async () 
   });
   expect(result.min).toBe(result.max);
 });
+
+test("a coefficient-only edit preserves the exact imported ambient temperature", () => {
+  const edges = [
+    { kind: "Convection" as const, value: 288.1234567891234, h: 50 },
+  ];
+  const s = { fields: { edges: { example: edges } } } as unknown as Solver;
+  const original = form(s).edges as typeof edges;
+  const result = makeCase(
+    s,
+    { edges: [{ ...original[0], h: "108.5" }] },
+    { edges },
+  );
+  expect(result.inputs.edges).toEqual([{ ...edges[0], h: 108.5 }]);
+  expect(() => makeCase(s, { edges: [{ ...original[0], h: "" }] })).toThrow(
+    "coefficient",
+  );
+});
+
+test("round part inputs convert length, pressure and shear modulus independently", () => {
+  const s = {
+    fields: {
+      outer: { group: "Circular geometry", example: 0.03, unit: "m" },
+      internal: { group: "Boundary conditions", example: 4e6, unit: "Pa" },
+      shear: { group: "Material", example: 80e9, unit: "Pa" },
+    },
+  } as unknown as Solver;
+  expect(form(s)).toEqual({ outer: 30, internal: 4, shear: 80 });
+  expect(
+    makeCase(s, { outer: "15", internal: "3.5", shear: "26" }).inputs,
+  ).toEqual({ outer: 0.015, internal: 3500000, shear: 26e9 });
+});

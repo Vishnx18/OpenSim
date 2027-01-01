@@ -19,3 +19,5 @@ Added 3D heat flow, DC conduction and mass properties for editable assemblies wi
 Fixed STL exports for mixed profiles by checking the triangles after conversion to millimetres. Invalid joins now produce a warning with options for separate section STLs and a full volume VTU. Also added a local browser tab icon.
 
 Added steady heat conduction on custom polygon meshes with selectable edge conditions, thickness, generation, temperature and flux views, 3D extrusion and CSV and VTU field exports. Saved outlines can start a new heat case.
+
+Added convection on individual sketch edges with ambient temperature, heat transfer coefficient and signed film power. Added pin fin cooling, pipe insulation, shaft torsion, thick cylinder stress, rotating disk stress and laminar annular flow. Each new circular model includes an interactive profile, linked chart, 3D cutaway and full-size STL export. The example catalog supports search and discipline filters.

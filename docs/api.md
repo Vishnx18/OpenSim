@@ -61,15 +61,16 @@ curl -fsS -H 'Content-Type: application/json' --data-binary @examples/mesh.json 
 
 ## Steady polygon heat flow
 
-The [thermal2d case](../examples/thermal2d.json) extends the polygon inputs with `thickness` in m (0.00001–1), `conductivity` in W/(m·K) (0.01–5000), `generation` in W/m³ (0–10⁹) and one entry in `edges` for every vertex. Entry i connects vertex i to the next vertex, wrapping around. Each object has exactly `kind` and numeric `value`.
+The [thermal2d case](../examples/thermal2d.json) extends the polygon inputs with `thickness` in m (0.00001–1), `conductivity` in W/(m·K) (0.01–5000), `generation` in W/m³ (0–10⁹) and one entry in `edges` for every vertex. Entry i connects vertex i to the next vertex, wrapping around. Each object requires `kind` and numeric `value`. Convection also requires `h` in W/(m²·K), from 0.01 to 10⁶. Omit `h` for the other conditions.
 
 | kind | value |
 | --- | --- |
 | Temperature | Fixed kelvins above 0 and up to 5000 |
 | Heat flux | Signed inward W/m² from −10⁸ to 10⁸ |
 | Insulated | 0 |
+| Convection | Ambient kelvins above 0 and up to 5000 |
 
-At least one edge must fix temperature. Two fixed temperatures at one corner must agree. Invalid absolute temperatures and triangles with quality below 10⁻⁵ are rejected. The optional `result.mesh.thermal` contains `temperature` in K by node and `flux` as pairs of x and y components in W/m² by triangle. The planar VTU adds point data `temperature_K` and a cell vector `heat_flux_W_m2` with zero z component. DXF preserves the original outline. CSV edge numbers start at 1, while mesh indices start at 0.
+At least one edge must fix temperature or exchange heat by convection. The [split-cooling case](cases/split-cooling.json) demonstrates independent film coefficients. A positive film power leaves the panel. Each film edge has an individual diagnostic in W. Two fixed temperatures at one corner must agree. Invalid absolute temperatures and triangles with quality below 10⁻⁵ are rejected. The optional `result.mesh.thermal` contains `temperature` in K by node and `flux` as pairs of x and y components in W/m² by triangle. The planar VTU adds point data `temperature_K` and a cell vector `heat_flux_W_m2` with zero z component. DXF preserves the original outline. CSV edge numbers start at 1, while mesh indices start at 0.
 
 ## Joined 3D solids
 
@@ -85,3 +86,10 @@ curl -fsS -H 'Content-Type: application/json' --data-binary @examples/thermal3d.
 
 
 The STL selector defaults to the whole assembly. Choosing a section closes both ends and retains coordinates in the common assembly frame. Before download, the browser checks the generated millimetre coordinates for degenerate triangles, consistently paired edges and one connected ring of triangles around each vertex. An invalid surface stops that STL download. Solve results, CSV, case files and VTU remain available.
+
+
+## Circular analytical models
+
+The solver IDs are `fin`, `insulation`, `torsion`, `cylinder`, `disk` and `annulus`. Each uses the existing case and run endpoints. The catalog exposes the full numeric bounds. See the [six examples](../README.md#explore-the-21-tools) for input names. Use SI in stored cases and requests, including metres for all geometry, Pa for stresses, moduli and pressures, K for temperatures and rad/s for disk speed. The disk uses `length` for axial thickness. Only torsion accepts a zero inner radius. A pin has no bore input.
+
+Profiles in `result.curves` contain 101 uniformly spaced stations from bore to rim or from x = 0 to the specified length. Each curve declares its own position and value units. The viewer converts geometry to mm, mechanical stress to MPa and temperatures to °C. The CSV and run manifest preserve the original units. Reported analytical peaks can occur between sample points. The client generates STL geometry from the case dimensions. VTU and DXF remain specific to the mesh-based tools.

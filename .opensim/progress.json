@@ -1,6 +1,6 @@
 {
   "version": "0.1.0a1",
-  "milestone": "15 tools including steady heat conduction on sketched polygon panels",
+  "milestone": "21 tools including six circular models and convection on individual thermal polygon edges",
   "publication": "GitHub source repository, unreleased alpha",
   "repository": {
     "url": "https://github.com/Vishnx18/OpenSim",
@@ -31,7 +31,9 @@
     "Checked binary STL topology at output precision and added separate closed section downloads for mixed-profile joints",
     "Checked all 14 wizard and export workflows, 36 ordered profile combinations and the 13,824-cell maximum grid on Linux x86-64",
     "Steady polygon heat conduction with per-edge fixed temperatures, inward flux or insulation, physical thickness and uniform generation",
-    "Editable boundary selection, temperature and flux maps, direction arrows, spatial view, CAD, STL and field exports"
+    "Editable boundary selection, temperature and flux maps, direction arrows, spatial view, CAD, STL and field exports",
+    "Independent film temperatures, coefficients and signed powers on refined polygon sides, including a split cooling case",
+    "Six analytical tools with searchable examples, linked profiles, cutaway inspection and full circular STL exports"
   ],
   "commands": [
     {
@@ -165,16 +167,28 @@
     {
       "command": "mypy --platform win32 opensim_core tests benchmarks dev.py start.py scripts/*.py",
       "result": "Windows-targeted static check passed for 38 files."
+    },
+    {
+      "command": "python3.14 dev.py setup and python3.14 dev.py verify",
+      "result": "Linux x86-64 clean export passed 343 tests on CPython 3.14.11 with Chromium after correcting a test helper type."
+    },
+    {
+      "command": "python3.14 dev.py bench",
+      "result": "All 62 reference checks passed. See docs/verification/circular-checks.md and docs/verification/twenty-one-tools.txt."
+    },
+    {
+      "command": "mypy --platform win32 opensim_core tests benchmarks dev.py start.py scripts/*.py",
+      "result": "Windows-targeted static check passed on 43 files."
     }
   ],
   "tests": {
-    "pytest": 249,
-    "vitest": 12,
-    "playwright": 24,
+    "pytest": 297,
+    "vitest": 14,
+    "playwright": 32,
     "failed": 0,
     "skipped": 0,
     "other": "Ruff, mypy, Bandit, ESLint, Prettier, TypeScript, Vite passed",
-    "live_references": 41
+    "live_references": 62
   },
   "limitations": [
     "Linux Chromium tested, remote CI and other platforms untested",
@@ -187,7 +201,8 @@
     "Volume models join 1–8 aligned sections in a common envelope. 4 × 4 profiles, ideal face contact and constant illustrative properties. Earlier tools have spatial views of their original equations.",
     "Use separate section STLs or full VTU when joints have non-manifold surfaces. Surface checks do not guarantee printability.",
     "Firefox download blocked by HTTP 403. Browser tests used Chromium.",
-    "Thermal polygons assume uniform thickness and isotropic conductivity with insulated faces. Flux peaks at reentrant corners may be mesh dependent. At least one edge must fix temperature."
+    "Thermal polygons assume uniform thickness and isotropic conductivity with insulated faces. Flux peaks at reentrant corners may be mesh dependent. At least one edge must have a fixed temperature or convection.",
+    "Circular models use closed-form profiles. The cutaway displays these profiles. Stress results exclude failure prediction. Annular flow requires fully developed laminar flow with Re at most 2000."
   ],
   "remaining": [
     "cross-platform and accessibility review",
@@ -195,7 +210,7 @@
     "independent verification and dependency review",
     "phase 4 research roadmap"
   ],
-  "next": "Add convective cooling on selected polygon edges. Verify one-dimensional film resistance, ambient equilibrium and total power balance. Keep native platform checks pending.",
+  "next": "Add thermal contact resistance to 3D assembly interfaces. Verify the ideal-contact limit, a two-layer resistance, interface temperature jump and power balance.",
   "resume": ".venv/bin/python dev.py verify",
   "windows11": {
     "target": "Windows 11 x64, CPython 3.14, Node 24",
@@ -213,7 +228,8 @@
       "Ten-model build passed mypy --platform win32 on 32 files and hash staging of 23 runtime wheels for each of six targets.",
       "Polygon build passed mypy --platform win32 on 34 files. Staged 27 runtime wheels with matching hashes for each of six targets.",
       "3D build passed mypy --platform win32 for 36 files. The hashed Python runtime list is byte-identical to the preceding six-target preflight.",
-      "Polygon heat build passed mypy --platform win32 on 38 Python files."
+      "Polygon heat build passed mypy --platform win32 on 38 Python files.",
+      "Circular models and edge convection passed mypy --platform win32 on 43 files."
     ],
     "resume": "py -3.14 scripts/check_windows11.py",
     "output": "windows11-test.log",

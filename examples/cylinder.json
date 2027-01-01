@@ -1,0 +1,14 @@
+{
+  "schema_version": "1",
+  "solver": "cylinder",
+  "version": "1.0.0",
+  "units": "SI",
+  "inputs": {
+    "inner": 0.02,
+    "outer": 0.04,
+    "length": 0.25,
+    "internal": 6000000.0,
+    "external": 0.0,
+    "ends": "Closed"
+  }
+}

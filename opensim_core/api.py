@@ -24,6 +24,7 @@ from starlette.responses import Response
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from . import (
+    annular_flow,
     beam,
     brayton,
     elastic,
@@ -33,6 +34,8 @@ from . import (
     network,
     pipe,
     plate,
+    round_heat,
+    round_stress,
     solid,
     thermal2d,
     transient,
@@ -67,6 +70,12 @@ registry: dict[str, Solver[Any]] = {
         solid.electric,
         solid.mass,
         thermal2d.plugin,
+        round_heat.fin,
+        round_heat.jacket,
+        round_stress.shaft,
+        round_stress.vessel,
+        round_stress.disk,
+        annular_flow.plugin,
     )
 }
 slots = BoundedSemaphore(2)

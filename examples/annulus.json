@@ -1,0 +1,14 @@
+{
+  "schema_version": "1",
+  "solver": "annulus",
+  "version": "1.0.0",
+  "units": "SI",
+  "inputs": {
+    "inner": 0.01,
+    "outer": 0.02,
+    "length": 1.0,
+    "density": 900.0,
+    "viscosity": 0.05,
+    "drop": 1000.0
+  }
+}

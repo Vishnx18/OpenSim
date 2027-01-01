@@ -82,9 +82,11 @@ export function Inputs({
             const unit =
               scale === 1e9
                 ? "GPa"
-                : scale === 0.001
-                  ? "mm"
-                  : displayUnit(f.unit);
+                : scale === 1e6
+                  ? "MPa"
+                  : scale === 0.001
+                    ? "mm"
+                    : displayUnit(f.unit);
             const bounds = f.anyOf?.[0] ?? f;
             const low = display(bounds.minimum!, f.unit) / scale,
               high = display(bounds.maximum!, f.unit) / scale;

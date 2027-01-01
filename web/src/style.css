@@ -1738,3 +1738,87 @@ nav .builderNav {
     padding: 0 6px;
   }
 }
+.edgeRow .filmInput {
+  grid-column: 1/-1;
+  margin: 0;
+  justify-content: flex-end;
+  color: #06675d;
+}
+.edgeRow .filmInput .number {
+  width: 165px;
+}
+.catalogTools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  align-items: center;
+  margin: 4px 0 13px;
+}
+.catalogTools label {
+  flex: 1 1 220px;
+  flex-wrap: nowrap;
+  margin: 0;
+  border: 1px solid #cedae9;
+  height: 36px;
+  border-radius: 7px;
+  padding: 0 9px;
+  color: #547393;
+}
+.catalogTools label:focus-within {
+  outline: 2px solid var(--blue);
+}
+.catalogTools input {
+  border: 0;
+  width: 100%;
+  height: 100%;
+  outline: none;
+  background: transparent;
+  color: #203956;
+}
+.catalogTools select {
+  flex: 1 1 138px;
+}
+.circular header {
+  flex-wrap: wrap;
+  min-height: 52px;
+  height: auto;
+  gap: 8px;
+  padding-block: 9px;
+}
+.circular header select {
+  font-size: 12px;
+  height: 31px;
+}
+.circular > svg {
+  display: block;
+  width: 100%;
+  background: #f7faff;
+  cursor: crosshair;
+}
+.roundProbe,
+.roundProbe span {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.roundProbe {
+  border-top: 1px solid var(--line);
+  padding: 14px 17px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: #305171;
+}
+.roundProbe input {
+  flex: 1;
+  min-width: 88px;
+  accent-color: var(--blue);
+}
+.roundProbe strong {
+  color: #153972;
+  text-align: right;
+  min-width: 93px;
+}
+.roundProbe .lucide {
+  color: #3469bf;
+}

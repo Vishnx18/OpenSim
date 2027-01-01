@@ -1,0 +1,15 @@
+{
+  "schema_version": "1",
+  "solver": "insulation",
+  "version": "1.0.0",
+  "units": "SI",
+  "inputs": {
+    "inner": 0.02,
+    "outer": 0.04,
+    "length": 0.25,
+    "conductivity": 0.045,
+    "wall": 393.15,
+    "ambient": 293.15,
+    "h": 12.0
+  }
+}

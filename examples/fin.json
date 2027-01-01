@@ -1,0 +1,14 @@
+{
+  "schema_version": "1",
+  "solver": "fin",
+  "version": "1.0.0",
+  "units": "SI",
+  "inputs": {
+    "outer": 0.005,
+    "length": 0.08,
+    "conductivity": 205.0,
+    "base": 373.15,
+    "ambient": 293.15,
+    "h": 40.0
+  }
+}

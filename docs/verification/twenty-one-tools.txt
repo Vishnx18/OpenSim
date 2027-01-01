@@ -1,0 +1,146 @@
+Linux-6.18.64-x86_64-with-glibc2.41 x86_64 processor unspecified
+heat {'python': '3.14.11', 'numpy': '2.6.0', 'scipy': '1.18.1'}
+20 warm calculate() calls, median ms 0.5491604970302433
+[{"reference": "Linear midpoint", "error": 0.0, "tolerance": 1e-09, "unit": "K"}, {"reference": "Quadratic midpoint", "error": 0.0, "tolerance": 1e-09, "unit": "K"}, {"reference": "Robin surface", "error": 5.684341886080802e-14, "tolerance": 1e-09, "unit": "K"}]
+diagnostics [Metric(label='Energy imbalance', value=3.383320290595293e-10, unit='W/m²'), Metric(label='Max nodal error', value=3.410605131648481e-13, unit='ΔK')]
+plate {'python': '3.14.11', 'numpy': '2.6.0', 'scipy': '1.18.1'}
+20 warm calculate() calls, median ms 5.821083999762777
+[{"reference": "Insulated strip", "error": 0.0, "tolerance": 1e-09, "unit": "K"}, {"reference": "Sine source, 21 \u00d7 21", "error": 0.0018670934111355564, "tolerance": 0.002, "unit": "K"}]
+diagnostics [Metric(label='Energy imbalance', value=2.546585164964199e-11, unit='W/m'), Metric(label='Max cell residual', value=2.190247982980509e-12, unit='W/m')]
+beam {'python': '3.14.11', 'numpy': '2.6.0', 'scipy': '1.18.1'}
+20 warm calculate() calls, median ms 0.46390450006583706
+[{"reference": "Simply supported \u00b7 Point", "error": 0.0, "tolerance": 1e-12, "unit": "m"}, {"reference": "Simply supported \u00b7 Uniform", "error": 0.0, "tolerance": 1e-12, "unit": "m"}, {"reference": "Cantilever \u00b7 Point", "error": 0.0, "tolerance": 1e-12, "unit": "m"}, {"reference": "Cantilever \u00b7 Uniform", "error": 0.0, "tolerance": 1e-12, "unit": "m"}]
+diagnostics [Metric(label='Force residual', value=0.0, unit='N'), Metric(label='Moment residual', value=0.0, unit='N·m')]
+elastic {'python': '3.14.11', 'numpy': '2.6.0', 'scipy': '1.18.1', 'scikit-fem': '13.1.0'}
+20 warm calculate() calls, median ms 28.627675001189345
+[{"reference": "Axial extension", "error": 2.710505431213761e-20, "tolerance": 1e-13, "unit": "m"}, {"reference": "Uniform X stress", "error": 1.7695128917694092e-08, "tolerance": 1e-05, "unit": "Pa"}, {"reference": "Pure bending, 32 \u00d7 8", "error": 1.4648971819519253e-06, "tolerance": 1.92e-06, "unit": "m"}]
+diagnostics [Metric(label='Force imbalance', value=2.7429163753572753e-10, unit='N'), Metric(label='Moment imbalance', value=1.6643753042444587e-10, unit='N·m'), Metric(label='Free DOF residual', value=2.473825588822365e-10, unit='N'), Metric(label='Strain energy', value=0.13305170180932305, unit='J')]
+brayton {'python': '3.14.11', 'numpy': '2.6.0', 'scipy': '1.18.1'}
+20 warm calculate() calls, median ms 0.34536299790488556
+[{"reference": "2\u00d7 compression temperature", "error": 7.105427357601002e-15, "tolerance": 1e-09, "unit": "%"}, {"reference": "Net work at 50% efficiency", "error": 0.0, "tolerance": 1e-06, "unit": "J/kg"}]
+diagnostics [Metric(label='First law residual', value=0.0, unit='J/kg'), Metric(label='Efficiency error', value=1.6653345369377348e-16, unit='1')]
+transient {'python': '3.14.11', 'numpy': '2.6.0', 'scipy': '1.18.1'}
+20 warm calculate() calls, median ms 3.987880496424623
+[{"reference": "Isothermal limit", "error": 0.0, "tolerance": 1e-10, "unit": "K"}, {"reference": "Sine decay at 40 s", "error": 0.07487449822372128, "tolerance": 0.08, "unit": "K"}]
+diagnostics [Metric(label='Final max error', value=0.07487449822372838, unit='ΔK'), Metric(label='Energy imbalance', value=6.780028343200684e-07, unit='J/m²')]
+vibration {'python': '3.14.11', 'numpy': '2.6.0', 'scipy': '1.18.1'}
+20 warm calculate() calls, median ms 0.5095710002933629
+[{"reference": "Quarter period", "error": 6.123233995736766e-17, "tolerance": 1e-12, "unit": "m"}, {"reference": "Critical decay", "error": 0.0, "tolerance": 1e-12, "unit": "m"}, {"reference": "Overdamped decay", "error": 1.1102230246251565e-16, "tolerance": 1e-12, "unit": "m"}]
+diagnostics [Metric(label='Largest energy increase', value=0.0, unit='J'), Metric(label='Sample interval', value=0.0075, unit='s')]
+forced {'python': '3.14.11', 'numpy': '2.6.0', 'scipy': '1.18.1'}
+20 warm calculate() calls, median ms 2.2719350017723627
+[{"reference": "Undamped resonance", "error": 3.1308289294429414e-14, "tolerance": 1e-11, "unit": "m"}, {"reference": "Off-resonance from rest", "error": 1.3433698597964394e-14, "tolerance": 1e-11, "unit": "m"}, {"reference": "Damped harmonic amplitude", "error": 0.0, "tolerance": 1e-11, "unit": "m"}]
+diagnostics [Metric(label='Sample interval', value=0.0075, unit='s'), Metric(label='Drive error', value=4.063416270128073e-14, unit='N')]
+pipe {'python': '3.14.11', 'numpy': '2.6.0', 'scipy': '1.18.1'}
+20 warm calculate() calls, median ms 0.2271115008625202
+[{"reference": "Laminar at Re 1,000", "error": 0.0, "tolerance": 1e-11, "unit": "1"}, {"reference": "Smooth at Re 100,000", "error": 0.0, "tolerance": 1e-11, "unit": "1"}]
+diagnostics [Metric(label='Wall shear magnitude', value=0.020000000000000004, unit='Pa')]
+network {'python': '3.14.11', 'numpy': '2.6.0', 'scipy': '1.18.1', 'networkx': '3.7'}
+20 warm calculate() calls, median ms 1.4117840000835713
+[{"reference": "Series", "error": 1.6940658945086007e-21, "tolerance": 1e-14, "unit": "m\u00b3/s"}, {"reference": "Parallel", "error": 6.776263578034403e-21, "tolerance": 1e-14, "unit": "m\u00b3/s"}, {"reference": "Bridge", "error": 3.3881317890172014e-21, "tolerance": 1e-14, "unit": "m\u00b3/s"}, {"reference": "Turbulent pair", "error": 2.168404344971009e-19, "tolerance": 1e-13, "unit": "m\u00b3/s"}]
+diagnostics [Metric(label='Junction residual', value=3.3881317890172014e-21, unit='m³/s'), Metric(label='Flow imbalance', value=3.3881317890172014e-21, unit='m³/s'), Metric(label='Power imbalance', value=2.168404344971009e-19, unit='W'), Metric(label='Newton steps', value=0.0, unit='1')]
+mesh {'python': '3.14.11', 'numpy': '2.6.0', 'scipy': '1.18.1', 'shapely': '2.2.0', 'geos': '3.14.1'}
+20 warm calculate() calls, median ms 2.027392001764383
+[{"reference": "L-bracket area by rectangle subtraction", "error": 6.938893903907228e-18, "tolerance": 1e-12, "unit": "m\u00b2"}, {"reference": "L-bracket shared nodes at level 2", "error": 0.0, "tolerance": 0.0, "unit": "1"}, {"reference": "Equilateral triangle quality", "error": 1.1102230246251565e-16, "tolerance": 1e-12, "unit": "1"}]
+diagnostics [Metric(label='Relative area error', value=1.188166764367676e-16, unit='1'), Metric(label='Smallest element', value=0.00031249999999999984, unit='m²'), Metric(label='Largest element', value=0.0006000000000000001, unit='m²')]
+thermal3d {'python': '3.14.11', 'numpy': '2.6.0', 'scipy': '1.18.1'}
+20 warm calculate() calls, median ms 3.8081239981693216
+[{"reference": "Two layers in series", "error": 7.887024366937112e-12, "tolerance": 1e-09, "unit": "W"}, {"reference": "First slice temperature", "error": 1.7053025658242404e-13, "tolerance": 1e-09, "unit": "K"}]
+diagnostics [Metric(label='Cells', value=832.0, unit='1'), Metric(label='Length', value=0.24, unit='m'), Metric(label='Volume', value=0.001248, unit='m³'), Metric(label='Relative balance error', value=6.813380376541585e-15, unit='1'), Metric(label='Relative cell residual', value=4.018147401550166e-15, unit='1')]
+electric3d {'python': '3.14.11', 'numpy': '2.6.0', 'scipy': '1.18.1'}
+20 warm calculate() calls, median ms 3.8540719979209825
+[{"reference": "Hollow steel conductor", "error": 2.842170943040401e-14, "tolerance": 1e-08, "unit": "A"}, {"reference": "Ohmic dissipation", "error": 4.163336342344337e-17, "tolerance": 1e-10, "unit": "W"}]
+diagnostics [Metric(label='Cells', value=896.0, unit='1'), Metric(label='Length', value=0.24, unit='m'), Metric(label='Volume', value=0.0013440000000000001, unit='m³'), Metric(label='Relative balance error', value=3.961509978637062e-15, unit='1'), Metric(label='Relative cell residual', value=9.321199949734263e-16, unit='1')]
+mass3d {'python': '3.14.11', 'numpy': '2.6.0', 'scipy': '1.18.1'}
+20 warm calculate() calls, median ms 1.4071974983380642
+[{"reference": "Solid prism mass", "error": 2.220446049250313e-16, "tolerance": 1e-12, "unit": "kg"}, {"reference": "Prism centre X", "error": 4.163336342344337e-17, "tolerance": 1e-12, "unit": "m"}, {"reference": "Centroidal inertia X", "error": 2.168404344971009e-19, "tolerance": 1e-12, "unit": "kg\u00b7m\u00b2"}]
+diagnostics [Metric(label='Cells', value=1152.0, unit='1'), Metric(label='Length', value=0.24, unit='m'), Metric(label='Volume', value=0.001152, unit='m³'), Metric(label='Ixx', value=0.007573776976127322, unit='kg·m²'), Metric(label='Iyy', value=0.04351653687002676, unit='kg·m²'), Metric(label='Izz', value=0.04406055384615409, unit='kg·m²')]
+thermal2d {'python': '3.14.11', 'numpy': '2.6.0', 'scipy': '1.18.1', 'shapely': '2.2.0', 'geos': '3.14.1'}
+20 warm calculate() calls, median ms 5.890703498153016
+[{"reference": "Conduction and film in series", "error": 3.9968028886505635e-15, "tolerance": 1e-09, "unit": "W"}, {"reference": "Ambient equilibrium", "error": 0.0, "tolerance": 1e-09, "unit": "K"}, {"reference": "Generated heat removed by films", "error": 6.217248937900877e-15, "tolerance": 1e-09, "unit": "W"}, {"reference": "Linear temperature patch", "error": 1.7053025658242404e-13, "tolerance": 1e-09, "unit": "K"}, {"reference": "Fourier flux vector", "error": 1.1823431123048067e-11, "tolerance": 1e-07, "unit": "W/m\u00b2"}, {"reference": "Cold edge removes 4 W", "error": 9.769962616701378e-15, "tolerance": 1e-10, "unit": "W"}]
+diagnostics [Metric(label='Fixed edges · net in', value=-1.9895196601282805e-13, unit='W'), Metric(label='Flux edges · net in', value=0.0, unit='W'), Metric(label='Generated', value=0.0, unit='W'), Metric(label='Heat imbalance', value=1.9895196601282805e-13, unit='W'), Metric(label='Fixed edges · in', value=64.30966370827326, unit='W'), Metric(label='Fixed edges · out', value=64.30966370827346, unit='W'), Metric(label='Triangles', value=64.0, unit='1')]
+fin {'python': '3.14.11', 'numpy': '2.6.0', 'scipy': '1.18.1'}
+20 warm calculate() calls, median ms 0.24343099721590988
+[{"reference": "Adiabatic tip at mL = ln 2", "error": 0.0, "tolerance": 1e-10, "unit": "K"}, {"reference": "Pin base heat rate", "error": 0.0, "tolerance": 1e-10, "unit": "W"}, {"reference": "Zero tip heat rate", "error": 0.0, "tolerance": 1e-12, "unit": "W"}]
+diagnostics [Metric(label='Biot number', value=0.00048780487804878054, unit='1'), Metric(label='mL', value=0.7067617668790179, unit='1'), Metric(label='Heat imbalance', value=8.881784197001252e-16, unit='W')]
+insulation {'python': '3.14.11', 'numpy': '2.6.0', 'scipy': '1.18.1'}
+20 warm calculate() calls, median ms 0.20824400053243153
+[{"reference": "Equal resistances, surface", "error": 0.0, "tolerance": 1e-10, "unit": "K"}, {"reference": "Equal resistances, rate", "error": 5.684341886080802e-14, "tolerance": 1e-10, "unit": "W"}, {"reference": "Flux at inner radius", "error": 1.1368683772161603e-13, "tolerance": 1e-10, "unit": "W/m\u00b2"}]
+diagnostics [Metric(label='Wall resistance', value=9.806026673451182, unit='K/W'), Metric(label='Film resistance', value=1.326291192432461, unit='K/W'), Metric(label='Heat imbalance', value=2.3092638912203256e-14, unit='W')]
+torsion {'python': '3.14.11', 'numpy': '2.6.0', 'scipy': '1.18.1'}
+20 warm calculate() calls, median ms 0.19203499687137082
+[{"reference": "Solid shaft outer shear", "error": 2.3283064365386963e-10, "tolerance": 1e-07, "unit": "Pa"}, {"reference": "Solid shaft twist", "error": 0.0, "tolerance": 1e-12, "unit": "rad"}, {"reference": "Shear at half radius", "error": 1.1641532182693481e-10, "tolerance": 1e-07, "unit": "Pa"}]
+diagnostics [Metric(label='Polar moment', value=2.3561944901923448e-07, unit='m⁴'), Metric(label='Torsional stiffness', value=75398.22368615503, unit='N·m/rad')]
+cylinder {'python': '3.14.11', 'numpy': '2.6.0', 'scipy': '1.18.1'}
+20 warm calculate() calls, median ms 0.2040330036834348
+[{"reference": "Bore hoop for b/a = 2", "error": 1.862645149230957e-09, "tolerance": 1e-07, "unit": "Pa"}, {"reference": "Closed-end equilibrium", "error": 2.3283064365386963e-10, "tolerance": 1e-07, "unit": "Pa"}, {"reference": "Inner radial traction", "error": 9.313225746154785e-10, "tolerance": 1e-07, "unit": "Pa"}]
+diagnostics [Metric(label='Bore residual', value=1.862645149230957e-09, unit='Pa'), Metric(label='Outer residual', value=2.3283064365386963e-10, unit='Pa'), Metric(label='Axial force', value=7539.822368615503, unit='N')]
+disk {'python': '3.14.11', 'numpy': '2.6.0', 'scipy': '1.18.1'}
+20 warm calculate() calls, median ms 0.20984649745514616
+[{"reference": "Annulus bore stress", "error": 2.3283064365386963e-10, "tolerance": 1e-07, "unit": "Pa"}, {"reference": "Free outer rim", "error": 0.0, "tolerance": 1e-08, "unit": "Pa"}, {"reference": "Rim speed", "error": 0.0, "tolerance": 1e-12, "unit": "m/s"}]
+diagnostics [Metric(label='Mass', value=2.744495342176043, unit='kg'), Metric(label='Axial inertia', value=0.02030926553210272, unit='kg·m²'), Metric(label='Peak radial location', value=0.04898979485566356, unit='m')]
+annulus {'python': '3.14.11', 'numpy': '2.6.0', 'scipy': '1.18.1'}
+20 warm calculate() calls, median ms 0.2147035011148546
+[{"reference": "Annular flow integral", "error": 8.131516293641283e-20, "tolerance": 1e-14, "unit": "m\u00b3/s"}, {"reference": "Velocity at r = 15 mm", "error": 1.6653345369377348e-16, "tolerance": 1e-12, "unit": "m/s"}, {"reference": "Pressure and wall drag", "error": 0.0, "tolerance": 1e-11, "unit": "N"}]
+diagnostics [Metric(label='Peak radius', value=0.014710685100747162, unit='m'), Metric(label='Hydraulic power', value=0.1583162131850537, unit='W'), Metric(label='Force residual', value=0.0, unit='N')]
+time steps | nodal amplitude time error K | final continuous error K (101 nodes)
+25 0.5713923152645499 0.5738126759910784
+50 0.28803334423210813 0.29045370495861533
+100 0.14460960644587217 0.14702996717237582
+200 0.07245413749720697 0.07487449822372838
+400 0.03626454124199441 0.03868490196851582
+nodes | spatial error K vs backward Euler with exact spatial mode (200 steps)
+11 0.24161429066650442
+21 0.06036931510855936
+41 0.015090161491670528
+81 0.003772404512503158
+161 0.0009430926094609049
+nodes | max nodal K | max midpoint interpolation K | max flux W/m² | balance W/m²
+3 0.0 12.5 0.0 0.0
+5 0.0 3.125 7.105427357601002e-15 0.0
+9 0.0 0.78125 2.842170943040401e-14 0.0
+17 0.0 0.1953125 8.526512829121202e-14 0.0
+33 5.684341886080802e-14 0.048828125 9.094947017729282e-13 1.0231815394945443e-12
+65 1.7053025658242404e-13 0.01220703125017053 3.637978807091713e-12 4.661160346586257e-12
+129 1.1368683772161603e-13 0.003051757812613687 4.547473508864641e-12 1.3642420526593924e-12
+257 5.684341886080801e-13 0.0007629394536934342 1.4551915228366852e-11 1.9667822925839573e-11
+513 2.1600499167107046e-12 0.00019073486328125 1.1641532182693481e-10 1.1095835361629725e-10
+1001 9.379164112033322e-12 5.0000009366613085e-05 1.8064838513964787e-10 1.964508555829525e-10
+cells per axis | max temperature error K | energy imbalance W/m (sine plate)
+9 0.010216075566177096 2.842170943040401e-14
+18 0.00252303749988414 1.4210854715202004e-13
+36 0.0006336534233355451 9.663381206337363e-13
+72 0.00015859450081734394 4.433786671143025e-12
+elements nx ny | lower-right uy m | absolute error m | force residual N | moment residual N·m
+16 4 -0.00018632216619837922 5.6778338016207856e-06 1.1597274594156016e-09 8.856204658513889e-10
+32 8 -0.00019053510281804808 1.4648971819519253e-06 7.908191720914545e-10 6.584741640836e-10
+64 16 -0.0001916281914553645 3.718085446355009e-07 1.776306210974068e-09 5.052243068348616e-10
+96 24 -0.0001918336564849753 1.663435150247054e-07 8.328987874247797e-09 7.0634769144817255e-09
+bridge Pa | flow m³/s | A Pa | B Pa | max junction m³/s | power residual W | steps
+70 1.963495408493621e-05 40.0 30.000000000000004 3.3881317890172014e-21 2.168404344971009e-19 0.0
+10000 0.0004506179099549166 5269.1545039300445 4730.8454960699555 0.0 0.0 4.0
+100000 0.001664203139042314 52548.10146042624 47451.89853957376 5.421010862427522e-20 0.0 4.0
+bracket levels | nodes | triangles | absolute area error m² | minimum quality
+0 6 4 3.469446951953614e-18 0.6651075101064489
+1 15 16 3.469446951953614e-18 0.6651075101064488
+2 45 64 0.0 0.6651075101064488
+3 153 256 0.0 0.6651075101064483
+4 561 1024 0.0 0.6651075101064475
+Generated panel | level | triangles | mean absolute error K | imbalance W
+0 2 6.666666666666668 0.0
+1 8 1.6666666666666679 8.881784197001252e-16
+2 32 0.41666666666666785 0.0
+3 128 0.10416666666666785 5.329070518200751e-15
+4 512 0.026041666666611007 2.930988785010413e-14
+thermal3d resolution | occupied cells | primary result SI | final diagnostic
+Coarse 104 403.6599575683437 4.224601756629565e-15
+Medium 832 406.71685952032317 4.018147401550166e-15
+Fine 2808 407.5454259396822 5.230406407740636e-15
+electric3d resolution | occupied cells | primary result SI | final diagnostic
+Coarse 112 498.0908381092497 7.15776914203729e-16
+Medium 896 499.5722544510106 9.321199949734263e-16
+Fine 3024 499.97560764659335 2.15378852574006e-15
+mass3d resolution | occupied cells | primary result SI | final diagnostic
+Coarse 144 7.238399999999999 0.04406055384615383
+Medium 1152 7.2384 0.04406055384615409
+Fine 3888 7.2384 0.044060553846153976

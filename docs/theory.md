@@ -155,11 +155,11 @@ Shape quality q = 4√3 A/(a² + b² + c²) uses side lengths a, b and c. A regu
 
 For constant conductivity k, thickness t and volumetric generation Q, the planar equation is −∇·(k∇T) = Q. The front and back are insulated. Each original boundary segment becomes an ordered chain of mesh edges when refined. The sign of a specified inward heat flux f is independent of vertex winding.
 
-Each triangle has three linear shape functions Nᵢ with constant gradients. For area A the local stiffness entry is k t A ∇Nᵢ·∇Nⱼ. Each node receives Q t A / 3 from generation. A boundary segment of length L adds f t L / 2 to each endpoint. Insulation contributes zero. Eliminate prescribed nodal temperatures and solve the remaining sparse system for offsets from the first fixed temperature.
+Each triangle has three linear shape functions Nᵢ with constant gradients. For area A the local stiffness entry is k t A ∇Nᵢ·∇Nⱼ. Each node receives Q t A / 3 from generation. A prescribed inward flux f on a segment of length L adds f t L / 2 to each endpoint. Insulation contributes zero. A convection segment obeys q·n = h(T − T∞) with outward normal n. Integrating the two linear boundary functions adds h t L / 6 times the matrix [[2, 1], [1, 2]] to the local stiffness and h t L T∞ / 2 at each load entry. Eliminate prescribed temperatures and solve for offsets from the first fixed or ambient value. A positive coefficient on an edge anchors the absolute temperature even without fixed nodes.
 
 The exported Fourier vector is −k∇T in W/m². It is constant on each triangle and can jump between elements. The mean over a triangle equals the mean of its nodal temperatures. Weight these means by area for the panel mean. The extruded view repeats each triangle value through the specified thickness.
 
-At constrained nodes the entries of K T − F are the powers supplied by the temperature boundaries. The positive and negative sums give incoming and outgoing watts. Net reaction plus applied flux power plus generated power must vanish. The acceptance limit for both absolute imbalance and maximum free-node residual is 10⁻⁸ times the larger of 1 W and the combined sums of absolute reactions and nodal loads. Check convergence separately, especially at reentrant corners. See the [linear patch and heated strip](verification/polygon-checks.md).
+At constrained nodes the entries of K T − F are the powers supplied by the temperature boundaries. The positive and negative sums give incoming and outgoing watts. Each convective segment removes h t L [(T₁ + T₂)/2 − T∞] watts. Total reaction plus applied flux power plus generation must equal total convective power. Both the maximum free-node residual and balance error must be within 10⁻⁸ of the larger of 1 W and the sum of absolute reactions, absolute edge film powers, generation and absolute net prescribed flux power. Check convergence separately, especially at reentrant corners. See the [linear patch and heated strip](verification/polygon-checks.md).
 
 ## Configurable 3D assemblies
 
@@ -196,3 +196,27 @@ These rounded constants define the supplied teaching cases. They have no specifi
 | Titanium | 4500 | 22 | 2,400,000 |
 
 The earlier ten physics examples keep their original equations. Their spatial views use illustrative diameters, thicknesses, supports, component placement or magnified motion as labeled. A 3D view of a scalar field on the existing plate still assumes no thickness variation. Extruding a sketch draws a surface for STL export and adds no boundary conditions.
+
+## Analytical circular parts
+
+Each solver evaluates a closed-form solution at 101 positions. The section and 3D views show the same profile. No volume discretisation is used for these models. Let a and b be inner and outer radii, L the axial length and r the current radius. The wall or gap must be at least 0.1% of b. All quantities are in SI. The STL renderer uses 96 sectors and the actual dimensions. Display cutaways and length shortening do not change the geometry exported.
+
+### Pin fin and insulated pipe
+
+For a solid cylindrical pin, A = πb², P = 2πb and m² = hP/(kA). With a fixed base and insulated tip, the excess over ambient is θ(x) = θ₀ cosh(m(L−x))/cosh(mL). Axial power is −kA dθ/dx. Efficiency tanh(mL)/(mL) is relative to an isothermal pin and uses the limiting ratio at ambient equilibrium. Exponentials are scaled to avoid overflow. The 1D approximation requires Bi = hb/(2k) ≤ 0.1. Radiation and base contact resistance are excluded.
+
+For the jacket, radial conduction and an external film act in series. R = ln(b/a)/(2πkL) + 1/(2πbhL). Outward heat rate Q = (Tw−T∞)/R gives T(r) = Tw−Q ln(r/a)/(2πkL) and qᵣ = Q/(2πrL). The heat transfer magnitude peaks at b = k/h when accessible. The reference bare pipe has the same surface temperature at a. Both models use constant properties and convective coefficients.
+
+### Shaft, pressure cylinder and rotating disk
+
+A solid or hollow shaft under torque M has J = π(b⁴−a⁴)/2, shear stress τ = Mr/J and twist θ(x) = Mx/(GJ). Strain is τ/G. Energy is Mθ(L)/2. Use this away from joints in a uniform, linearly elastic shaft. High shear strain triggers a warning above 0.2% and rejection above 5%. These numerical limits cannot determine material yield.
+
+For a thick cylinder, A = (pᵢa²−pₒb²)/(b²−a²) and B = (pᵢ−pₒ)a²b²/(b²−a²). Radial stress A−B/r² meets the compressive boundary pressures, and hoop stress is A+B/r². Axial stress S is A for closed ends and zero for open ends. The equivalent von Mises stress is √(3B²/r⁴ + (A−S)²). Local end stresses and external-pressure instability are excluded.
+
+For a thin annular disk with two traction-free rims, let C = ρω²/8. Under plane stress, σᵣ = C(3+ν)(b²−r²)(1−a²/r²) and σθ = C[(3+ν)(a²+b²+a²b²/r²)−(1+3ν)r²]. The radial stress peaks at √(ab). With mass m the axial inertia is m(a²+b²)/2. The thickness is limited to 20% of radial width for this thin-disk approximation. There is no model for a press fit, residual stress, fatigue or burst speed.
+
+### Annular laminar flow
+
+For a steady Newtonian fluid between two stationary cylinders, G = Δp/L and S = (b²−a²)/ln(b/a). Integrating the axial momentum equation with no slip gives u = G[b²−r²−S ln(b/r)]/(4μ), μ du/dr = G(−2r+S/r)/4 and mean speed G(a²+b²−S)/(8μ). Peak velocity occurs at r = √(S/2). Volume flow is the cross-sectional area times mean speed. Pressure force must equal wall drag. The model restricts hydraulic-diameter Reynolds number to 2000. Actual transition depends on inlet conditions. An entrance-length estimate 0.05 Re · 2(b−a) flags short passages. Only fully developed flow is solved.
+
+See the [reference checks](verification/circular-checks.md) for direct comparisons, balance tests and numerical tolerances.

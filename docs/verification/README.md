@@ -1,5 +1,9 @@
 # Local verification record · 0.1.0a1
 
+## Circular models and edge convection
+
+The [21-tool report](circular-checks.md) records all 62 comparisons, the heat balance across a split edge and reference tests for the circular models. A clean Linux x86-64 build passed 343 automated tests on CPython 3.14.11 and Chromium. See [measurements](twenty-one-tools.txt). The Windows static check covered 43 Python files. Native Windows, macOS and ARM64 runs remain unverified. The existing optional ezdxf cache warning, test-client deprecation and Vite bundle size advisory remain.
+
 ## Polygon heat flow
 
 The [15-tool report](polygon-checks.md) includes all 41 numerical checks, heat balance, mesh convergence, field readback and limitations. See the [benchmark log](fifteen-tools.txt).

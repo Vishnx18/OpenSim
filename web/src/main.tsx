@@ -1,3 +1,5 @@
+import { CircularWorkspace } from "./CircularView";
+import { isCircular } from "./circular";
 import { defaults } from "./Boundary";
 import { Space, Spatial } from "./Spatial";
 import { SketchView } from "./Sketch";
@@ -99,11 +101,13 @@ function Results({ s, run }: { s: Solver; run: Run }) {
               <div>
                 <span>{m.label}</span>
                 <strong>
-                  {s.id === "network" && m.unit === "m³/s" ? (
+                  {(s.id === "network" || s.id === "annulus") &&
+                  m.unit === "m³/s" ? (
                     <>
                       {fmt(m.value * 60000)} <em>L/min</em>
                     </>
-                  ) : s.id === "elastic" && m.unit === "Pa" ? (
+                  ) : (s.id === "elastic" || isCircular(s.id)) &&
+                    m.unit === "Pa" ? (
                     <>
                       {fmt(m.value / 1e6)} <em>MPa</em>
                     </>
@@ -111,7 +115,9 @@ function Results({ s, run }: { s: Solver; run: Run }) {
                     <>
                       {fmt(m.value * 1e6)} <em>mm²</em>
                     </>
-                  ) : (s.id === "mesh" || s.id === "elastic") &&
+                  ) : (s.id === "mesh" ||
+                      s.id === "elastic" ||
+                      isCircular(s.id)) &&
                     m.unit === "m" ? (
                     <>
                       {fmt(m.value * 1000)} <em>mm</em>
@@ -642,7 +648,9 @@ function App({ solvers, initial }: { solvers: Solver[]; initial: Saved }) {
         ) : run ? (
           <>
             <div className="center" key={run.fingerprint}>
-              {run.result.network && isLinks(run.case.inputs.links) ? (
+              {isCircular(s.id) ? (
+                <CircularWorkspace run={run} />
+              ) : run.result.network && isLinks(run.case.inputs.links) ? (
                 <Spatial run={run}>
                   <NetworkWorkspace
                     run={run}

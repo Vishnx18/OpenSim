@@ -50,3 +50,9 @@
 1. Carry each original edge through refinement and solve steady conduction on the resulting triangular mesh. Include fixed temperature, inward flux, insulation, uniform generation and physical thickness.
 2. Reuse saved outlines, edit edge conditions on the drawing, inspect temperature and heat flux, and export the fields in SI and the solid in mm.
 3. Check an exact linear field, heat balance, refinement, exports and browser workflows. Verify the extracted Python 3.14 package and sync the source to GitHub.
+
+## Convective cooling and circular parts
+
+1. Integrate Robin conditions on each refined polygon side. Check equilibrium, film resistance, signed edge powers and overall heat balance.
+2. Add verified models for a pin fin, pipe insulation, shaft torsion, thick cylinder, rotating disk and laminar annular flow. Give each a reproducible case, spatial view and field profiles.
+3. Make the example catalog searchable. Test edits, import, field inspection and exports. Verify the packaged Python 3.14 build before syncing to GitHub.

@@ -16,7 +16,8 @@ export type Hydraulics = {
 };
 export type Vertex = { x: number | string; y: number | string };
 export type Boundary = {
-  kind: "Insulated" | "Temperature" | "Heat flux";
+  kind: "Insulated" | "Temperature" | "Heat flux" | "Convection";
+  h?: number | string;
   value: number | string;
 };
 export type Mesh = {
@@ -183,11 +184,16 @@ export function fmt(n: number, digits = 6) {
   });
 }
 export const inputScale = (key: string, field: Field) =>
-  field.group === "Envelope" || (field.group === "Panel" && key === "thickness")
+  field.group === "Circular geometry" ||
+  field.group === "Envelope" ||
+  (field.group === "Panel" && key === "thickness")
     ? 0.001
-    : key === "young" && field.unit === "Pa"
-      ? 1e9
-      : 1;
+    : (key === "internal" || key === "external") && field.unit === "Pa"
+      ? 1e6
+      : (key === "young" || (key === "shear" && field.group === "Material")) &&
+          field.unit === "Pa"
+        ? 1e9
+        : 1;
 export function form(s: Solver, inputs: Data = {}): Data {
   return Object.fromEntries(
     Object.entries(s.fields).map(([key, f]) => {
@@ -196,7 +202,7 @@ export function form(s: Solver, inputs: Data = {}): Data {
         return [
           key,
           v.map((e) =>
-            e.kind === "Temperature"
+            e.kind === "Temperature" || e.kind === "Convection"
               ? { ...e, value: display(Number(e.value), "K") }
               : e,
           ),
@@ -227,14 +233,21 @@ export function makeCase(s: Solver, data: Data, original: Data = {}): Case {
     if (v === "") throw Error(f.title + " is required");
     if (isEdges(v)) {
       const prev = original[key];
-      inputs[key] = v.map(({ kind, value }, i) => {
+      inputs[key] = v.map(({ kind, value, h }, i) => {
         if (value === "" || !Number.isFinite(Number(value)))
           throw Error("Enter a value for edge " + (i + 1) + ".");
         const old = isEdges(prev) ? prev[i] : undefined;
-        if (kind === "Temperature") {
-          if (old?.kind === kind && display(Number(old.value), "K") === value)
-            return old;
-          return { kind, value: si(Number(value), "K") };
+        if (kind === "Temperature" || kind === "Convection") {
+          const kelvin =
+            old?.kind === kind && display(Number(old.value), "K") === value
+              ? old.value
+              : si(Number(value), "K");
+          if (kind === "Temperature") return { kind, value: kelvin };
+          if (h === "" || !Number.isFinite(Number(h)))
+            throw Error(
+              "Enter a heat transfer coefficient for edge " + (i + 1) + ".",
+            );
+          return { kind, value: kelvin, h: Number(h) };
         }
         return { kind, value: Number(value) };
       });
@@ -318,17 +331,29 @@ export function csv(run: Run) {
   const base = [run.case.solver, run.case.version, run.fingerprint];
   for (const [k, v] of Object.entries(run.case.inputs)) {
     if (isEdges(v)) {
-      v.forEach((e, i) =>
+      v.forEach((e, i) => {
+        const name = "edge " + (i + 1) + " input";
+        const film = e.kind === "Convection";
         rows.push([
           ...base,
-          "edge " + (i + 1) + " input",
-          e.kind,
-          e.kind === "Temperature" ? "K" : "W/m²",
+          name,
+          film ? "Ambient temperature" : e.kind,
+          film || e.kind === "Temperature" ? "K" : "W/m²",
           String(e.value),
           "",
           "",
-        ]),
-      );
+        ]);
+        if (film)
+          rows.push([
+            ...base,
+            name,
+            "Heat transfer coefficient",
+            "W/(m²·K)",
+            String(e.h),
+            "",
+            "",
+          ]);
+      });
     } else if (isParts(v)) {
       const units: Record<string, string> = {
         density: "kg/m³",
