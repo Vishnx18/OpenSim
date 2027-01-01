@@ -97,6 +97,31 @@ class CellField(Strict):
     values: list[float]
 
 
+class ContactFace(Strict):
+    """Zero-based patch indices, temperatures and jump in K, signed +X flux in W/m²."""
+
+    y: int
+    z: int
+    left: float
+    right: float
+    jump: float
+    flux: float
+
+
+class ThermalInterface(Strict):
+    """Join between consecutive sections. Temperatures and jump are area means."""
+
+    x: float
+    area: float
+    resistance: float
+    left: float
+    right: float
+    jump: float
+    power: float
+    relative_imbalance: float
+    faces: list[ContactFace]
+
+
 class Volume(Strict):
     """Rectilinear face coordinates, occupied cell indices and zero-based part IDs."""
 
@@ -106,6 +131,7 @@ class Volume(Strict):
     cells: list[list[int]]
     parts: list[int]
     fields: list[CellField]
+    interfaces: list[ThermalInterface] = []
 
 
 class Result(Strict):
@@ -160,9 +186,10 @@ class Solver(Generic[T]):
         fields = dict(schema["properties"])
         # The catalog publishes the fields separately, without the schema root.
         for spec in fields.values():
-            ref = spec.get("items", {}).get("$ref")
-            if ref:
-                spec["items"] = schema["$defs"][ref.rsplit("/", 1)[1]]
+            for variant in spec.get("anyOf", [spec]):
+                ref = variant.get("items", {}).get("$ref")
+                if ref:
+                    variant["items"] = schema["$defs"][ref.rsplit("/", 1)[1]]
         return fields
 
     def metadata(self) -> dict[str, Any]:

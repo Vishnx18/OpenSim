@@ -133,6 +133,13 @@ export function Guide() {
         case with the same assembly and default end conditions.
       </p>
       <p>
+        For heat flow, set a contact resistance between sections. Zero means
+        ideal contact. Each split creates a new ideal join. Reordering keeps the
+        settings at their numbered positions. Removing a middle section creates
+        an ideal join between its neighbours. Inspect the contact map below the
+        3D view to compare the two surfaces.
+      </p>
+      <p>
         Run to inspect the volume fields. Drag to orbit, scroll to zoom and
         click faces to sample cells. Cutaway and Explode affect the view only.
         Choose the entire assembly or one section for STL in mm. If two profiles

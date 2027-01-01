@@ -11,6 +11,7 @@ from scipy.sparse.linalg import spsolve
 
 from .sdk import (
     CellField,
+    ContactFace,
     Context,
     Curve,
     Evidence,
@@ -18,6 +19,7 @@ from .sdk import (
     Result,
     Solver,
     Strict,
+    ThermalInterface,
     Volume,
     choice,
     number,
@@ -113,9 +115,25 @@ class Assembly(Strict):
         return self
 
 
+class Contact(Strict):
+    resistance: float = Field(ge=0, le=1, description="Area-specific resistance in m²·K/W")
+
+
 class Thermal(Assembly):
+    contacts: list[Contact] | None = Field(
+        default=None,
+        title="Contact resistance",
+        max_length=7,
+        json_schema_extra={"group": "Assembly", "unit": "m²·K/W", "example": []},
+    )
     left: float = number("Left temperature", "End faces", "K", 373.15, 1, 3000)
     right: float = number("Right temperature", "End faces", "K", 293.15, 1, 3000)
+
+    @model_validator(mode="after")
+    def check_contacts(self) -> Self:
+        if self.contacts and len(self.contacts) != len(self.parts) - 1:
+            raise ValueError("Provide one contact resistance per join, ordered from left to right.")
+        return self
 
 
 class Electric(Assembly):
@@ -168,6 +186,58 @@ def profile(grid: Volume, label: str, unit: str, values: np.ndarray, total: bool
     )
 
 
+def interface_results(
+    grid: Volume,
+    cells: np.ndarray,
+    ids: np.ndarray,
+    axial: tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray],
+    resistance: np.ndarray,
+    half: np.ndarray,
+    u: np.ndarray,
+    conductance: float,
+    delta: float,
+    right: float,
+) -> list[ThermalInterface]:
+    """Reconstruct both surface temperatures, excluding insulated ledges."""
+    a, b, g, area = axial
+    results = []
+    cross = ids[a] != ids[b]
+    for i, r in enumerate(resistance):
+        patch = cross & (ids[a] == i)
+        lo, hi = a[patch], b[patch]
+        weights = area[patch]
+        rate = g[patch] * (u[lo] - u[hi])
+        net = float(rate.sum())
+        imbalance = abs(net - conductance) / conductance
+        if not np.isfinite(imbalance) or imbalance > 1e-7:
+            raise ValueError(f"Power balance failed at join {i + 1}. Reduce property contrast.")
+        flux = delta * rate / weights
+        left_t = right + delta * u[lo] - flux * half[lo]
+        right_t = right + delta * u[hi] + flux * half[hi]
+        # The constitutive drop avoids subtracting nearly equal surface temperatures.
+        jump = flux * r
+        faces = [
+            ContactFace(y=y, z=z, left=t_left, right=t_right, jump=drop, flux=q)
+            for (_, y, z), t_left, t_right, drop, q in zip(
+                cells[lo].tolist(), left_t, right_t, jump, flux, strict=True
+            )
+        ]
+        results.append(
+            ThermalInterface(
+                x=grid.x[cells[hi[0], 0]],
+                area=float(weights.sum()),
+                resistance=r,
+                left=float(np.average(left_t, weights=weights)),
+                right=float(np.average(right_t, weights=weights)),
+                jump=float(np.average(jump, weights=weights)),
+                power=delta * net,
+                relative_imbalance=imbalance,
+                faces=faces,
+            )
+        )
+    return results
+
+
 def solve(p: Assembly, ctx: Context) -> Result:
     ctx.check()
     grid = geometry(p)
@@ -218,6 +288,10 @@ def solve(p: Assembly, ctx: Context) -> Result:
     # Each internal face joins two cell centres through half-cell resistances in series.
     lookup = np.full(tuple(len(a) - 1 for a in faces), -1, dtype=int)
     lookup[tuple(cells.T)] = np.arange(len(ids))
+    resistance = np.zeros(len(p.parts) - 1)
+    if isinstance(p, Thermal) and p.contacts:
+        resistance[:] = [c.resistance for c in p.contacts]
+    half = sizes[:, 0] / (2 * coefficient)
     links = []
     for d in range(3):
         index = np.moveaxis(lookup, d, 0)
@@ -226,6 +300,10 @@ def solve(p: Assembly, ctx: Context) -> Result:
         a, b = a[connected], b[connected]
         area = volume[a] / sizes[a, d]
         g = 2 * area / (sizes[a, d] / coefficient[a] + sizes[b, d] / coefficient[b])
+        if d == 0 and resistance.any():
+            cross = ids[a] != ids[b]
+            lo, hi = a[cross], b[cross]
+            g[cross] = area[cross] / (half[lo] + resistance[ids[lo]] + half[hi])
         links.append((a, b, g, area))
     a, b, g = [np.concatenate([link[j] for link in links]) for j in range(3)]
     start = np.flatnonzero(cells[:, 0] == 0)
@@ -254,6 +332,10 @@ def solve(p: Assembly, ctx: Context) -> Result:
     delta = left - right
     values = right + delta * u
     flow = conductance * delta
+    if isinstance(p, Thermal):
+        grid.interfaces = interface_results(
+            grid, cells, ids, links[0], resistance, half, u, conductance, delta, right
+        )
     # Area-normal flux is zero on exposed sides. Average opposite faces for cell vectors.
     flux = np.zeros((len(ids), 3))
     for d, (a, b, g, area) in enumerate(links):
@@ -314,6 +396,11 @@ def verify_heat() -> list[Evidence]:
     )
     r = solve(p, Context(float("inf")))
     q = 100 * 0.0032 / (0.1 / 400 + 0.2 / 50)
+    p.contacts = [Contact(resistance=0.00075)]
+    finite = solve(p, Context(float("inf")))
+    if not finite.volume:
+        raise ValueError("Missing thermal volume.")
+    join = finite.volume.interfaces[0]
     return [
         reference("Two layers in series", r.metrics[0].value, q, "W", 1e-9),
         reference(
@@ -323,6 +410,9 @@ def verify_heat() -> list[Evidence]:
             "K",
             1e-9,
         ),
+        reference("Two layers with contact", finite.metrics[0].value, 64, "W", 1e-9),
+        reference("Surface temperature jump", join.left - join.right, 15, "K", 1e-9),
+        reference("Interface power balance", join.power, finite.metrics[0].value, "W", 1e-9),
     ]
 
 
@@ -368,9 +458,10 @@ thermal = Solver[Thermal](
     name="3D heat conduction",
     example="Two-part heat sink",
     method=METHOD,
-    equations="∇·(k∇T) = 0, q = −k∇T. Thermal resistance = temperature drop / heat flow.",
-    assumptions="Steady conduction without internal sources." + CONTACT,
-    conventions=DIRECTIONS + " Positive heat flow goes to the right.",
+    equations="∇·(k∇T) = 0, q = −k∇T. At each join, T_left − T_right = qₓ R″.",
+    assumptions="Steady conduction with fixed ends, insulated sides, no sources and constant isotropic properties. Uniform contact resistance per join on overlapping faces only. Illustrative materials.",
+    conventions=DIRECTIONS
+    + " Positive heat flow goes to the right. R″ in m²·K/W defaults to zero (ideal contact).",
     model=Thermal,
     solve=solve,
     verify=verify_heat,

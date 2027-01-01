@@ -6,6 +6,7 @@ import {
   inputScale,
   active,
   isParts,
+  isContacts,
   isEdges,
   isVertices,
   isLinks,
@@ -49,7 +50,16 @@ export function Inputs({
                   key={k}
                   parts={value}
                   field={f}
-                  update={(parts) => edit({ ...data, [k]: parts })}
+                  contacts={
+                    isContacts(data.contacts) ? data.contacts : undefined
+                  }
+                  update={(parts, contacts) =>
+                    edit({
+                      ...data,
+                      [k]: parts,
+                      ...(contacts ? { contacts } : {}),
+                    })
+                  }
                 />
               );
             if (isVertices(value) && isVertices(f.example))

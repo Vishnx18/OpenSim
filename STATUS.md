@@ -1,9 +1,9 @@
 # OpenSim local alpha · 0.1.0a1
 
 ## Current milestone
-OpenSim has 21 tools. The six circular models cover pin cooling, pipe insulation, shaft torsion, thick cylinders, rotating disks and laminar flow in an annulus. Search **Examples** by name or discipline. Select any side of a thermal polygon to set convection independently. Try the [split cooling example](docs/cases/split-cooling.json) via **Case library → Import case**.
+The 3D heat tool now supports independent contact resistance on up to seven joins. Open **3D builder → Replace assembly → Copper · steel with contact** and run at the default end temperatures. Look for 160 W through the blocks and a 12.5 K jump. Try **Case library → Import case** with the [stepped assembly](docs/cases/stepped-contact.json) to inspect two different contacts. Older thermal cases keep ideal contact. Run them again for the new map.
 
-A clean Linux x86-64 source export passed 297 pytest, 14 Vitest and 32 Chromium tests with CPython 3.14.11. Windows-targeted type checking passed on 43 files. Native Windows, macOS and ARM64 checks remain pending. See [all 62 reference checks](docs/verification/circular-checks.md) and [measurements](docs/verification/twenty-one-tools.txt).
+A clean Linux x86-64 build passed 318 pytest, 15 Vitest and 35 Chromium tests with CPython 3.14.11. Windows-targeted type checking passed on 44 files. Native Windows, macOS and ARM64 checks remain pending. All 21 tools passed their [65 reference comparisons](docs/verification/contact-checks.md). See [measurements](docs/verification/contact-measurements.txt) and the [preceding milestone](docs/verification/circular-checks.md) for the six circular models and split cooling.
 
 The [desktop QA report](docs/verification/desktop-checks.md) covers the earlier 14 wizard flows and every pair of standard 3D profiles. STL export now checks final triangle connectivity and supports individual sections. The browser icon is served with the app.
 
@@ -20,7 +20,7 @@ To package a local commit run `python scripts/bundle.py ../OpenSim.zip` with a f
 A clean export of the Git index without generated outputs passed setup and verification with Python 3.12 and Node 24 on Linux. The service ran and returned the documented sample quantities. 65 backend, 2 web unit and 5 Chromium tests passed. See [verification](docs/verification/README.md) and [.opensim/progress.json](.opensim/progress.json). Pre-commit used a writable temporary cache on this cloud machine. The dependency advisory fallback and Starlette warning are documented.
 
 ## Resume
-In the cloud checkout run `.venv/bin/python dev.py verify` then `.venv/bin/python dev.py run` if the server is stopped. Review ROADMAP.md and .opensim/progress.json. The proposed next increment is thermal contact resistance between 3D sections with an exact two-layer resistance check and an interface power balance. Keep unverified modules out of the registry.
+In the cloud checkout run `.venv/bin/python dev.py verify` then `.venv/bin/python dev.py run` if the server is stopped. Review ROADMAP.md and .opensim/progress.json. The proposed next increment is convection on exposed 3D surfaces. Check equilibrium, the one-dimensional film solution and an energy balance for a stepped assembly. Keep unverified modules out of the registry.
 
 Before public release, resolve the naming conflict, confirm a private reporting channel, repeat OSV and license checks, obtain independent numerical review and exercise other platforms and accessibility tools.
 

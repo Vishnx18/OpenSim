@@ -159,6 +159,22 @@ def measure() -> None:
                 result.diagnostics[-1].value,
             )
 
+    for name in ("contact", "stepped-contact"):
+        assembly = Case.model_validate_json(Path(f"docs/cases/{name}.json").read_bytes())
+        print(name, "resolution | flow W | mean jumps K | max relative power imbalance")
+        for resolution in ("Coarse", "Medium", "Fine"):
+            assembly.inputs["resolution"] = resolution
+            result = calculate(assembly).result
+            if not result.volume:
+                raise ValueError("Missing thermal volume.")
+            joins = result.volume.interfaces
+            print(
+                resolution,
+                result.metrics[0].value,
+                [j.jump for j in joins],
+                max(j.relative_imbalance for j in joins),
+            )
+
 
 if __name__ == "__main__":
     measure()

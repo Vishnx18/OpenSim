@@ -2,6 +2,18 @@
 
 **0.1.0a1 · unreleased · provisional name.** Build a model in your browser, run a numerical or analytical calculation locally, inspect its assumptions and export the case or the entire run. No account, paid services, cloud computation or telemetry. Designed for teaching and exploration. Engineering decisions require independent review.
 
+## Measure heat flow between parts
+
+Choose **3D builder → Replace assembly → Copper · steel with contact**. Leave the 100 °C and 20 °C end temperatures unchanged and select **Run simulation**. For these two blocks, a contact resistance of 0.0005 m²·K/W gives **160 W** and a **12.5 K** jump. Change the resistance to zero and run again. The jump vanishes and heat flow increases to about 189.63 W.
+
+For a three-material example, import [stepped-contact.json](docs/cases/stepped-contact.json) through **Case library → Import case**. Choose **Temperature** and **Explode** in the 3D view. Below it, select either join in **Thermal contact** and inspect flux, temperature jump or either surface temperature. Move the pointer over a square or use the face slider. Blank regions have no shared material. The map samples touching faces. The 3D colours and axial profile use cell-centred values.
+
+![Temperature field and contact map for a copper block, aluminium channel and steel tube](docs/contact.png)
+
+Each join has one uniform area-specific resistance between 0 and 1 m²·K/W. Splitting or copying inserts an ideal join and preserves the neighbours. Reordering keeps the resistance at its numbered position. Removing a middle part resets the new join to ideal. Changing analysis creates a separate case with default conditions. Reopen the saved thermal case to recover its contact settings. Older cases assume ideal contact. Run them again to populate the map.
+
+[Two-block case](docs/cases/contact.json) · [Numerical checks](docs/verification/contact-checks.md) · [Equations and limitations](docs/theory.md)
+
 ## Explore the 21 tools
 
 Choose **Examples** and search by model, solver, method or discipline. The six circular models link the section view, profile chart and 3D view. Move the station slider to inspect a value. Try selecting a second field, then rotate the part and toggle **Cutaway**. **STL · mm** exports the complete part at its specified dimensions. The annular flow example exports the fluid region.

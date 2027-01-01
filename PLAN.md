@@ -56,3 +56,9 @@
 1. Integrate Robin conditions on each refined polygon side. Check equilibrium, film resistance, signed edge powers and overall heat balance.
 2. Add verified models for a pin fin, pipe insulation, shaft torsion, thick cylinder, rotating disk and laminar annular flow. Give each a reproducible case, spatial view and field profiles.
 3. Make the example catalog searchable. Test edits, import, field inspection and exports. Verify the packaged Python 3.14 build before syncing to GitHub.
+
+## Thermal contact in the 3D builder
+
+1. Keep ideal contact as the default and add one optional area-specific resistance per join, applied only on overlapping faces.
+2. Reconstruct temperatures on both sides and check power across each join. Verify the two-layer solution, equal and reversed temperatures, stepped profiles and multiple interfaces.
+3. Expose the settings, patch map, local probes and exports. Exercise editing, import, analysis transfer, packaging and numerical regression checks on Python 3.14.

@@ -21,3 +21,5 @@ Fixed STL exports for mixed profiles by checking the triangles after conversion 
 Added steady heat conduction on custom polygon meshes with selectable edge conditions, thickness, generation, temperature and flux views, 3D extrusion and CSV and VTU field exports. Saved outlines can start a new heat case.
 
 Added convection on individual sketch edges with ambient temperature, heat transfer coefficient and signed film power. Added pin fin cooling, pipe insulation, shaft torsion, thick cylinder stress, rotating disk stress and laminar annular flow. Each new circular model includes an interactive profile, linked chart, 3D cutaway and full-size STL export. The example catalog supports search and discipline filters.
+
+Added independent thermal resistance at up to seven 3D joins. The contact map shows local heat flux, temperature jump and both surface temperatures. Run JSON and CSV retain the face samples. Existing thermal cases use ideal contact by default.

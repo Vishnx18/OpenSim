@@ -38,18 +38,42 @@ export type Part = Properties & {
   mask?: string;
   material: string;
 };
+export type Contact = { resistance: number | string };
+export type ContactFace = {
+  y: number;
+  z: number;
+  left: number;
+  right: number;
+  jump: number;
+  flux: number;
+};
+export type ThermalInterface = {
+  x: number;
+  area: number;
+  resistance: number;
+  left: number;
+  right: number;
+  jump: number;
+  power: number;
+  relative_imbalance: number;
+  faces: ContactFace[];
+};
 export type Volume = {
   x: number[];
   y: number[];
   z: number[];
   cells: [number, number, number][];
   parts: number[];
+  interfaces?: ThermalInterface[];
   fields: { label: string; unit: string; values: number[] }[];
 };
 export type Data = Record<
   string,
-  number | string | Link[] | Vertex[] | Part[] | Boundary[]
+  number | string | Link[] | Vertex[] | Part[] | Boundary[] | Contact[]
 >;
+export function isContacts(value: Data[string]): value is Contact[] {
+  return Array.isArray(value) && (!value.length || "resistance" in value[0]);
+}
 export function isEdges(value: Data[string]): value is Boundary[] {
   return Array.isArray(value) && value.length > 0 && "kind" in value[0];
 }
@@ -198,6 +222,7 @@ export function form(s: Solver, inputs: Data = {}): Data {
   return Object.fromEntries(
     Object.entries(s.fields).map(([key, f]) => {
       const v = inputs[key] ?? f.example;
+      if (isContacts(v)) return [key, v];
       if (isEdges(v))
         return [
           key,
@@ -231,6 +256,15 @@ export function makeCase(s: Solver, data: Data, original: Data = {}): Case {
     if (!active(f, data)) continue;
     const v = data[key];
     if (v === "") throw Error(f.title + " is required");
+    if (isContacts(v)) {
+      if (v.length || original[key])
+        inputs[key] = v.map(({ resistance }, i) => {
+          if (resistance === "" || !Number.isFinite(Number(resistance)))
+            throw Error("Enter a resistance for join " + (i + 1) + ".");
+          return { resistance: Number(resistance) };
+        });
+      continue;
+    }
     if (isEdges(v)) {
       const prev = original[key];
       inputs[key] = v.map(({ kind, value, h }, i) => {
@@ -330,7 +364,19 @@ export function csv(run: Run) {
   ];
   const base = [run.case.solver, run.case.version, run.fingerprint];
   for (const [k, v] of Object.entries(run.case.inputs)) {
-    if (isEdges(v)) {
+    if (isContacts(v)) {
+      v.forEach((contact, i) =>
+        rows.push([
+          ...base,
+          "join " + (i + 1) + " input",
+          "Area-specific resistance",
+          "m²·K/W",
+          String(contact.resistance),
+          "",
+          "",
+        ]),
+      );
+    } else if (isEdges(v)) {
       v.forEach((e, i) => {
         const name = "edge " + (i + 1) + " input";
         const film = e.kind === "Convection";
@@ -498,6 +544,56 @@ export function csv(run: Run) {
     rows.slice(1).forEach((row) => row.push("", "", "", "", ""));
     const mid = (axis: number[], i: number) =>
       String((axis[i] + axis[i + 1]) / 2);
+    v.interfaces?.forEach((join, i) => {
+      const section = "join " + (i + 1);
+      const at = [String(join.x), "m"];
+      for (const [label, unit, value] of [
+        ["Contact area", "m²", join.area],
+        ["Area-specific resistance", "m²·K/W", join.resistance],
+        ["Mean left temperature", "K", join.left],
+        ["Mean right temperature", "K", join.right],
+        ["Mean temperature jump", "K", join.jump],
+        ["Heat flow", "W", join.power],
+        ["Relative imbalance", "1", join.relative_imbalance],
+      ] as const)
+        rows.push([
+          ...base,
+          section,
+          label,
+          unit,
+          String(value),
+          ...at,
+          "",
+          "",
+          "",
+          "",
+          "",
+        ]);
+      join.faces.forEach((face, j) => {
+        const coords = [
+          ...at,
+          mid(v.y, face.y),
+          "m",
+          mid(v.z, face.z),
+          "m",
+          "",
+        ];
+        for (const [label, unit, value] of [
+          ["Left temperature", "K", face.left],
+          ["Right temperature", "K", face.right],
+          ["Temperature jump", "K", face.jump],
+          ["Heat flux X", "W/m²", face.flux],
+        ] as const)
+          rows.push([
+            ...base,
+            section + " face " + (j + 1),
+            label,
+            unit,
+            String(value),
+            ...coords,
+          ]);
+      });
+    });
     v.cells.forEach(([x, y, z], i) => {
       const coords = [
         mid(v.x, x),

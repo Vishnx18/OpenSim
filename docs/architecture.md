@@ -22,3 +22,7 @@ The browser loads the Three.js viewer on demand with local assets. An orthograph
 Six analytical models return ordinary SI curves through the existing solver contract. Each curve uses radius or axial position. The section renderer, profile chart and cutaway share a field selection and display conversion. The circular geometry helper uses the requested length and radii for export independently of any display shortening. The WebGL view samples the field in 25 bands, and the complete STL uses a regular 96-sided circumference. The exported shape represents the fluid for annular flow and the jacket alone for insulation.
 
 Convection extends the existing thermal polygon case with a new edge kind and an optional coefficient that is required only for that kind. Cases without convection retain their original fields. Each refined side inherits the coefficient and ambient temperature. The local model assembles the segment matrices in SciPy and accumulates power by original edge.
+
+## ADR 005 · Thermal interfaces
+
+Keep contact properties in the thermal case, ordered by join from left to right. Material presets and the shared geometry remain independent of the quality of a joint. Omitted settings preserve existing ideal-contact cases. Use the same finite-volume face conductance in the matrix, flux reconstruction and patch output. Store interface samples separately from cell-centred fields so that a temperature jump retains both limiting values at one physical coordinate. The browser displays the server samples and exports them without a second solver.

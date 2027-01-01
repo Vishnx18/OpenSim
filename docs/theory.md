@@ -169,11 +169,19 @@ A coarse, medium or fine mesh has n = 4, 8 or 12 subdivisions per section on eac
 
 ### Heat flow and direct current
 
-Solve ∇·(a∇u) = 0. In the thermal model u is temperature in K and a is conductivity k in W/(m·K). In the electrical model u is potential in V and a is conductivity σ in S/m. Properties are constant in each section. The left and right ends have prescribed values. The electrical right end is 0 V. Side boundaries have zero normal flux. The model assumes perfect contact and ignores radiation, convection, internal heat generation and thermal feedback from the electrical model.
+Solve ∇·(a∇u) = 0. In the thermal model u is temperature in K and a is conductivity k in W/(m·K). In the electrical model u is potential in V and a is conductivity σ in S/m. Properties are constant in each section. The left and right ends have prescribed values. The electrical right end is 0 V. Side boundaries have zero normal flux. DC conduction assumes ideal contacts. The thermal solver accepts finite contact resistance. Both models omit radiation, convection, internal sources and thermal feedback from current flow.
 
-Each internal face with area A connects cell centres at half-cell distances dᵢ and dⱼ from the face. Its conductance is G = A/(dᵢ/aᵢ + dⱼ/aⱼ). The signed flow from i to j is G(uᵢ − uⱼ). A prescribed boundary contributes G = A aᵢ/dᵢ. Each interior flux enters the two neighbours with opposite signs. The solver assembles a sparse symmetric system and solves for a unit drop before scaling to the requested end values. This retains a finite resistance for equal end values. The relative end-flow imbalance and largest absolute algebraic residual, both normalized by the unit-drop inlet flow, must be below or equal to 10⁻⁷.
+Each internal face with area A connects cell centres at half-cell distances dᵢ and dⱼ from the face. Its conductance is G = A/(dᵢ/aᵢ + R″ + dⱼ/aⱼ). R″ is zero inside each section and for all DC faces. The signed flow from i to j is G(uᵢ − uⱼ). A prescribed boundary contributes G = A aᵢ/dᵢ. Each interior flux enters the two neighbours with opposite signs. The solver assembles a sparse symmetric system and solves for a unit drop before scaling to the requested end values. This retains a finite resistance for equal end values. The relative end-flow imbalance and largest absolute algebraic residual, both normalized by the unit-drop inlet flow, must be below or equal to 10⁻⁷.
 
 The net heat rate or current is positive toward +X. Resistance is the reciprocal of the unit-drop flow. Electrical power is I ΔV. Face flux densities along positive coordinate axes are averaged in opposite pairs to estimate cell vectors. Inspect the vector components for direction. The magnitude field is nonnegative. The conservative boundary integral determines net flow. The example electrical current is an ideal calculation, with no safety or ampacity check.
+
+### Thermal contact
+
+R″ is the prescribed area-specific resistance of one join in m²·K/W. A zero value means ideal contact. The resistance applies only to shared faces normal to X. The unpaired ledges are insulated. Each interface has zero thickness and heat capacity. The model does not predict resistance from clamping pressure, roughness, temperature, an air gap or a bond layer. Use a separate material section for a layer with finite thickness.
+
+For a face between left cell i and right cell j, qₓ = G(Tᵢ − Tⱼ)/A. Extrapolating through each half cell gives Tₗ = Tᵢ − qₓdᵢ/kᵢ and Tᵣ = Tⱼ + qₓdⱼ/kⱼ. Their jump is qₓR″. Computing the jump directly preserves small values near ideal contact. Temperatures and jumps in the summary are area averages over the shared faces only. Total power is ΣqₓA. Compare each join's signed unit-drop power with the inlet and divide the absolute difference by the positive unit-drop inlet power. The tolerance is 10⁻⁷ even at equal applied temperatures.
+
+For two blocks with uniform area A, Q = (T₀ − T₁)A/(L₁/k₁ + R″ + L₂/k₂). At a change in shape the flux varies over the shared patch. Refine the mesh when interpreting local results near a corner. The [verification report](verification/contact-checks.md) compares integrated power and both surface temperatures.
 
 ### Mass properties
 

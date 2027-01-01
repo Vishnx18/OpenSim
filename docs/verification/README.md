@@ -1,5 +1,9 @@
 # Local verification record · 0.1.0a1
 
+## Thermal contacts
+
+The [thermal contact report](contact-checks.md) records all 65 numerical comparisons and [raw measurements](contact-measurements.txt). A clean source export passed 318 pytest, 15 Vitest and 35 Chromium tests on CPython 3.14.11 and Linux x86-64. The Windows static check passed on 44 files. Browser checks cover the preset, SI exports, edits, case restoration, contact maps, switching analyses and widths down to 360 px. The initial tests exposed a stale contact panel after a preset change and a misplaced probe. Both were corrected and are covered by regression tests. Native Windows, macOS and ARM64 remain unverified.
+
 ## Circular models and edge convection
 
 The [21-tool report](circular-checks.md) records all 62 comparisons, the heat balance across a split edge and reference tests for the circular models. A clean Linux x86-64 build passed 343 automated tests on CPython 3.14.11 and Chromium. See [measurements](twenty-one-tools.txt). The Windows static check covered 43 Python files. Native Windows, macOS and ARM64 runs remain unverified. The existing optional ezdxf cache warning, test-client deprecation and Vite bundle size advisory remain.

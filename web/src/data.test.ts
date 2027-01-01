@@ -168,3 +168,20 @@ test("round part inputs convert length, pressure and shear modulus independently
     makeCase(s, { outer: "15", internal: "3.5", shear: "26" }).inputs,
   ).toEqual({ outer: 0.015, internal: 3500000, shear: 26e9 });
 });
+
+test("omitted contacts preserve ideal cases and edited resistances keep SI precision", () => {
+  const s = {
+    fields: { contacts: { example: [], unit: "m²·K/W" } },
+  } as unknown as Solver;
+  expect(makeCase(s, form(s)).inputs).toEqual({});
+  const inputs = {
+    contacts: [{ resistance: 1.23345678901234e-5 }, { resistance: 0 }],
+  };
+  expect(makeCase(s, form(s, inputs), inputs).inputs).toEqual(inputs);
+  expect(
+    makeCase(s, { contacts: [{ resistance: "0.00035" }] }).inputs.contacts,
+  ).toEqual([{ resistance: 0.00035 }]);
+  expect(() => makeCase(s, { contacts: [{ resistance: "" }] })).toThrow(
+    "join 1",
+  );
+});

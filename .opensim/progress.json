@@ -1,6 +1,6 @@
 {
   "version": "0.1.0a1",
-  "milestone": "21 tools including six circular models and convection on individual thermal polygon edges",
+  "milestone": "Independent thermal contact resistance, interface probes and power checks in the 3D assembly builder",
   "publication": "GitHub source repository, unreleased alpha",
   "repository": {
     "url": "https://github.com/Vishnx18/OpenSim",
@@ -33,7 +33,9 @@
     "Steady polygon heat conduction with per-edge fixed temperatures, inward flux or insulation, physical thickness and uniform generation",
     "Editable boundary selection, temperature and flux maps, direction arrows, spatial view, CAD, STL and field exports",
     "Independent film temperatures, coefficients and signed powers on refined polygon sides, including a split cooling case",
-    "Six analytical tools with searchable examples, linked profiles, cutaway inspection and full circular STL exports"
+    "Six analytical tools with searchable examples, linked profiles, cutaway inspection and full circular STL exports",
+    "Area-specific thermal resistance per join with ideal-contact compatibility, face temperatures, signed flux and power balance",
+    "Interactive contact maps and SI CSV and JSON samples, two editable examples and three-resolution checks"
   ],
   "commands": [
     {
@@ -179,16 +181,28 @@
     {
       "command": "mypy --platform win32 opensim_core tests benchmarks dev.py start.py scripts/*.py",
       "result": "Windows-targeted static check passed on 43 files."
+    },
+    {
+      "command": "python dev.py setup && python dev.py verify",
+      "result": "Clean source export passed 368 tests with CPython 3.14.11 and Linux Chromium after correcting the contact panel reset, probe layout, test matcher and ambiguous variable name."
+    },
+    {
+      "command": "python dev.py bench",
+      "result": "65 references passed across 21 tools. See docs/verification/contact-checks.md and docs/verification/contact-measurements.txt."
+    },
+    {
+      "command": "mypy --platform win32 opensim_core tests benchmarks dev.py start.py scripts/*.py",
+      "result": "Windows-targeted static check passed on 44 files."
     }
   ],
   "tests": {
-    "pytest": 297,
-    "vitest": 14,
-    "playwright": 32,
+    "pytest": 318,
+    "vitest": 15,
+    "playwright": 35,
     "failed": 0,
     "skipped": 0,
     "other": "Ruff, mypy, Bandit, ESLint, Prettier, TypeScript, Vite passed",
-    "live_references": 62
+    "live_references": 65
   },
   "limitations": [
     "Linux Chromium tested, remote CI and other platforms untested",
@@ -198,7 +212,7 @@
     "Thin rectangular linear plane stress, mesh-dependent clamp corners. VTU round trips tested without the ParaView GUI.",
     "NetworkX excludes Python 3.14.1. Pipe networks exclude transitional flow, fittings, pumps and elevation changes.",
     "Sketch accepts one polygon without holes. Extrusion depth is a view setting. CAD import, arbitrary solid mechanics and third-party GUI validation remain pending.",
-    "Volume models join 1–8 aligned sections in a common envelope. 4 × 4 profiles, ideal face contact and constant illustrative properties. Earlier tools have spatial views of their original equations.",
+    "Volume models join 1–8 aligned sections in a common envelope. 4 × 4 profiles, one uniform thermal resistance per join, ideal DC contact and constant illustrative properties. Earlier tools have spatial views of their original equations.",
     "Use separate section STLs or full VTU when joints have non-manifold surfaces. Surface checks do not guarantee printability.",
     "Firefox download blocked by HTTP 403. Browser tests used Chromium.",
     "Thermal polygons assume uniform thickness and isotropic conductivity with insulated faces. Flux peaks at reentrant corners may be mesh dependent. At least one edge must have a fixed temperature or convection.",
@@ -210,7 +224,7 @@
     "independent verification and dependency review",
     "phase 4 research roadmap"
   ],
-  "next": "Add thermal contact resistance to 3D assembly interfaces. Verify the ideal-contact limit, a two-layer resistance, interface temperature jump and power balance.",
+  "next": "Add convection on exposed 3D surfaces. Check uniform equilibrium, a one-dimensional film and total exposed power on a stepped assembly.",
   "resume": ".venv/bin/python dev.py verify",
   "windows11": {
     "target": "Windows 11 x64, CPython 3.14, Node 24",
@@ -229,7 +243,8 @@
       "Polygon build passed mypy --platform win32 on 34 files. Staged 27 runtime wheels with matching hashes for each of six targets.",
       "3D build passed mypy --platform win32 for 36 files. The hashed Python runtime list is byte-identical to the preceding six-target preflight.",
       "Polygon heat build passed mypy --platform win32 on 38 Python files.",
-      "Circular models and edge convection passed mypy --platform win32 on 43 files."
+      "Circular models and edge convection passed mypy --platform win32 on 43 files.",
+      "Thermal contact milestone passed mypy --platform win32 on 44 files."
     ],
     "resume": "py -3.14 scripts/check_windows11.py",
     "output": "windows11-test.log",

@@ -1,5 +1,5 @@
 import { ArrowUp, ArrowDown, Copy, Plus, Split, Trash2 } from "lucide-react";
-import { fmt, type Field, type Part } from "./data";
+import { fmt, type Contact, type Field, type Part } from "./data";
 
 export const swatches: Record<string, string> = {
   Copper: "#ce7042",
@@ -12,17 +12,22 @@ export const swatches: Record<string, string> = {
 
 export function PartInputs({
   parts,
+  contacts,
   field,
   update,
 }: {
   parts: Part[];
+  contacts?: Contact[];
   field: Field;
-  update: (v: Part[]) => void;
+  update: (v: Part[], contacts?: Contact[]) => void;
 }) {
   const materials = field.materials!,
     profiles = field.profiles!;
   const total = parts.reduce((s, p) => s + Number(p.length), 0);
   const limit = parts.length >= 8;
+  const joints = parts
+    .slice(1)
+    .map((_, i) => contacts?.[i] ?? { resistance: 0 });
   const item = (material: string, profile: string, length = 120): Part => ({
     profile,
     material,
@@ -43,12 +48,20 @@ export function PartInputs({
     ],
     "Single block": [item("Aluminium", "Block", 240)],
   };
+  const example = "Copper · steel with contact";
+  if (contacts) layouts[example] = layouts["Half copper · half steel"];
   return (
     <div className="assemblyInputs">
       <select
         aria-label="Assembly preset"
         value=""
-        onChange={(e) => update(layouts[e.target.value])}
+        onChange={(e) =>
+          update(
+            layouts[e.target.value],
+            contacts &&
+              (e.target.value === example ? [{ resistance: 0.0005 }] : []),
+          )
+        }
       >
         <option value="" disabled>
           Replace assembly…
@@ -85,12 +98,30 @@ export function PartInputs({
         };
         function duplicate(split: boolean) {
           const length = split ? Number(p.length) / 2 : p.length;
-          update([
-            ...parts.slice(0, i),
-            { ...p, length },
-            { ...p, length },
-            ...parts.slice(i + 1),
-          ]);
+          update(
+            [
+              ...parts.slice(0, i),
+              { ...p, length },
+              { ...p, length },
+              ...parts.slice(i + 1),
+            ],
+            contacts && [
+              ...joints.slice(0, i),
+              { resistance: 0 },
+              ...joints.slice(i),
+            ],
+          );
+        }
+        function remove() {
+          // A new pair exposed by a removal starts with ideal contact.
+          const next = joints.slice();
+          if (i === 0) next.shift();
+          else if (i === parts.length - 1) next.pop();
+          else next.splice(i - 1, 2, { resistance: 0 });
+          update(
+            parts.filter((_, j) => j !== i),
+            contacts && next,
+          );
         }
         return (
           <div className="partBox" key={i}>
@@ -263,11 +294,39 @@ export function PartInputs({
                 className="push"
                 type="button"
                 disabled={parts.length <= 1}
-                onClick={() => update(parts.filter((_, j) => j !== i))}
+                onClick={remove}
               >
                 <Trash2 />
               </button>
             </div>
+            {contacts && i < joints.length && (
+              <label className="joinInput">
+                <span>
+                  Contact resistance · {i + 1} → {i + 2}
+                </span>
+                <div className="number">
+                  <input
+                    type="number"
+                    required
+                    min={0}
+                    max={1}
+                    step="any"
+                    aria-label={`Contact resistance ${i + 1} to ${i + 2}`}
+                    value={joints[i].resistance}
+                    onChange={(e) =>
+                      update(
+                        parts,
+                        joints.map((joint, j) =>
+                          j === i ? { resistance: e.target.value } : joint,
+                        ),
+                      )
+                    }
+                  />
+                  <span>m²·K/W</span>
+                </div>
+                <small>0 for ideal contact · up to 1 m²·K/W</small>
+              </label>
+            )}
           </div>
         );
       })}
@@ -275,7 +334,12 @@ export function PartInputs({
         type="button"
         className="outline"
         disabled={limit}
-        onClick={() => update([...parts, item("Steel", "Block", 60)])}
+        onClick={() =>
+          update(
+            [...parts, item("Steel", "Block", 60)],
+            contacts && [...joints, { resistance: 0 }],
+          )
+        }
       >
         <Plus /> Add section
       </button>

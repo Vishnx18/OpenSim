@@ -1,3 +1,4 @@
+import { Interfaces } from "./Interfaces";
 import { CircularWorkspace } from "./CircularView";
 import { isCircular } from "./circular";
 import { defaults } from "./Boundary";
@@ -570,6 +571,13 @@ function App({ solvers, initial }: { solvers: Solver[]; initial: Saved }) {
                 run={run}
                 assembly={{ data, field: s.fields.parts }}
               />
+              {run?.result.volume && (
+                <Interfaces
+                  key={"contacts-" + run.fingerprint}
+                  volume={run.result.volume}
+                  parts={data.parts}
+                />
+              )}
               {run && <Charts key={run.fingerprint} run={run} />}
             </div>
             {run ? (
