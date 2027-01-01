@@ -61,9 +61,8 @@ for case in examples + extra:
     run = json.loads(local("/api/v1/runs", case.read_bytes()))
     assert run["source_digest"] == source.hexdigest(), case
     assert run["case"] == json.loads(case.read_bytes()), case
-    assert run["verification"] and all(
-        v["error"] <= v["tolerance"] for v in run["verification"]
-    ), case
+    checks = run["verification"]
+    assert checks and all(v["error"] <= v["tolerance"] for v in checks), case
 dist = Path("web/dist")
 assert (dist / "index.html").is_file()
 for file in dist.rglob("*"):
