@@ -317,10 +317,7 @@ function App({ solvers, initial }: { solvers: Solver[]; initial: Saved }) {
         values[key] = data[key];
     }
     open(
-      fresh(
-        keep ? next.name : next.example,
-        makeCase(next, values, keep ? current.item.inputs : {}),
-      ),
+      fresh(next.name, makeCase(next, values, keep ? current.item.inputs : {})),
     );
   }
   return (

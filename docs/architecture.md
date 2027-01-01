@@ -29,4 +29,10 @@ Keep contact properties in the thermal case, ordered by join from left to right.
 
 ## ADR 006 · Surface cooling
 
-Store optional film conditions in the 3D thermal case, indexed by section and outward normal. The server finds exposed faces on the occupied volume grid. A film replaces the fixed temperature at a selected end. For each shared patch keep the section contact law unchanged. Use a separate boundary sample collection for surface temperature and normal flux so the spatial viewer can colour actual faces even when a cut or exploded gap reveals a previously hidden cell. Retain the unit-drop solve for cases with two prescribed ends and no films.
+Store optional film conditions in the 3D thermal case, indexed by section and outward normal. The server finds exposed faces on the occupied volume grid. A film replaces the fixed temperature at a selected end. For each shared patch keep the section contact law unchanged. Use a separate boundary sample collection for surface temperature and normal flux so the spatial viewer can colour actual faces even when a cut or exploded gap reveals a previously hidden cell. Retain the unit-drop solve for cases with two prescribed ends and no films or sources.
+
+## ADR 007 · Prescribed heat in a material section
+
+Store an optional total power in each thermal part. This keeps the load attached when a user reorders parts or edits a profile. A split divides both watts and length in the selected ratio and a copy carries the original power. Mass and electrical cases exclude thermal loads. Omitted powers keep older case fingerprints stable.
+
+Integrate the source on occupied volume cells using the existing conservative operator and use signed per-section balances to verify joins. Keep the unit-drop calculation for passive two-terminal cases. Hotspot inspection reads the saved temperatures and adds a display-only cut and marker. The STL exporter always builds a separate full mesh or closed section. The implementation uses the existing local solver and Three.js stack without new dependencies, external services or additional file permissions.

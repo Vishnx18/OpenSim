@@ -43,7 +43,7 @@ def _solid(grid: Volume) -> meshio.Mesh:
     points = np.column_stack(
         [np.asarray(axis)[indices[:, d]] for d, axis in enumerate((grid.x, grid.y, grid.z))]
     )
-    units = {"kg/m³": "kg_m3", "V": "V", "K": "K", "A/m²": "A_m2", "W/m²": "W_m2"}
+    units = {"kg/m³": "kg_m3", "V": "V", "K": "K", "A/m²": "A_m2", "W/m²": "W_m2", "W/m³": "W_m3"}
     fields: dict[str, list[np.ndarray]] = {
         f.label.lower().replace(" ", "_") + "_" + units[f.unit]: [np.asarray(f.values)]
         for f in grid.fields

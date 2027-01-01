@@ -36,6 +36,7 @@ export type Part = Properties & {
   length: number | string;
   profile: string;
   mask?: string;
+  power?: number | string;
   material: string;
 };
 export const normals = ["-X", "+X", "-Y", "+Y", "-Z", "+Z"] as const;
@@ -359,8 +360,18 @@ export function makeCase(s: Solver, data: Data, original: Data = {}): Case {
       const originalParts = original[key];
       inputs[key] = v.map((p, i) => {
         const old = isParts(originalParts) ? originalParts[i] : undefined;
+        const { power, ...section } = p;
+        if (
+          s.id === "thermal3d" &&
+          power !== undefined &&
+          (power === "" || !Number.isFinite(Number(power)))
+        )
+          throw Error("Enter heating in watts for section " + (i + 1) + ".");
         return {
-          ...p,
+          ...section,
+          ...(s.id === "thermal3d" && power !== undefined
+            ? { power: Number(power) }
+            : {}),
           length:
             old && Number(old.length) * 1000 === p.length
               ? old.length
@@ -497,6 +508,7 @@ export function csv(run: Run) {
         density: "kg/m³",
         k: "W/(m·K)",
         sigma: "S/m",
+        power: "W",
         length: "m",
       };
       v.forEach((p, i) =>

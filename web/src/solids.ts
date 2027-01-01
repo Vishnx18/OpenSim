@@ -134,6 +134,21 @@ const sides: [Point, number[]][] = [
     [4, 5, 6, 7],
   ],
 ];
+export function sectionPeaks(v: Volume) {
+  const temperature = v.fields.find((f) => f.label === "Temperature");
+  const peaks: number[] = [];
+  if (temperature)
+    v.parts.forEach((section, i) => {
+      const previous = peaks[section];
+      if (
+        previous === undefined ||
+        temperature.values[i] > temperature.values[previous]
+      )
+        peaks[section] = i;
+    });
+  return peaks;
+}
+
 export function solidModel(
   v: Volume,
   parts: Part[],
@@ -141,17 +156,20 @@ export function solidModel(
   explode: boolean,
   cut: number,
   wire: boolean,
+  hotspot?: number,
 ): SceneModel {
   const faces = new Faces(),
     existing = new Map<string, number>();
   const threshold = (v.x.at(-1)! * cut) / 100;
   const limit =
-    cut === 100
-      ? v.x.length - 1
-      : Math.max(
-          1,
-          v.x.findIndex((x) => x >= threshold),
-        );
+    hotspot !== undefined
+      ? v.cells[hotspot][0] + 1
+      : cut === 100
+        ? v.x.length - 1
+        : Math.max(
+            1,
+            v.x.findIndex((x) => x >= threshold),
+          );
   const field = v.fields[index];
   const surface = index < -1 && v.surfaces?.length;
   const samples = new Map<number, number>();
@@ -220,18 +238,41 @@ export function solidModel(
       }
     }
   });
+  const object = faces.finish(wire);
+  if (hotspot !== undefined) {
+    // Draw a cross on the newly exposed +X face. STL uses a separate, uncut mesh.
+    const [x, y, z] = v.cells[hotspot];
+    const end = v.x[x + 1] + gap * v.parts[hotspot];
+    const frame = new T.BufferGeometry().setFromPoints(
+      [
+        [y, z],
+        [y + 1, z + 1],
+        [y + 1, z],
+        [y, z + 1],
+      ].map(([j, k]) => new T.Vector3(end, v.y[j], v.z[k])),
+    );
+    const marker = new T.LineSegments(
+      frame,
+      new T.LineBasicMaterial({ color: "#111827", depthTest: false }),
+    );
+    marker.renderOrder = 2;
+    object.add(marker);
+  }
   return {
-    object: faces.finish(wire),
+    object,
     scale,
-    note: surface
-      ? "Only faces with convection are coloured. Select a cell to inspect its exposed faces."
-      : explode
-        ? "Sections separated for inspection. Calculations use joined faces."
-        : (cut < 100
-            ? "Cut at x = " +
-              Number((v.x[limit] * 1000).toPrecision(6)) +
-              " mm. "
-            : "") + "Click a face to inspect a cell.",
+    note:
+      hotspot !== undefined
+        ? "The cross marks the hottest cell in this section. Use End to see the cut face."
+        : surface
+          ? "Only faces with convection are coloured. Select a cell to inspect its exposed faces."
+          : explode
+            ? "Sections separated for inspection. Calculations use joined faces."
+            : (cut < 100
+                ? "Cut at x = " +
+                  Number((v.x[limit] * 1000).toPrecision(6)) +
+                  " mm. "
+                : "") + "Click a face to inspect a cell.",
   };
 }
 

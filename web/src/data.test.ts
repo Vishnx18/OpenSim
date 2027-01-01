@@ -225,3 +225,27 @@ test("splitting keeps the external ends and applies a ledge only to its contact 
     1, 1, 3,
   ]);
 });
+
+test("section heat in watts survives edits and stays with the thermal analysis", () => {
+  const part = {
+    material: "Nichrome",
+    profile: "Tube",
+    density: 8400,
+    k: 11,
+    sigma: 909000,
+    length: 0.08,
+  };
+  const solver = {
+    id: "thermal3d",
+    fields: { parts: { example: [part] } },
+  } as unknown as Solver;
+  const inputs = { parts: [{ ...part, power: 12.75 }] };
+  const data = form(solver, inputs);
+  expect(makeCase(solver, data, inputs).inputs).toEqual(inputs);
+  for (const id of ["mass3d", "electric3d"]) {
+    expect(makeCase({ ...solver, id }, data).inputs.parts).toEqual([part]);
+  }
+  expect(() => makeCase(solver, { parts: [{ ...part, power: "" }] })).toThrow(
+    "watts",
+  );
+});

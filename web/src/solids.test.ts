@@ -1,6 +1,14 @@
 import { expect, test } from "vitest";
 import { LineSegments, Mesh } from "three";
-import { Faces, dispose, type Point, solidBytes, exportModel } from "./solids";
+import {
+  Faces,
+  dispose,
+  sectionPeaks,
+  solidModel,
+  type Point,
+  solidBytes,
+  exportModel,
+} from "./solids";
 
 test("solid overlay uses the quadrilateral boundary while preserving both rendering triangles", () => {
   const f = new Faces();
@@ -105,4 +113,24 @@ test("surface fields tint only actual film faces, including in exploded and cut 
     expect(model.scale?.unit).toBe("W/m²");
     dispose(model.object);
   }
+});
+
+test("hotspot cuts include the exact cell and leave full geometry available for export", () => {
+  const { volume, parts } = cubePair([1, 0, 0]);
+  const grid = {
+    ...volume,
+    fields: [{ label: "Temperature", unit: "K", values: [305, 340] }],
+  };
+  expect(sectionPeaks(grid)).toEqual([0, 1]);
+  const cut = solidModel(grid, parts, 0, true, 100, false, 0);
+  const [mesh, , marker] = cut.object.children;
+  expect(new Set(mesh.userData.cells)).toEqual(new Set([0]));
+  expect(marker).toBeInstanceOf(LineSegments);
+  expect(
+    Array.from(
+      (marker as LineSegments).geometry.getAttribute("position").array,
+    ),
+  ).toEqual([1, 0, 0, 1, 1, 1, 1, 1, 0, 1, 0, 1]);
+  dispose(cut.object);
+  expect(solidBytes(exportModel(grid, parts, -1))?.length).toBe(84 + 20 * 50);
 });

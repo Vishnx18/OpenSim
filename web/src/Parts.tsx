@@ -1,3 +1,4 @@
+import { useId, useState } from "react";
 import { moveFilms } from "./filmGroups";
 import { ArrowUp, ArrowDown, Copy, Plus, Split, Trash2 } from "lucide-react";
 import { fmt, type Contact, type Film, type Field, type Part } from "./data";
@@ -8,6 +9,7 @@ export const swatches: Record<string, string> = {
   Brass: "#d9a538",
   Titanium: "#8876be",
   Steel: "#536c8b",
+  Nichrome: "#b44462",
   Custom: "#149983",
 };
 
@@ -27,6 +29,9 @@ export function PartInputs({
   const materials = field.materials!,
     profiles = field.profiles!;
   const total = parts.reduce((s, p) => s + Number(p.length), 0);
+  const splitId = useId();
+  const [splitAt, setSplitAt] = useState(50);
+  const heat = parts.reduce((n, p) => n + Number(p.power ?? 0), 0);
   const order = parts.map((_, i) => i + 1);
   const remap = (sources: number[]) =>
     films && moveFilms(films, parts.length, sources);
@@ -58,11 +63,25 @@ export function PartInputs({
   if (contacts) layouts[example] = layouts["Half copper · half steel"];
   const cooled = "Steel block · cooled end";
   const stepped = "Cooled copper · aluminium channel";
+  const heater = "60 W · Nichrome heater";
+  const dual = "100 W · Dual heater";
   const presetContacts: Record<string, Contact[]> = {
+    [heater]: [{ resistance: 0.0002 }, { resistance: 0.0004 }],
+    [dual]: [{ resistance: 0.0003 }, { resistance: 0.00015 }],
     [example]: [{ resistance: 0.0005 }],
     [stepped]: [{ resistance: 0.00025 }],
   };
   const presetFilms: Record<string, Film[]> = {
+    [heater]: [
+      { section: 1, face: "-X", h: 500, ambient: 20 },
+      { section: 3, face: "+X", h: 500, ambient: 20 },
+      { section: 3, face: "+Y", h: 180, ambient: 20 },
+    ],
+    [dual]: [
+      { section: 1, face: "-X", h: 180, ambient: 20 },
+      { section: 2, face: "+Y", h: 400, ambient: 20 },
+      { section: 3, face: "+X", h: 250, ambient: 20 },
+    ],
     [cooled]: [{ section: 1, face: "+X", h: 500, ambient: 20 }],
     [stepped]: [
       { section: 1, face: "+X", h: 250, ambient: 25 },
@@ -72,6 +91,16 @@ export function PartInputs({
     ],
   };
   if (films) {
+    layouts[heater] = [
+      item("Copper", "Block", 60),
+      { ...item("Nichrome", "Block", 40), power: 60 },
+      item("Aluminium", "Channel", 140),
+    ];
+    layouts[dual] = [
+      { ...item("Brass", "Tube", 80), power: 30 },
+      item("Copper", "Block", 60),
+      { ...item("Steel", "Channel", 100), power: 70 },
+    ];
     layouts[cooled] = [item("Steel", "Block", 100)];
     layouts[stepped] = layouts["Open channel"];
   }
@@ -109,7 +138,22 @@ export function PartInputs({
       </div>
       <div className="partCaption">
         <span>Left → right</span>
+        {films && <b>{fmt(heat)} W</b>}
         <b>{fmt(total)} mm</b>
+      </div>
+      <div className="splitRatio">
+        <label htmlFor={splitId}>Split ratio</label>
+        <select
+          id={splitId}
+          value={splitAt}
+          onChange={(e) => setSplitAt(Number(e.target.value))}
+        >
+          {[10, 25, 40, 50, 60, 75, 90].map((n) => (
+            <option key={n} value={n}>
+              {n}% / {100 - n}%
+            </option>
+          ))}
+        </select>
       </div>
       {parts.map((p, i) => {
         const label = "Section " + (i + 1);
@@ -123,12 +167,21 @@ export function PartInputs({
           update(next, undefined, remap(order));
         };
         function duplicate(split: boolean) {
-          const length = split ? Number(p.length) / 2 : p.length;
+          const piece = (percent: number): Part =>
+            split
+              ? {
+                  ...p,
+                  length: (Number(p.length) * percent) / 100,
+                  ...(p.power !== undefined
+                    ? { power: (Number(p.power) * percent) / 100 }
+                    : {}),
+                }
+              : { ...p };
           update(
             [
               ...parts.slice(0, i),
-              { ...p, length },
-              { ...p, length },
+              piece(splitAt),
+              piece(100 - splitAt),
               ...parts.slice(i + 1),
             ],
             contacts && [
@@ -262,6 +315,24 @@ export function PartInputs({
                 <span>mm</span>
               </div>
             </label>
+            {films && (
+              <label>
+                Internal heat
+                <div className="number">
+                  <input
+                    aria-label={label + " heat (W)"}
+                    type="number"
+                    min={0}
+                    max={1e6}
+                    required
+                    step="any"
+                    value={p.power ?? 0}
+                    onChange={(e) => patch({ power: e.target.value })}
+                  />
+                  <span>W</span>
+                </div>
+              </label>
+            )}
             {p.material === "Custom" ? (
               (
                 [
@@ -301,9 +372,19 @@ export function PartInputs({
             <div className="partTools">
               <button
                 aria-label={"Split section " + (i + 1)}
-                title="Split into equal lengths"
+                title={
+                  "Split length and heat " +
+                  splitAt +
+                  "% / " +
+                  (100 - splitAt) +
+                  "%. Each piece needs at least 5 mm."
+                }
                 type="button"
-                disabled={limit || Number(p.length) < 10}
+                disabled={
+                  limit ||
+                  p.power === "" ||
+                  Number(p.length) * Math.min(splitAt, 100 - splitAt) < 500
+                }
                 onClick={() => duplicate(true)}
               >
                 <Split /> Split

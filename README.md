@@ -2,6 +2,19 @@
 
 **0.1.0a1 · unreleased · provisional name.** Build a model in your browser, run a numerical or analytical calculation locally, inspect its assumptions and export the case or the entire run. No account, paid services, cloud computation or telemetry. Designed for teaching and exploration. Engineering decisions require independent review.
 
+## Build a multi-material heater
+
+Open **3D builder → Replace assembly → 60 W · Nichrome heater**. Keep the default 80 × 80 mm envelope and Medium resolution. Select **Run simulation**, then **Temperature** and **Explode**. The 40 mm Nichrome section heats a 60 mm copper block and a 140 mm aluminium channel. Three cooled surfaces together remove 60 W. The hottest cell reaches **40.68 °C**.
+
+![Three joined materials with a 60 W source, hotspot buttons and contact heat flow](docs/heater.png)
+
+- Select a section under **Hottest cell per section** to cut directly to its peak. A cross marks the cell. **End** looks down the axis. The readout gives its position in mm. **Show full assembly** restores the view.
+- Set **Split ratio** to 25% / 75% and split the Nichrome section. The two new pieces start at 10 and 30 mm with 15 and 45 W. Choose different materials, shapes or powers for the pieces. Each **Internal heat** input is the total watts generated in that section. The **Heat generation** field shows watts per cubic metre of occupied material.
+- For two heat sources select **100 W · Dual heater**. A 30 W brass tube and 70 W steel channel share a copper block. The top of the copper removes about 48.12 W at the default settings. Change the contact resistances or cooling and compare the indicated temperatures.
+- **Split** divides the watts with the length. **Copy** duplicates the watts. Reordering carries heating with the section. The mass and DC tools reuse the geometry and material constants in a separate case. Heating is prescribed independently of current.
+
+Import the exact [60 W](docs/cases/nichrome-heater.json) or [100 W](docs/cases/dual-heater.json) case through **Case library → Import case** to restore all dimensions and settings. Presets in the editor keep your envelope and resolution. These examples use illustrative constants. Check the [refinement study and numerical comparisons](docs/verification/assembly-checks.md) before interpreting local peaks.
+
 ## Cool individual surfaces in 3D
 
 Open **3D builder → Replace assembly → Steel block · cooled end**. At the default dimensions and 100 °C left end, select **Run simulation**. With a 500 W/(m²·K) coefficient and 20 °C air, the right surface reaches **60 °C** and releases **128 W**. Set the ambient to 180 °C to reverse the flow. The surface table now shows −128 W.
@@ -70,7 +83,7 @@ Choose **3D builder**. The example joins a 120 mm copper block to a 120 mm alumi
 
 ![A copper block and an aluminium channel separated for inspection, with their computed heat flow and temperature profile](docs/assembly.png)
 
-1. Use **Split** to divide any section in half. Change the material, shape or length of either new part. **Copy** and **Add section** increase the overall length. The arrows move parts along X. **Equal lengths** divides the total evenly.
+1. Use **Split** to divide a section in the selected ratio, initially 50% / 50%. Each piece must be at least 5 mm long. Change the material, shape or length of either new part. **Copy** and **Add section** increase the overall length. The arrows move parts along X. **Equal lengths** divides the total evenly.
 2. Pick from six shapes or select **Custom** in the shape menu. Fill adjoining squares on the 4 × 4 grid. Adjacent sections need at least one common square. Choose **Custom** in the material menu to enter density and thermal and electrical conductivities. Preset values are approximate teaching examples.
 3. Choose **Run simulation**, then select a field from **Materials**. Click a face to inspect a cell. Use **Explode** to separate the pieces visually, **Cutaway** for an interior slice, and **Mesh** for surface edges. Drag to rotate or use the arrow keys. Scroll or use the zoom buttons. The camera controls include four standard views.
 4. Choose **Heat flow**, **DC current** or **Mass properties** to start another analysis using the same sections and resolution. Each switch starts a separate case with default end conditions. Check those conditions before comparing results.
@@ -86,7 +99,7 @@ Extract the entire ZIP into a writable folder on each computer. Install standard
 
 | System | Start in the extracted OpenSim folder | Check examples without starting the server |
 | --- | --- | --- |
-| Windows 11 | Double-click **Start-OpenSim.cmd** or run `py -3.14 start.py` | `py -3.14 start.py --check` |
+| Windows 11 | Double-click **Start-OpenSim.cmd** or run `py -3.14 start.py` | `.\Start-OpenSim.cmd --check` |
 | macOS | In Terminal run `sh Start-OpenSim.command` | `sh Start-OpenSim.command --check` |
 | Linux | In a terminal run `sh Start-OpenSim.command` | `sh Start-OpenSim.command --check` |
 
@@ -100,7 +113,7 @@ Install Python 3.14, [uv](https://docs.astral.sh/uv/getting-started/installation
 python dev.py run
 ```
 
-Open the loopback address printed by Uvicorn in a modern browser (port 8765). Stop with Ctrl+C. On macOS or Linux use `python3.14` if `python` is unavailable. On Windows PowerShell use `py -3.14 dev.py run`. No shell activation is required. Linux x86-64 with Chromium was tested. Windows and macOS instructions remain unverified.
+Open the loopback address printed by Uvicorn in a modern browser (port 8765). Stop with Ctrl+C. On macOS or Linux use `python3.14` if `python` is unavailable. On Windows PowerShell use `py -3.14 dev.py run`. No shell activation is required. GitHub Actions runs the source tests on Ubuntu, Windows and macOS with Chromium. See [platform results](docs/verification/README.md#hosted-platforms).
 
 ### Testing on Windows 11 x64
 
@@ -108,7 +121,7 @@ Use a freshly extracted copy in a writable folder. Install x64 Python 3.14 with 
 
 If the Python launcher is absent, use `python` in place of `py -3.14` after checking that `python --version` reports 3.14. The batch file does this automatically.
 
-After verification, use `py -3.14 dev.py run` to start the interactive workspace. Native Windows execution is still pending. See [verification](docs/verification/README.md).
+After verification, use `py -3.14 dev.py run` to start the interactive workspace. The hosted Windows runner passed automated checks. A Windows 11 client session remains unverified. See [verification](docs/verification/README.md).
 
 ### Try a case
 

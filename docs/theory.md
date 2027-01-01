@@ -169,9 +169,9 @@ A coarse, medium or fine mesh has n = 4, 8 or 12 subdivisions per section on eac
 
 ### Heat flow and direct current
 
-Solve ∇·(a∇u) = 0. In the thermal model u is temperature in K and a is conductivity k in W/(m·K). In the electrical model u is potential in V and a is conductivity σ in S/m. Properties are constant in each section. By default the left and right ends have prescribed values. The electrical right end is 0 V. Unassigned sides have zero normal flux. DC conduction assumes ideal contacts. The thermal solver accepts finite contact resistance and convection on exposed surfaces. Both models omit radiation, internal sources and thermal feedback from current flow.
+With no internal generation solve ∇·(a∇u) = 0. In the thermal model u is temperature in K and a is conductivity k in W/(m·K). In the electrical model u is potential in V and a is conductivity σ in S/m. Properties are constant in each section. By default the left and right ends have prescribed values. The electrical right end is 0 V. Unassigned sides have zero normal flux. DC conduction assumes ideal contacts. The thermal solver accepts finite contact resistance and convection on exposed surfaces. Thermal sections may generate heat. Both models omit radiation and thermal feedback from current flow.
 
-Each internal face with area A connects cell centres at half-cell distances dᵢ and dⱼ from the face. Its conductance is G = A/(dᵢ/aᵢ + R″ + dⱼ/aⱼ). R″ is zero inside each section and for all DC faces. The signed flow from i to j is G(uᵢ − uⱼ). A prescribed boundary contributes G = A aᵢ/dᵢ. Each interior flux enters the two neighbours with opposite signs. Without convection the solver assembles a sparse symmetric system and solves for a unit drop before scaling to the requested end values. This retains a finite resistance for equal end values. The relative end-flow imbalance and largest absolute algebraic residual, both normalized by the unit-drop inlet flow, must be below or equal to 10⁻⁷.
+Each internal face with area A connects cell centres at half-cell distances dᵢ and dⱼ from the face. Its conductance is G = A/(dᵢ/aᵢ + R″ + dⱼ/aⱼ). R″ is zero inside each section and for all DC faces. The signed flow from i to j is G(uᵢ − uⱼ). A prescribed boundary contributes G = A aᵢ/dᵢ. Each interior flux enters the two neighbours with opposite signs. Without convection or internal heating the solver assembles a sparse symmetric system and solves for a unit drop before scaling to the requested end values. This retains a finite resistance for equal end values. The relative end-flow imbalance and largest absolute algebraic residual, both normalized by the unit-drop inlet flow, must be below or equal to 10⁻⁷.
 
 The net heat rate or current is positive toward +X. Resistance is the reciprocal of the unit-drop flow. Electrical power is I ΔV. Face flux densities along positive coordinate axes are averaged in opposite pairs to estimate cell vectors. Inspect the vector components for direction. The magnitude field is nonnegative. The conservative boundary integral determines net flow. The example electrical current is an ideal calculation, with no safety or ampacity check.
 
@@ -179,9 +179,9 @@ The net heat rate or current is positive toward +X. Resistance is the reciprocal
 
 R″ is the prescribed area-specific resistance of one join in m²·K/W. A zero value means ideal contact. The resistance applies only to shared faces normal to X. The unpaired ledges can exchange heat through a film. Each interface has zero thickness and heat capacity. The model does not predict resistance from clamping pressure, roughness, temperature, an air gap or a bond layer. Use a separate material section for a layer with finite thickness.
 
-For a face between left cell i and right cell j, qₓ = G(Tᵢ − Tⱼ)/A. Extrapolating through each half cell gives Tₗ = Tᵢ − qₓdᵢ/kᵢ and Tᵣ = Tⱼ + qₓdⱼ/kⱼ. Their jump is qₓR″. Computing the jump directly preserves small values near ideal contact. Temperatures and jumps in the summary are area averages over the shared faces only. Total power is ΣqₓA. Without convection, compare each join's signed unit-drop power with the inlet and divide the absolute difference by the positive unit-drop inlet power. The tolerance is 10⁻⁷ even at equal applied temperatures.
+For a face between left cell i and right cell j, qₓ = G(Tᵢ − Tⱼ)/A. Extrapolating through each half cell gives Tₗ = Tᵢ − qₓdᵢ/kᵢ and Tᵣ = Tⱼ + qₓdⱼ/kⱼ. Their jump is qₓR″. Computing the jump directly preserves small values near ideal contact. Temperatures and jumps in the summary are area averages over the shared faces only. Total power is ΣqₓA. Without convection or generation, compare each join's signed unit-drop power with the inlet and divide the absolute difference by the positive unit-drop inlet power. The tolerance is 10⁻⁷ even at equal applied temperatures.
 
-For two blocks with uniform area A, Q = (T₀ − T₁)A/(L₁/k₁ + R″ + L₂/k₂). At a change in shape the flux varies over the shared patch. Refine the mesh when interpreting local results near a corner. The [verification report](verification/contact-checks.md) compares integrated power and both surface temperatures.
+For two unheated blocks with insulated sides and uniform area A, Q = (T₀ − T₁)A/(L₁/k₁ + R″ + L₂/k₂). At a change in shape the flux varies over the shared patch. Refine the mesh when interpreting local results near a corner. The [verification report](verification/contact-checks.md) compares integrated power and both surface temperatures.
 
 ### Surface convection
 
@@ -193,9 +193,17 @@ A surface group contains the exposed cell faces with a specified outward normal 
 
 Add G to the cell diagonal and G T∞ to the load, once per face. An end film replaces its prescribed temperature. Opposite boundary fluxes use the outward normal sign when constructing Cartesian cell vectors. Each surface mean weights temperatures by area. A negative Q means heat enters from the fluid.
 
-With convection the solver scales all prescribed temperatures together between their minimum and maximum. If they are identical the field is uniform and all rates are zero. Otherwise the balance scale is half the sum of the absolute boundary face powers, including fixed ends. The net power imbalance, maximum cell residual and each interface error divided by this scale must be at most 10⁻⁷. The expected axial power through a join equals the total external power entering every section to its left, including losses and gains on ledges. This allows different power at successive joins. The result reports fixed-end inputs and net outward film power separately. There is no single two-terminal resistance for multiple fluid baths.
+With convection and no internal generation the solver scales all prescribed temperatures together between their minimum and maximum. If they are identical the field is uniform and all rates are zero. Otherwise the balance scale is half the sum of the absolute boundary face powers, including fixed ends. The net power imbalance, maximum cell residual and each interface error divided by this scale must be at most 10⁻⁷. The expected axial power through a join equals the total external power entering every section to its left, including losses and gains on ledges. This allows different power at successive joins. The result reports fixed-end inputs and net outward film power separately. There is no single two-terminal resistance for multiple fluid baths.
 
 The coefficients and fluid temperatures are prescribed independently of the solid. No airflow, radiation, evaporation or temperature-dependent material behaviour is solved. Use the [refinement study](verification/cooling-checks.md) before interpreting local gradients near corners.
+
+### Internal heating by section
+
+A section with prescribed power P and occupied volume V satisfies ∇·(k∇T) + P/V = 0. Each cell contributes (P/V) Vᵢ to the load vector in W. A hollow profile excludes the void from V. The solver subtracts the coldest prescribed or ambient temperature and solves for the temperature rise in K. Equal bath temperatures can now produce a nonuniform field. The coolest bath bounds the solution below. Computed cell temperatures above 3000 K are outside this tool's range. This numerical limit gives no assurance that a material can withstand a computed temperature.
+
+For each section, power heading right equals power arriving from the left plus internal generation and fixed-end inputs, less signed outward convection. At the final boundary the remainder must vanish. The scale for relative errors is half the sum of generated power and all absolute boundary face powers. The maximum accepted relative imbalance at each join and globally is 10⁻⁷. The same threshold applies to the maximum relative cell residual.
+
+For a uniform slab with equal fixed end temperatures T₀ and insulated sides the exact solution is T(x) = T₀ + (P/V)x(L−x)/(2k). The cell-centred approximation has an offset of (P/V)Δx²/(8k) on this grid. Refining halves the cell size from Coarse to Medium and quarters that error. A maximum sampled cell temperature depends on the grid, especially near a change of material or an exposed ledge. See the [heated assembly study](verification/assembly-checks.md).
 
 ### Mass properties
 
@@ -216,6 +224,7 @@ These rounded constants define the supplied teaching cases. They have no specifi
 | Steel | 7850 | 50 | 6,000,000 |
 | Brass | 8500 | 110 | 15,000,000 |
 | Titanium | 4500 | 22 | 2,400,000 |
+| Nichrome | 8400 | 11 | 909,000 |
 
 The earlier ten physics examples keep their original equations. Their spatial views use illustrative diameters, thicknesses, supports, component placement or magnified motion as labeled. A 3D view of a scalar field on the existing plate still assumes no thickness variation. Extruding a sketch draws a surface for STL export and adds no boundary conditions.
 

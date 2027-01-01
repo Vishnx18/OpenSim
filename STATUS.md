@@ -1,9 +1,11 @@
 # OpenSim local alpha · 0.1.0a1
 
 ## Current milestone
-The 3D heat tool supports convection by section and outward direction. Use **3D builder → Replace assembly → Steel block · cooled end** with the default dimensions and temperatures. Run it to see 128 W leaving the right surface at 60 °C. Choose **Cooled copper · aluminium channel** to explore the ledge, channel walls, end and contact together. The [two cases](docs/cases/) also import through the case library. Older thermal cases retain their original boundary conditions.
+The 3D builder has two heated three-material assemblies. Choose **60 W · Nichrome heater** or **100 W · Dual heater** and run. Set the split ratio before splitting a section to distribute its length and watts together. Inspect the generation field and locate the hottest cell in each part. Existing unheated cases retain their original equations and inputs.
 
-A clean Linux x86-64 build passed 355 pytest, 18 Vitest and 38 Chromium tests with CPython 3.14.11. Windows-targeted type checking passed on 46 files. Native Windows, macOS and ARM64 checks remain pending. All 21 tools passed [68 numerical references](docs/verification/cooling-checks.md). See the [measurements](docs/verification/cooling-measurements.txt) and [thermal contact study](docs/verification/contact-checks.md).
+[CI recovery](https://github.com/Vishnx18/OpenSim/actions/runs/53107118645) passed on Windows, macOS and Ubuntu before the heater work. It includes a packaged offline Windows launcher test. Windows 11 client testing remains open.
+
+A clean CPython 3.14.11 build on Linux x86-64 passed 382 pytest, 20 Vitest and 40 Chromium tests. Windows-targeted type checks passed on 47 files. All 21 tools passed [72 numerical comparisons](docs/verification/assembly-checks.md). See [raw measurements](docs/verification/assembly-measurements.txt) and the [earlier convection study](docs/verification/cooling-checks.md).
 
 The [desktop QA report](docs/verification/desktop-checks.md) covers the earlier 14 wizard flows and every pair of standard 3D profiles. STL export now checks final triangle connectivity and supports individual sections. The browser icon is served with the app.
 
@@ -20,13 +22,13 @@ To package a local commit run `python scripts/bundle.py ../OpenSim.zip` with a f
 A clean export of the Git index without generated outputs passed setup and verification with Python 3.12 and Node 24 on Linux. The service ran and returned the documented sample quantities. 65 backend, 2 web unit and 5 Chromium tests passed. See [verification](docs/verification/README.md) and [.opensim/progress.json](.opensim/progress.json). Pre-commit used a writable temporary cache on this cloud machine. The dependency advisory fallback and Starlette warning are documented.
 
 ## Resume
-In the cloud checkout run `.venv/bin/python dev.py verify` then `.venv/bin/python dev.py run` if the server is stopped. Review ROADMAP.md and .opensim/progress.json. The proposed next increment is volumetric heat generation by section. Check a uniformly heated slab, different sources and energy balance with cooling and contact resistance. Keep unverified modules out of the registry.
+In the cloud checkout run `.venv/bin/python dev.py verify` then `.venv/bin/python dev.py run` if the server is stopped. Review ROADMAP.md and .opensim/progress.json. Next proposal — Transfer resistive losses from DC analysis into a separate thermal case. Check total heat against I ΔV and compare section losses with a series conductor. Keep unverified modules out of the registry.
 
 Before public release, resolve the naming conflict, confirm a private reporting channel, repeat OSV and license checks, obtain independent numerical review and exercise other platforms and accessibility tools.
 
 ## Windows 11 follow-up
 
-Windows x64 dependency staging and Windows-targeted static checks passed on Linux. Native execution remains pending because this environment has no Windows 11 runner or VM. Use Test-Windows11.cmd from a clean Windows extraction. Record the OS build and actual suite totals from windows11-test.log before changing the compatibility claim.
+Windows x64 dependency staging and Windows-targeted static checks passed on Linux. The hosted Windows job checks Python 3.14 with Chromium and the packaged runtime. This environment has no Windows 11 client runner or VM. Use Test-Windows11.cmd from a clean Windows extraction. Record the OS build and actual suite totals from windows11-test.log before changing the compatibility claim.
 
 The Windows test launcher now targets Python 3.14 x64. A clean Linux installation with CPython 3.14.10 passed all 72 tests. Windows CPython 3.14 wheels were staged with hash verification. The CI definition now covers Python 3.12 and 3.14 on Linux.
 

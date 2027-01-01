@@ -21,6 +21,7 @@ import {
   extrude,
   palette,
   solidModel,
+  sectionPeaks,
   saveSolid,
 } from "./solids";
 import { legacy } from "./legacy3d";
@@ -65,6 +66,11 @@ export default function Studio({ run, assembly, selection }: StudioProps) {
         : undefined),
     [run, parts, data, field],
   );
+  const [focus, locate] = useState<{ volume: Volume; cell: number } | null>(
+    null,
+  );
+  const hotspot = focus && focus.volume === volume ? focus.cell : undefined;
+  const peaks = useMemo(() => (volume ? sectionPeaks(volume) : []), [volume]);
   const panelFields = useMemo(() => (grid ? triangleFields(grid) : []), [grid]);
   const round = run && isCircular(run.case.solver) ? run : undefined;
   const fields = round
@@ -82,7 +88,15 @@ export default function Studio({ run, assembly, selection }: StudioProps) {
   const model = useMemo(() => {
     if (round) return roundSolid(round, index, wire, open);
     if (parts && volume)
-      return solidModel(volume, parts, index, gap, run ? cut : 100, wire);
+      return solidModel(
+        volume,
+        parts,
+        index,
+        gap,
+        run ? cut : 100,
+        wire,
+        hotspot,
+      );
     if (grid) return extrude(grid, depth / 1000, wire, index);
     return legacy(run!, step, index, wire);
   }, [
@@ -92,6 +106,7 @@ export default function Studio({ run, assembly, selection }: StudioProps) {
     volume,
     grid,
     run,
+    hotspot,
     index,
     gap,
     cut,
@@ -100,7 +115,7 @@ export default function Studio({ run, assembly, selection }: StudioProps) {
     wire,
   ]);
   const { scale } = model;
-  const cell = probe?.object === model.object ? probe.index : undefined;
+  const cell = probe?.object === model.object ? probe.index : hotspot;
   const owner = cell != null ? volume?.parts[cell] : undefined;
   const selectedCurve = round
     ? circularCurve(round, round.result.curves[index])
@@ -122,9 +137,10 @@ export default function Studio({ run, assembly, selection }: StudioProps) {
             <select
               aria-label="3D field"
               value={volume && index >= fields.length ? -1 : index}
-              onChange={(e) =>
-                (selection ? selection[1] : choose)(Number(e.target.value))
-              }
+              onChange={(e) => {
+                locate(null);
+                (selection ? selection[1] : choose)(Number(e.target.value));
+              }}
             >
               {volume && <option value={-1}>Materials</option>}
               {!!volume?.surfaces?.length && (
@@ -164,6 +180,38 @@ export default function Studio({ run, assembly, selection }: StudioProps) {
           ))}
         </div>
       )}
+      {parts && volume && peaks.length > 0 && (
+        <div className="peakPanel">
+          <div>
+            Hottest cell per section <span>Choose a section to locate it</span>
+          </div>
+          <div className="peakList">
+            {peaks.map((id, i) => {
+              const active = hotspot === id;
+              const temp = volume.fields[0].values[id];
+              return (
+                <button
+                  key={i}
+                  type="button"
+                  aria-pressed={active}
+                  aria-label={"Locate hottest cell in section " + (i + 1)}
+                  onClick={() => {
+                    choose(0);
+                    inspect(null);
+                    locate(active ? null : { volume, cell: id });
+                  }}
+                >
+                  <span>
+                    {i + 1} · {parts[i].material}
+                  </span>
+                  <b>{fmt(display(temp, "K"), 5)} °C</b>
+                  <span>{fmt(Number(parts[i].power ?? 0))} W generated</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
       {scale && (
         <div className="viewLegend">
           {scale.label}{" "}
@@ -199,7 +247,18 @@ export default function Studio({ run, assembly, selection }: StudioProps) {
             {step + 1} / {frames}
           </label>
         )}
-        {volume && run && (
+        {hotspot !== undefined && (
+          <button
+            className="outline"
+            onClick={() => {
+              locate(null);
+              slice(100);
+            }}
+          >
+            Show full assembly
+          </button>
+        )}
+        {volume && run && hotspot === undefined && (
           <label>
             Cutaway
             <input
@@ -277,6 +336,15 @@ export default function Studio({ run, assembly, selection }: StudioProps) {
         <div className="cellReadout">
           <b>Section {owner + 1}</b> · {parts![owner].profile} ·{" "}
           {parts![owner].material}
+          <span>
+            {volume.cells[cell]
+              .map((j, d) => {
+                const axis = [volume.x, volume.y, volume.z][d];
+                return "XYZ"[d] + " " + fmt((axis[j] + axis[j + 1]) * 500);
+              })
+              .join(" · ")}{" "}
+            mm
+          </span>
           {volume.surfaces?.map((surface) => {
             const i = surface.cells.indexOf(cell);
             if (i === -1) return null;
@@ -289,7 +357,12 @@ export default function Studio({ run, assembly, selection }: StudioProps) {
             );
           })}
           {volume.fields
-            .filter((_, i) => i < 2 || i === index)
+            .filter(
+              (_, i) =>
+                i < 2 ||
+                i === index ||
+                volume.fields[i].label === "Heat generation",
+            )
             .map((f) => (
               <span key={f.label}>
                 {f.label} {fmt(display(f.values[cell], f.unit))}{" "}

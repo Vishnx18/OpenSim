@@ -1,6 +1,6 @@
 {
   "version": "0.1.0a1",
-  "milestone": "3D convection at exposed face groups with ambient and film inputs, surface fields and power balances",
+  "milestone": "CI repair and Windows launcher verification, heated multi-material assemblies with proportional splits and hotspot inspection",
   "publication": "GitHub source repository, unreleased alpha",
   "repository": {
     "url": "https://github.com/Vishnx18/OpenSim",
@@ -37,7 +37,9 @@
     "Area-specific thermal resistance per join with ideal-contact compatibility, face temperatures, signed flux and power balance",
     "Interactive contact maps and SI CSV and JSON samples, two editable examples and three-resolution checks",
     "3D convection by section and normal, including ends, ledges and cavity walls. Contact power accounts for cooling on each section.",
-    "Interactive surface flux and temperature fields, cell probes, SI CSV and JSON samples, cold and hot bath checks and stepped channel refinement"
+    "Interactive surface flux and temperature fields, cell probes, SI CSV and JSON samples, cold and hot bath checks and stepped channel refinement",
+    "Reproduced a floating-point CSV assertion on Windows and macOS. Validated analytical network pressures and exact exported values, isolated CI jobs and tested the Windows launcher offline.",
+    "Added Nichrome and two heated three-material examples, per-part watts, ratio splits, heat generation fields, full balance checks, hotspot cutaways and SI exports."
   ],
   "commands": [
     {
@@ -207,19 +209,35 @@
     {
       "command": "mypy --platform win32 opensim_core tests benchmarks dev.py start.py scripts/*.py",
       "result": "Windows-targeted static check passed on 46 files."
+    },
+    {
+      "command": "gh run view 53107118645 -R Vishnx18/OpenSim",
+      "result": "CI repair passed on Windows, macOS and Ubuntu with Python 3.14 and Ubuntu with 3.12. Offline packaged Windows launcher passed."
+    },
+    {
+      "command": "python dev.py setup && python dev.py verify",
+      "result": "Clean export with section heating passed 442 tests on CPython 3.14.11 and Linux Chromium."
+    },
+    {
+      "command": "python dev.py bench",
+      "result": "72 comparisons passed across 21 tools. See docs/verification/assembly-checks.md."
+    },
+    {
+      "command": "mypy --platform win32 opensim_core tests benchmarks dev.py start.py scripts/*.py",
+      "result": "Windows-targeted type checks passed on 47 files."
     }
   ],
   "tests": {
-    "pytest": 355,
-    "vitest": 18,
-    "playwright": 38,
+    "pytest": 382,
+    "vitest": 20,
+    "playwright": 40,
     "failed": 0,
     "skipped": 0,
     "other": "Ruff, mypy, Bandit, ESLint, Prettier, TypeScript, Vite passed",
-    "live_references": 68
+    "live_references": 72
   },
   "limitations": [
-    "Linux Chromium tested, remote CI and other platforms untested",
+    "Hosted Windows Server, macOS and Ubuntu verified for CI repair. Windows 11 client and Windows ARM64 execution pending.",
     "Local bounded synchronous requests, cooperative deadline, latest result per browser case",
     "Educational assumptions, no professional validation",
     "Provisional name conflict, OSV unreachable, Starlette TestClient deprecation",
@@ -231,7 +249,8 @@
     "Firefox download blocked by HTTP 403. Browser tests used Chromium.",
     "Thermal polygons assume uniform thickness and isotropic conductivity with insulated faces. Flux peaks at reentrant corners may be mesh dependent. At least one edge must have a fixed temperature or convection.",
     "Circular models use closed-form profiles. The cutaway displays these profiles. Stress results exclude failure prediction. Annular flow requires fully developed laminar flow with Re at most 2000.",
-    "Each thermal film applies to all exposed faces sharing one section and outward normal, including cavity walls. The fluid temperature and coefficient are prescribed, with no airflow or radiation model."
+    "Each thermal film applies to all exposed faces sharing one section and outward normal, including cavity walls. The fluid temperature and coefficient are prescribed, with no airflow or radiation model.",
+    "Uniform prescribed source per occupied section, constant properties and grid-dependent peak cells. No electrical feedback or temperature-dependent data. Heated results above 3000 K are rejected."
   ],
   "remaining": [
     "cross-platform and accessibility review",
@@ -239,7 +258,7 @@
     "independent verification and dependency review",
     "phase 4 research roadmap"
   ],
-  "next": "Add volumetric heat generation by section. Verify a uniformly heated slab, different source strengths and power balances with cooling and contact resistance.",
+  "next": "Transfer resistive losses from DC analysis into a separate thermal case. Check total heat against I ΔV and compare section losses with a series conductor.",
   "resume": ".venv/bin/python dev.py verify",
   "windows11": {
     "target": "Windows 11 x64, CPython 3.14, Node 24",
@@ -260,7 +279,8 @@
       "Polygon heat build passed mypy --platform win32 on 38 Python files.",
       "Circular models and edge convection passed mypy --platform win32 on 43 files.",
       "Thermal contact milestone passed mypy --platform win32 on 44 files.",
-      "Surface cooling passed mypy --platform win32 on 46 files."
+      "Surface cooling passed mypy --platform win32 on 46 files.",
+      "Hashed 27 locked runtime wheels each for Windows x64 and ARM64. Checked the packaged Windows launcher on windows-latest in run 53107118645. The heated build passed mypy --platform win32 on 47 files."
     ],
     "resume": "py -3.14 scripts/check_windows11.py",
     "output": "windows11-test.log",
@@ -269,7 +289,9 @@
   "desktop": {
     "python": "3.14",
     "native_passed": [
-      "linux-x86_64"
+      "linux-x86_64",
+      "windows-latest (hosted CI repair)",
+      "macos-latest (hosted CI repair)"
     ],
     "wheel_targets": [
       "win_amd64",

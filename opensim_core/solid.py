@@ -43,6 +43,7 @@ MATERIALS = {
     "Steel": {"density": 7850.0, "k": 50.0, "sigma": 6e6},
     "Brass": {"density": 8500.0, "k": 110.0, "sigma": 15e6},
     "Titanium": {"density": 4500.0, "k": 22.0, "sigma": 2.4e6},
+    "Nichrome": {"density": 8400.0, "k": 11.0, "sigma": 909000.0},
 }
 
 
@@ -50,10 +51,11 @@ class Part(Strict):
     length: float = Field(ge=0.005, le=1.0)
     profile: Literal["Block", "Tube", "Channel", "I-beam", "Angle", "Step", "Custom"]
     mask: str | None = Field(default=None, pattern="^[01]{16}$")
-    material: Literal["Copper", "Aluminium", "Steel", "Brass", "Titanium", "Custom"]
+    material: Literal["Copper", "Aluminium", "Steel", "Brass", "Titanium", "Nichrome", "Custom"]
     density: float = Field(ge=1, le=30000)
     k: float = Field(ge=0.1, le=1000)
     sigma: float = Field(ge=1e4, le=1e8)
+    power: float | None = Field(default=None, ge=0, le=1e6, description="Internal heating in W")
 
     def face(self) -> np.ndarray:
         cells = self.mask if self.mask is not None else "".join(PROFILES[self.profile])
@@ -106,6 +108,8 @@ class Assembly(Strict):
     @model_validator(mode="after")
     def proportions(self) -> Self:
         for i, p in enumerate(self.parts, 1):
+            if p.power is not None and not isinstance(self, Thermal):
+                raise ValueError("Section heating is only available for 3D heat conduction.")
             if i > 1 and not np.any(p.face() & self.parts[i - 2].face()):
                 raise ValueError(
                     f"Sections {i - 1} and {i} need a shared contact area. Align at least one filled square."
@@ -361,26 +365,38 @@ def solve(p: Assembly, ctx: Context) -> Result:
         (np.r_[g, g, -g, -g, exterior_g], (np.r_[a, b, a, b, ends], np.r_[a, b, b, a, ends])),
         shape=(len(ids), len(ids)),
     ).tocsr()
-    # Preserve the two-terminal unit-drop resistance at equal end temperatures.
-    # With films, shift and scale all prescribed and ambient temperatures together.
-    if films:
+    # For generated heat, solve directly for temperature above the coldest bath.
+    # The occupied volume excludes slots and cavities, even on a custom profile.
+    watts = np.array([s.power or 0.0 for s in p.parts], dtype=float)
+    heated = bool(watts.any())
+    distributed = heated or bool(films)
+    rhs = np.zeros(len(ids))
+    if heated:
+        generation = (watts / np.bincount(ids, weights=volume))[ids]
+        rhs = generation * volume
+        grid.fields.insert(
+            0, CellField(label="Heat generation", unit="W/m³", values=generation.tolist())
+        )
+    if distributed:
         temperatures = [f.target for f in exterior]
         base = min(temperatures)
-        delta = max(temperatures) - base
+        delta = 1.0 if heated else max(temperatures) - base
         targets = [(t - base) / delta if delta else 0.0 for t in temperatures]
     else:
+        # Preserve the two-terminal resistance even at equal end temperatures.
         base = exterior[1].target
         delta = exterior[0].target - base
         targets = [1.0, 0.0]
-    rhs = np.zeros(len(ids))
     for boundary, target in zip(exterior, targets, strict=True):
         rhs[boundary.cells] += boundary.g * target
     ctx.check()
     u = spsolve(matrix, rhs)
     ctx.check()
-    if not np.isfinite(u).all() or u.min() < -1e-8 or u.max() > 1 + 1e-8:
+    if not np.isfinite(u).all() or u.min() < -1e-8 or (not heated and u.max() > 1 + 1e-8):
         raise ValueError("Conduction failed the bounded solution check. Check property contrasts.")
     values = base + delta * u
+    if heated and values.max() > 3000:
+        raise ValueError("A cell exceeds 3000 K. Reduce section heating or increase cooling.")
     flux = np.zeros((len(ids), 3))
     for d, (a, b, g, area) in enumerate(links):
         q = g * (u[a] - u[b]) / area
@@ -388,8 +404,9 @@ def solve(p: Assembly, ctx: Context) -> Result:
         flux[b, d] += q
 
     # Each boundary contributes once, including different faces on the same corner cell.
-    incoming = np.zeros(len(p.parts))
-    throughput = 0.0
+    # In heated runs delta is one, so the normalized loads here are in watts.
+    incoming = watts.copy()
+    throughput = float(watts.sum()) / 2
     conductance = 0.0
     metrics = []
     for boundary, target in zip(exterior, targets, strict=True):
@@ -400,13 +417,13 @@ def solve(p: Assembly, ctx: Context) -> Result:
         flux[indices, boundary.axis] += boundary.sign * outward / boundary.area
         if boundary.film:
             grid.surfaces.append(boundary.report(delta * outward))
-        elif not films and boundary.sign < 0:
+        elif not distributed and boundary.sign < 0:
             conductance = -float(outward.sum())
-        elif films:
+        elif distributed:
             side = "Left" if boundary.sign < 0 else "Right"
             metrics.append(measure(side + " end input", -delta * outward.sum(), "W"))
     flux *= delta / 2
-    scale = throughput if films else conductance
+    scale = throughput if distributed else conductance
     if films and delta == 0:
         scale = 1.0  # All normalized loads are exactly zero.
     if not np.isfinite(scale) or scale <= 0:
@@ -432,6 +449,16 @@ def solve(p: Assembly, ctx: Context) -> Result:
         ]
         + grid.fields
     )
+    if heated:
+        peak = int(values.argmax())
+        metrics[:0] = [
+            measure("Generated heat", watts.sum(), "W"),
+            measure("Hottest cell", values[peak], "K"),
+        ]
+        diagnostics.append(measure("Hottest section", int(ids[peak]) + 1, "1"))
+        diagnostics.extend(
+            measure("Hotspot " + axis, centers[peak, i], "m") for i, axis in enumerate("XYZ")
+        )
     if films:
         metrics.extend(
             [
@@ -439,6 +466,7 @@ def solve(p: Assembly, ctx: Context) -> Result:
                 measure("Film area", sum(surface.area for surface in grid.surfaces), "m²"),
             ]
         )
+    if distributed:
         diagnostics.append(measure("Net power into solid", delta * incoming.sum(), "W"))
     else:
         flow = conductance * delta
@@ -497,6 +525,17 @@ def verify_heat() -> list[Evidence]:
     if not cooled.volume:
         raise ValueError("Missing cooling surface.")
     film = cooled.volume.surfaces[0]
+    # Uniform 128 W slab. Equal end temperatures give a 5 K centre rise.
+    slab = block.model_copy(deep=True, update={"films": None, "right": block.left})
+    slab.parts[0].power = 128
+    heated = solve(slab, Context(float("inf")))
+    # Two sources with equal fixed ends. The hotter steel feeds the copper.
+    p.left = p.right
+    p.parts[0].power, p.parts[1].power = 80, 20
+    mixed = solve(p, Context(float("inf")))
+    if not mixed.volume:
+        raise ValueError("Missing heated assembly.")
+    ends = {m.label: m.value for m in mixed.metrics}
     return [
         reference("Two layers in series", r.metrics[0].value, q, "W", 1e-9),
         reference(
@@ -512,6 +551,10 @@ def verify_heat() -> list[Evidence]:
         reference("End film heat loss", film.power, 128, "W", 1e-9),
         reference("End film surface temperature", film.mean_temperature, 333.15, "K", 1e-9),
         reference("Film power balance", film.power, cooled.metrics[0].value, "W", 1e-9),
+        reference("Uniform slab peak", max(heated.curves[0].y), 378.15, "K", 1e-9),
+        reference("Two heaters through contact", mixed.volume.interfaces[0].power, -6, "W", 1e-9),
+        reference("Copper end loss", -ends["Left end input"], 86, "W", 1e-9),
+        reference("Steel end loss", -ends["Right end input"], 14, "W", 1e-9),
     ]
 
 
@@ -557,8 +600,8 @@ thermal = Solver[Thermal](
     name="3D heat conduction",
     example="Two-part heat sink",
     method=METHOD,
-    equations="∇·(k∇T) = 0, q = −k∇T. At each join, T_left − T_right = qₓ R″. Surface flux qₙ = h(Tₛ − T∞).",
-    assumptions="Steady conduction. Ends are fixed unless assigned a film. Unassigned sides are insulated. Uniform film per section and normal, including cavity walls. No radiation or sources. Constant isotropic properties. Uniform contact resistance per join on overlapping faces only. Illustrative materials.",
+    equations="∇·(k∇T) + P/V = 0 per section, q = −k∇T. At each join, T_left − T_right = qₓ R″. Surface flux qₙ = h(Tₛ − T∞).",
+    assumptions="Steady conduction. Each section distributes its prescribed watts uniformly over occupied volume. Ends are fixed unless assigned a film. Unassigned sides are insulated. Uniform film per section and normal, including cavity walls. No radiation or electrical feedback. Constant isotropic properties. Uniform contact resistance per join on overlapping faces only. Illustrative materials.",
     conventions=DIRECTIONS
     + " Axial heat flow is positive to the right. Film power is positive outwards. Fixed end power is positive inwards. R″ in m²·K/W defaults to zero (ideal contact).",
     model=Thermal,

@@ -1,5 +1,15 @@
 # Local verification record · 0.1.0a1
 
+## Heated assemblies
+
+The [assembly report](assembly-checks.md) records all 72 numerical comparisons and [raw results](assembly-measurements.txt). A clean source export with CPython 3.14.11 on Linux x86-64 passed 382 pytest, 20 Vitest and 40 Playwright Chromium tests. Windows-targeted mypy passed on 47 files. The new browser tests cover split ratios, copies, reordering, material changes, restoring heat inputs, analysis transfer, locating a hot cell, CSV and case downloads, and layouts down to 360 px.
+
+## Hosted platforms
+
+The [CI repair run](https://github.com/Vishnx18/OpenSim/actions/runs/53107118645) on `a746631` passed all four jobs before the section-heating change. The [Windows job](https://github.com/Vishnx18/OpenSim/actions/runs/53107118645/job/164452700263) passed source setup, verification, numerical references and the npm security audit with Python 3.14 and Node.js 24. It built and extracted a fresh ZIP under a directory containing a space, installed the runtime and checked all 21 examples. It then ran `Start-OpenSim.cmd --check` with the package index disabled. The macOS and Ubuntu Python 3.14 jobs also tested the ZIP. Ubuntu additionally passed the source checks on Python 3.12. See the [original failure](#cross-platform-water-bridge-regression) and [current workflow runs](https://github.com/Vishnx18/OpenSim/actions).
+
+Windows 11 client testing is still pending. The hosted runner uses a server image. On Linux we separately verified the hashes and dependency requirements of all 27 locked runtime wheels for each of the Windows x64 and ARM64 targets. Windows ARM64 runtime execution and double-click GUI behaviour on Windows 11 remain unverified. Reports below describe their own earlier builds.
+
 ## 3D surface cooling
 
 The [cooling report](cooling-checks.md) records all 68 numerical comparisons and [raw measurements](cooling-measurements.txt). The clean CPython 3.14.11 build on Linux x86-64 passed 355 pytest, 18 Vitest and 38 Chromium tests. The Windows static check passed on 46 files. Browser checks cover cooling both halves independently, moving sections, a blocked surface, case restoration, SI exports, changing analysis, the surface field menu and widths down to 360 px. Native Windows, macOS and ARM64 remain unverified.

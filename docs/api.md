@@ -82,6 +82,12 @@ For `thermal3d`, the optional input `contacts` is an ordered list of objects suc
 
 The thermal response contains one `result.volume.interfaces` entry per join ordered from left to right. Each includes position `x` (m), shared `area` (m²), area-specific `resistance` (m²·K/W), area means `left`, `right`, `jump` (K), signed `power` (W) and `relative_imbalance` (dimensionless). Each entry in `faces` has zero-based cell indices `y`, `z`, the two surface temperatures, jump (left minus right) and signed axial `flux` in W/m². The indices refer to intervals on the volume axes. Positive power and flux go toward +X. A single section has no joins. Inspect interface samples in the run manifest or SI CSV. The CSV uses face centres and one-based join numbers. VTU continues to describe volume cells.
 
+#### Internal heating
+
+Only `thermal3d` accepts an optional `power` in each part. Use a finite number between 0 and 1,000,000 W per section. Omission or zero means no internal heating. A heated result with a cell above 3000 K is rejected. The [Nichrome case](cases/nichrome-heater.json) and [dual heater](cases/dual-heater.json) use prescribed powers and films on both ends. The new illustrative Nichrome preset uses density 8400 kg/m³, k = 11 W/(m·K) and σ = 909000 S/m.
+
+Any positive power adds a `Heat generation` cell field in W/m³ (`heat_generation_W_m3` in VTU). The result gives generated watts, the hottest cell temperature in K, signed inputs at any fixed ends and net film output if applicable. A negative end input means heat leaves there. A passive two-terminal resistance is defined only for fixed ends without heating or films. Diagnostics report the hottest section (one-based), one maximizing cell centre in metres and net power into the solid including sources. Symmetric cases can have multiple equally hot cells. Inspect the full temperature field for ties.
+
 #### Surface films
 
 `thermal3d` accepts an optional `films` array. For example, the [steel block](cases/end-film.json) has one entry `{"section":1,"face":"+X","h":500,"ambient":293.15}` and no `right` value. Sections start at 1. Choose one of `-X`, `+X`, `-Y`, `+Y`, `-Z`, `+Z`. Supply h between 0.1 and 100000 W/(m²·K) and ambient between 1 and 3000 K. A section and direction may occur only once. The maximum is 48 groups. The API rejects nonexistent sections, entirely covered groups and fixed temperatures conflicting with end films. Each end must have one condition. Omitted or empty `films` preserves insulated sides and two fixed ends.
