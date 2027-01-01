@@ -309,7 +309,9 @@ test("water bridge, pipe selection, reverse flow and SI downloads", async ({
   await expect(page.getByLabel("Plot", { exact: true })).toHaveValue("1");
   await page.getByLabel("Pipe 5 start").selectOption("B");
   await page.getByLabel("Pipe 5 end").selectOption("A");
+  const pending = page.waitForResponse((r) => r.url().endsWith("/api/v1/runs"));
   await page.getByRole("button", { name: "Run simulation" }).click();
+  const run = await (await pending).json();
   await page.getByLabel("Plot", { exact: true }).selectOption("4");
   await expect(page.locator(".probe")).toContainText("-0.23562 L/min");
   await expect(
@@ -320,8 +322,25 @@ test("water bridge, pipe selection, reverse flow and SI downloads", async ({
   await page.getByRole("button", { name: "Results CSV" }).click();
   const csv = await readFile(await (await next).path(), "utf8");
   expect(csv).toContain('"pipe 5 input","diameter","m","0.02"');
-  expect(csv).toContain('"pipe 5","loss","Pa","-');
-  expect(csv).toContain('"node A","total pressure","Pa","40"');
+  // Linear solvers can differ in the last bits across platforms. Require full
+  // export precision and compare the physics separately in pascals.
+  const rows = csv.split(/\r?\n/).map((row) => row.slice(1, -1).split('","'));
+  const { pressures, branches } = run.result.network;
+  for (const [section, quantity, actual, expected] of [
+    ["node A", "total pressure", pressures.A, 40],
+    ["node B", "total pressure", pressures.B, 30],
+    ["pipe 5", "loss", branches[4].loss, -10],
+  ] as const) {
+    const matches = rows.filter(
+      (row) => row[3] === section && row[4] === quantity,
+    );
+    expect(matches).toHaveLength(1);
+    const row = matches[0];
+    expect(row[2]).toBe(run.fingerprint);
+    expect(row[5]).toBe("Pa");
+    expect(row[6]).toBe(String(actual));
+    expect(Math.abs(Number(row[6]) - expected)).toBeLessThan(1e-10);
+  }
   expect(csv).not.toContain("[object Object]");
   await page.reload();
   await expect(page.getByLabel("Pipe 5 start")).toHaveValue("B");
