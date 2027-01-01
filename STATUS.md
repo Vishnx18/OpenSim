@@ -3,7 +3,7 @@
 ## Current milestone
 The 3D builder has two heated three-material assemblies. Choose **60 W · Nichrome heater** or **100 W · Dual heater** and run. Set the split ratio before splitting a section to distribute its length and watts together. Inspect the generation field and locate the hottest cell in each part. Existing unheated cases retain their original equations and inputs.
 
-[CI recovery](https://github.com/Vishnx18/OpenSim/actions/runs/53107118645) passed on Windows, macOS and Ubuntu before the heater work. It includes a packaged offline Windows launcher test. Windows 11 client testing remains open.
+[All four platform jobs](https://github.com/Vishnx18/OpenSim/actions/runs/53134775038) passed for the heated assembly build. The [end-to-end check](docs/verification/workspace-review.md) found a running local engine that still listed only 14 tools. After rebuilding and restarting, all 21 default cases and 7 extra cases passed against the running server. Windows 11 desktop testing remains open.
 
 A clean CPython 3.14.11 build on Linux x86-64 passed 382 pytest, 20 Vitest and 40 Chromium tests. Windows-targeted type checks passed on 47 files. All 21 tools passed [72 numerical comparisons](docs/verification/assembly-checks.md). See [raw measurements](docs/verification/assembly-measurements.txt) and the [earlier convection study](docs/verification/cooling-checks.md).
 

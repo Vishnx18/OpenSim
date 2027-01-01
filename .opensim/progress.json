@@ -39,7 +39,8 @@
     "3D convection by section and normal, including ends, ledges and cavity walls. Contact power accounts for cooling on each section.",
     "Interactive surface flux and temperature fields, cell probes, SI CSV and JSON samples, cold and hot bath checks and stepped channel refinement",
     "Reproduced a floating-point CSV assertion on Windows and macOS. Validated analytical network pressures and exact exported values, isolated CI jobs and tested the Windows launcher offline.",
-    "Added Nichrome and two heated three-material examples, per-part watts, ratio splits, heat generation fields, full balance checks, hotspot cutaways and SI exports."
+    "Added Nichrome and two heated three-material examples, per-part watts, ratio splits, heat generation fields, full balance checks, hotspot cutaways and SI exports.",
+    "Compared a fresh GitHub clone with the desktop ZIP, refreshed an outdated 14-tool local server and verified the live engine, interface and 28 example cases."
   ],
   "commands": [
     {
@@ -225,6 +226,18 @@
     {
       "command": "mypy --platform win32 opensim_core tests benchmarks dev.py start.py scripts/*.py",
       "result": "Windows-targeted type checks passed on 47 files."
+    },
+    {
+      "command": "gh run view 53134775038 -R Vishnx18/OpenSim",
+      "result": "Heated assembly revision 3c8e927 passed all four jobs, including the offline Windows launcher."
+    },
+    {
+      "command": "python dev.py setup && python dev.py verify && python dev.py bench",
+      "result": "Fresh GitHub clone passed 442 tests and 72 numerical comparisons. See docs/verification/workspace-review.md for the packaged browser workflows and live comparison."
+    },
+    {
+      "command": "uv audit --locked",
+      "result": "OSV remained unreachable. PyPI listed no active advisories for all 59 pinned releases. npm audit and the secret scan had no findings."
     }
   ],
   "tests": {
@@ -237,7 +250,7 @@
     "live_references": 72
   },
   "limitations": [
-    "Hosted Windows Server, macOS and Ubuntu verified for CI repair. Windows 11 client and Windows ARM64 execution pending.",
+    "Hosted Windows Server, macOS and Ubuntu passed the heated assembly build. Windows 11 client and Windows ARM64 execution pending.",
     "Local bounded synchronous requests, cooperative deadline, latest result per browser case",
     "Educational assumptions, no professional validation",
     "Provisional name conflict, OSV unreachable, Starlette TestClient deprecation",
@@ -290,8 +303,8 @@
     "python": "3.14",
     "native_passed": [
       "linux-x86_64",
-      "windows-latest (hosted CI repair)",
-      "macos-latest (hosted CI repair)"
+      "windows-latest (hosted Python 3.14)",
+      "macos-latest (hosted Python 3.14)"
     ],
     "wheel_targets": [
       "win_amd64",
@@ -303,6 +316,7 @@
     ],
     "package": "python scripts/bundle.py ../OpenSim.zip",
     "check": "python3.14 start.py --check",
-    "locked_runtime_wheels_per_target": 27
+    "locked_runtime_wheels_per_target": 27,
+    "verification": "docs/verification/workspace-review.md"
   }
 }

@@ -200,6 +200,10 @@ Each successful solve saves the latest snapshot for that case in IndexedDB at th
 
 ### Rebuild and verify
 
+After updating a source checkout, save your work and stop the previous server. Run `python dev.py setup` to refresh the dependencies and web build, then `python dev.py run` to restart the engine. Reload the browser at the same address. The [installation review](docs/verification/workspace-review.md) includes a live check for an outdated server or web build.
+
+To run the full test suite from a clean checkout, use the commands below.
+
 ```sh
 python dev.py setup
 npm --prefix web exec -- playwright install chromium

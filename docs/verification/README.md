@@ -1,5 +1,9 @@
 # Local verification record · 0.1.0a1
 
+## End-to-end review
+
+The [workspace and desktop check](workspace-review.md) covers a fresh clone, both downloads, the hosted platform matrix, all 21 browser workflows and seven additional cases. It includes a live comparison for detecting an old server after an update.
+
 ## Heated assemblies
 
 The [assembly report](assembly-checks.md) records all 72 numerical comparisons and [raw results](assembly-measurements.txt). A clean source export with CPython 3.14.11 on Linux x86-64 passed 382 pytest, 20 Vitest and 40 Playwright Chromium tests. Windows-targeted mypy passed on 47 files. The new browser tests cover split ratios, copies, reordering, material changes, restoring heat inputs, analysis transfer, locating a hot cell, CSV and case downloads, and layouts down to 360 px.
