@@ -90,11 +90,23 @@ class PrismFace(Strict):
     path: list[int] = []
 
 
+class WedgeHeat(Strict):
+    """Layer-major nodal K, wedge-centre flux and integrated boundary data in SI."""
+
+    temperature: list[float]
+    flux: list[list[float]]
+    plane_mean: list[float]
+    through: list[float]
+    face_mean: list[float]
+    outward: list[float]
+
+
 class Extrusion(Strict):
     depth: float
     layers: int
     faces: list[PrismFace]
     aspect: list[float]
+    heat: WedgeHeat | None = None
 
 
 class TriangleMesh(Strict):

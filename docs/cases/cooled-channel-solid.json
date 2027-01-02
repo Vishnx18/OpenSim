@@ -1,0 +1,53 @@
+{
+  "schema_version": "1",
+  "solver": "wedgeheat",
+  "version": "1.0.0",
+  "units": "SI",
+  "inputs": {
+    "vertices": [
+      {
+        "x": 0.0,
+        "y": 0.18
+      },
+      {
+        "x": 0.06,
+        "y": 0.18
+      },
+      {
+        "x": 0.06,
+        "y": 0.06
+      },
+      {
+        "x": 0.18,
+        "y": 0.06
+      },
+      {
+        "x": 0.18,
+        "y": 0.18
+      },
+      {
+        "x": 0.24,
+        "y": 0.18
+      },
+      {
+        "x": 0.24,
+        "y": 0.0
+      },
+      {
+        "x": 0.0,
+        "y": 0.0
+      }
+    ],
+    "levels": 2,
+    "depth": 0.12,
+    "layers": 12,
+    "base_name": "Inlet",
+    "cap_name": "Outlet",
+    "conductivity": 16.0,
+    "generation": 125000.0,
+    "base_temperature": 373.15,
+    "cap_temperature": 313.15,
+    "side_h": 150.0,
+    "ambient": 293.15
+  }
+}

@@ -144,3 +144,20 @@ Use [extrude 1.0.0](../examples/extrude.json). Inputs include 3–24 ordered ver
 The result uses mesh.points and mesh.triangles for the refined profile. mesh.extrusion contains depth, layers, one aspect ratio per profile triangle and ordered faces. Faces 0 and 1 are the base and cap. Each later face corresponds to one input edge. Its path contains indices into the profile in the direction that keeps the interior on the left. All faces contain a name, outward normal, area in square metres and centroid in metres.
 
 For layer k starting at 0, offset each triangle index by k times the profile node count. Add the node count once more for the upper three vertices. VTU contains those six-node wedges, one-based layer numbers, volume_m3, triangle_quality and aspect_ratio. Point field end_face equals 1 on the base, 2 on the cap and 0 elsewhere. Match the two numbers to the case names. DXF and STL are in millimetres and omit the face labels. The case, run, CSV and print report preserve them.
+
+## Steady extrusion heat
+
+Use [wedgeheat 1.0.0](../examples/wedgeheat.json). Supply the geometry inputs above and the six thermal inputs below. The geometry-only solver retains its own schema. Thermal runs with side cooling or generation need at least two layers.
+
+| Input | SI range | Meaning |
+| --- | --- | --- |
+| base_temperature | 1–3000 K | Fixed at Z = 0 |
+| cap_temperature | 1–3000 K | Fixed at Z = depth |
+| conductivity | 0.01–5000 W/(m·K) | Uniform, isotropic |
+| generation | 0–10⁹ W/m³ | Uniform volumetric source |
+| side_h | 0–10⁵ W/(m²·K) | All side faces, zero for insulation |
+| ambient | 1–3000 K | Prescribed fluid temperature |
+
+In result.mesh.extrusion.heat, temperature holds nodal kelvins by plane then profile node. Flux vectors in flux are in W/m² by layer then profile triangle, in XYZ order. For N layers, plane_mean contains N + 1 area means in K from base to cap. Through powers in through are N values in W along +Z at layer centres. The face_mean (K) and outward (W) arrays use the same order as faces. Negative power enters the solid. Face powers and centre powers are distinct quantities.
+
+VTU adds point data temperature_K and wedge cell data heat_flux_W_m2. CSV includes the full fields and the depth profile. For volume node, wedge and depth profile rows, the x column holds Z in metres. Node and wedge IDs in these CSV rows are zero-based. Divide by the profile node or triangle count to obtain the plane or layer index and use the remainder as the profile index. The visual probe and CSV face labels count from one. A display slice never crops an export.

@@ -13,10 +13,11 @@
 - Delivered bonded 3D thermoelastic bricks on aligned sections with end loads, thermal expansion, six stress components, von Mises stress, yield utilization, amplified deformation and VTU vectors.
 - Delivered one-parameter batch studies, mesh and time comparisons, peak temperature screening, selection of the lightest passing sample, separate cases, undo and redo and a browser print report.
 - Delivered 3D sketch extrusion with independent width and height, depth, named end faces, solid measurements, selectable face normals, layered wedge meshes and DXF, STL and VTU exports.
+- Delivered steady heat flow through custom extrusions, optional uniform side convection and generation, layer inspection, face powers and SI field exports.
 
 ## Next increment
 
-Add steady heat conduction on extruded wedge meshes. Start with constant conductivity, fixed end temperatures and insulated sides. Check a linear temperature field, equal and opposite end powers and mesh refinement before exposing the analysis. Preserve the geometry case and its face names.
+Support different materials along the depth of a custom extrusion. Split at a layer boundary, assign a conductivity to each section and verify interface temperatures, flux continuity and total resistance against a two-material slab.
 
 ## Remaining work by discipline
 

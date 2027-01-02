@@ -1,0 +1,37 @@
+{
+  "schema_version": "1",
+  "solver": "wedgeheat",
+  "version": "1.0.0",
+  "units": "SI",
+  "inputs": {
+    "vertices": [
+      {
+        "x": 0.0,
+        "y": 0.0
+      },
+      {
+        "x": 0.1,
+        "y": 0.0
+      },
+      {
+        "x": 0.1,
+        "y": 0.1
+      },
+      {
+        "x": 0.0,
+        "y": 0.1
+      }
+    ],
+    "levels": 3,
+    "depth": 0.1,
+    "layers": 16,
+    "base_name": "Base",
+    "cap_name": "Cap",
+    "conductivity": 10.0,
+    "generation": 0.0,
+    "base_temperature": 360.0,
+    "cap_temperature": 360.0,
+    "side_h": 200.0,
+    "ambient": 300.0
+  }
+}

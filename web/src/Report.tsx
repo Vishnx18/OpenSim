@@ -28,6 +28,7 @@ export function Report({
     };
   }, []);
   if (!printing) return null;
+  const wedge = run.result.mesh?.extrusion?.heat;
   return (
     <article className="paper">
       <h2>OpenSim · {name}</h2>
@@ -59,15 +60,27 @@ export function Report({
                 <th>Area (m²)</th>
                 <th>Centroid (m)</th>
                 <th>Outward normal</th>
+                {wedge && (
+                  <>
+                    <th>Mean (K)</th>
+                    <th>Outward (W)</th>
+                  </>
+                )}
               </tr>
             </thead>
             <tbody>
-              {run.result.mesh.extrusion.faces.map((f) => (
+              {run.result.mesh.extrusion.faces.map((f, i) => (
                 <tr key={f.name}>
                   <th>{f.name}</th>
                   <td>{fmt(f.area, 8)}</td>
                   <td>{f.center.map((v) => fmt(v)).join(", ")}</td>
                   <td>{f.normal.map((v) => fmt(v)).join(", ")}</td>
+                  {wedge && (
+                    <>
+                      <td>{fmt(wedge.face_mean[i], 8)}</td>
+                      <td>{fmt(wedge.outward[i], 8)}</td>
+                    </>
+                  )}
                 </tr>
               ))}
             </tbody>

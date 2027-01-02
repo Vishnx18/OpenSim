@@ -66,7 +66,7 @@ def _wedges(grid: TriangleMesh, solid: Extrusion) -> meshio.Mesh:
     points = np.column_stack((np.tile(xy, (layers + 1, 1)), np.repeat(z, n)))
     bottom = triangles[None, :, :] + n * np.arange(layers)[:, None, None]
     cells = np.concatenate((bottom, bottom + n), axis=2).reshape((-1, 6))
-    return meshio.Mesh(
+    output = meshio.Mesh(
         points,
         [("wedge", cells)],
         cell_data={
@@ -79,6 +79,10 @@ def _wedges(grid: TriangleMesh, solid: Extrusion) -> meshio.Mesh:
             "end_face": np.repeat(np.where(z == 0, 1, np.where(z == solid.depth, 2, 0)), n)
         },
     )
+    if solid.heat:
+        output.point_data["temperature_K"] = np.asarray(solid.heat.temperature)
+        output.cell_data["heat_flux_W_m2"] = [np.asarray(solid.heat.flux)]
+    return output
 
 
 def encode(case: Case, result: Result) -> bytes:

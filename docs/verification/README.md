@@ -1,5 +1,9 @@
 # Local verification record · 0.1.0a1
 
+## Thermal extrusions
+
+The [numerical report](wedge-heat-checks.md) covers 97 comparisons across 23 tools. It includes insulated and heated prisms, a Robin boundary series, depth and profile refinement, browser inspection, exports and [raw measurements](wedge-heat-measurements.txt).
+
 ## Dimensioned solids
 
 See [90 comparisons across 22 tools](extrusion-checks.md) and [raw results](extrusion-measurements.txt). The extrusion checks cover both outline directions, a translated triangle, a concave bracket, side normals, volume mesh connectivity, geometry exports and reopening cases.

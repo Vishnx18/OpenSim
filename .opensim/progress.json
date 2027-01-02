@@ -1,6 +1,6 @@
 {
   "version": "0.1.0a1",
-  "milestone": "Dimensioned sketch extrusion with named faces, solid measurements and layered wedge meshes",
+  "milestone": "Steady 3D heat on custom extruded solids with optional side cooling, volumetric generation and layer inspection",
   "publication": "GitHub source repository, unreleased alpha",
   "repository": {
     "url": "https://github.com/Vishnx18/OpenSim",
@@ -47,7 +47,9 @@
     "Added one-way steady thermoelasticity, 3D solid end loads, three supports, yield utilization, nodal displacement, adjustable deformation and VTU vectors.",
     "Added sequential design studies, mesh and time refinement, temperature screening, CSV comparisons, input undo and redo and printable reports.",
     "Added extrude as a separate geometry tool with adjustable width, height and depth. Polygon and heat sketches start separate solids with their existing depth and refinement.",
-    "Added a selectable face inspector, area normals, centroid measurements and mesh quality checks. Verified DXF, STL, CSV, saved SI cases and layered wedge VTU exports."
+    "Added a selectable face inspector, area normals, centroid measurements and mesh quality checks. Verified DXF, STL, CSV, saved SI cases and layered wedge VTU exports.",
+    "Added wedgeheat with signed end reactions, profile and layer means, integrated side losses, independent residual checks and SI exports.",
+    "Added five editable examples, separate conversion from a solid, layer slicing, an interactive wedge probe, temperature and heat flux fields, whole-face powers and print output."
   ],
   "commands": [
     {
@@ -285,16 +287,32 @@
     {
       "command": "python dev.py run",
       "result": "Served web assets and source digests matched. All 22 defaults and 18 additional cases passed on loopback."
+    },
+    {
+      "command": "python dev.py verify",
+      "result": "605 passed on CPython 3.14.11 Linux x86-64 including 59 Chromium tests."
+    },
+    {
+      "command": "python dev.py bench",
+      "result": "97 checks passed across 23 tools. See docs/verification/wedge-heat-checks.md and docs/verification/wedge-heat-measurements.txt."
+    },
+    {
+      "command": "python dev.py run",
+      "result": "Verified matching source and served assets. All 23 defaults and 22 additional cases passed on loopback."
+    },
+    {
+      "command": "python -m mypy --platform win32 opensim_core tests benchmarks dev.py start.py scripts",
+      "result": "Passed on 56 Python files."
     }
   ],
   "tests": {
-    "pytest": 494,
-    "vitest": 23,
-    "playwright": 55,
+    "pytest": 521,
+    "vitest": 25,
+    "playwright": 59,
     "failed": 0,
     "skipped": 0,
     "other": "Ruff, mypy, Bandit, ESLint, Prettier, TypeScript, Vite passed",
-    "live_references": 90
+    "live_references": 97
   },
   "limitations": [
     "Hosted checks cover Windows Server, macOS and Ubuntu. Windows 11 client and Windows ARM64 execution pending.",
@@ -302,8 +320,8 @@
     "Educational assumptions, no professional validation",
     "Provisional name conflict, OSV unreachable, Starlette TestClient deprecation",
     "Thin rectangular linear plane stress, mesh-dependent clamp corners. VTU round trips tested without the ParaView GUI.",
-    "One simple profile without holes, 32,768 wedges maximum. Extrusions support geometry and mesh inspection only. CAD import, wedge field solvers and third-party GUI verification remain pending.",
-    "Sketch accepts one polygon without holes. Extrusion depth is a view setting. CAD import, arbitrary solid mechanics and third-party GUI validation remain pending.",
+    "One simple extrusion without holes, 32,768 wedges maximum. Steady wedge heat assumes one material, fixed end temperatures and a uniform film on all sides. No wedge stress solver or transient extrusion analysis.",
+    "Sketch accepts one polygon without holes. Depth is a view setting in the 2D mesh preview and a saved input in a solid case. CAD import, arbitrary solid mechanics and third-party GUI validation remain pending.",
     "Volume models join 1–8 aligned sections in a common envelope. 4 × 4 profiles, one uniform thermal resistance per join, ideal DC contact and constant illustrative properties. Earlier tools have spatial views of their original equations.",
     "Use separate section STLs or full VTU when joints have non-manifold surfaces. Surface checks do not guarantee printability.",
     "Firefox download blocked by HTTP 403. Browser tests used Chromium.",
@@ -321,7 +339,7 @@
     "independent verification and dependency review",
     "phase 4 research roadmap"
   ],
-  "next": "Solve steady heat conduction on extruded wedges. Verify linear temperature and equal and opposite end powers with insulated sides before exposing the analysis.",
+  "next": "Support different materials along the depth of a custom extrusion. Split at a layer boundary, assign a conductivity to each section and verify interface temperatures, flux continuity and total resistance against a two-material slab.",
   "resume": ".venv/bin/python dev.py verify",
   "windows11": {
     "target": "Windows 11 x64, CPython 3.14, Node 24",
@@ -346,7 +364,8 @@
       "Hashed 27 locked runtime wheels each for Windows x64 and ARM64. Checked the packaged Windows launcher on windows-latest in run 53107118645. The heated build passed mypy --platform win32 on 47 files.",
       "DC heating passed Windows-targeted type checking on 48 Python files. The hosted Windows job uses Windows Server.",
       "The transient and structural study build passed mypy --platform win32 on 52 files.",
-      "The extrusion build passed mypy --platform win32 on 54 Python files."
+      "The extrusion build passed mypy --platform win32 on 54 Python files.",
+      "The thermal extrusion build passed Windows-targeted type checking on 56 Python files."
     ],
     "resume": "py -3.14 scripts/check_windows11.py",
     "output": "windows11-test.log",
@@ -371,6 +390,6 @@
     "check": "python3.14 start.py --check",
     "locked_runtime_wheels_per_target": 27,
     "verification": "docs/verification/workspace-review.md",
-    "numerical_verification": "docs/verification/extrusion-checks.md"
+    "numerical_verification": "docs/verification/wedge-heat-checks.md"
   }
 }

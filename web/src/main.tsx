@@ -1,4 +1,4 @@
-import { Dimensions } from "./Extrusion";
+import { Dimensions, HeatExamples } from "./Extrusion";
 import { Report } from "./Report";
 import { Studies } from "./Studies";
 import stressDemo from "../../docs/cases/bridge-stress.json";
@@ -346,6 +346,7 @@ function App({ solvers, initial }: { solvers: Solver[]; initial: Saved }) {
     if (next.run) void save(next).catch(() => warn("Could not save new name."));
   }
   const launch = { solvers, start: open };
+  const prismCase = s.id === "extrude" || s.id === "wedgeheat";
   const assemblies = solvers.filter((t) => t.fields.parts);
   function build(next: Solver, keep: boolean) {
     if (
@@ -567,6 +568,21 @@ function App({ solvers, initial }: { solvers: Solver[]; initial: Saved }) {
               <Layers />
               {s.name}
             </div>
+            {s.id === "wedgeheat" && (
+              <HeatExamples
+                start={(name, inputs) =>
+                  open(
+                    fresh(name, {
+                      schema_version: "1",
+                      version: s.version,
+                      solver: s.id,
+                      units: "SI",
+                      inputs,
+                    }),
+                  )
+                }
+              />
+            )}
             {s.id === "elastic" && (
               <label className="loads">
                 Load preset
@@ -775,8 +791,27 @@ function App({ solvers, initial }: { solvers: Solver[]; initial: Saved }) {
         ) : isVertices(data.vertices) ? (
           <>
             <div className="center">
-              {s.id === "extrude" && (
+              {s.id === "extrude" && run && (
+                <button
+                  className="outline heatTransfer"
+                  disabled={busy}
+                  onClick={() => {
+                    const thermal = solvers.find((t) => t.id === "wedgeheat")!;
+                    const item = makeCase(
+                      thermal,
+                      { ...form(thermal), ...data },
+                      run.case.inputs,
+                    );
+                    open(fresh("Heat · " + current.name, item));
+                  }}
+                >
+                  <Thermometer />
+                  Apply 3D heat
+                </button>
+              )}
+              {prismCase && (
                 <Dimensions
+                  thermal={s.id === "wedgeheat"}
                   key={JSON.stringify(data.vertices)}
                   vertices={data.vertices}
                   busy={busy}
@@ -808,9 +843,11 @@ function App({ solvers, initial }: { solvers: Solver[]; initial: Saved }) {
               )}
               <Spatial
                 run={run}
-                key={s.id === "extrude" && run ? run.fingerprint : current.id}
+                key={
+                  prismCase && run ? current.id + run.fingerprint : current.id
+                }
                 extrude={
-                  s.id === "extrude" || busy
+                  prismCase || busy
                     ? undefined
                     : (previewDepth) => {
                         const target = solvers.find((t) => t.id === "extrude")!;
@@ -850,7 +887,7 @@ function App({ solvers, initial }: { solvers: Solver[]; initial: Saved }) {
                   <Layers />
                   {s.id === "extrude"
                     ? "Solid geometry"
-                    : s.id === "thermal2d"
+                    : s.id === "thermal2d" || s.id === "wedgeheat"
                       ? "Heat flow"
                       : "Mesh results"}
                 </header>
@@ -860,7 +897,7 @@ function App({ solvers, initial }: { solvers: Solver[]; initial: Saved }) {
                       ? "Checking the mesh…"
                       : s.id === "extrude"
                         ? "Build solid to update the 3D view, face measurements and wedge mesh."
-                        : s.id === "thermal2d"
+                        : s.id === "thermal2d" || s.id === "wedgeheat"
                           ? "Run the simulation to update temperatures and heat flux."
                           : "Generate the mesh to check the outline and view element quality.")}
                 </p>

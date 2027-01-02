@@ -32,9 +32,15 @@ export function Inputs({
   edit: (v: Data) => void;
 }) {
   const fields = Object.entries(s.fields);
+  const priority =
+    s.id === "wedgeheat"
+      ? ["Fixed temperatures", "Thermal material", "Side cooling"]
+      : ["Time study"];
+  const order = (group: string) =>
+    priority.includes(group) ? priority.indexOf(group) : priority.length;
   return [...new Set(fields.map(([, f]) => f.group))]
     .filter((g) => (only ? g === only : g !== "Edge conditions"))
-    .sort((a, b) => Number(b === "Time study") - Number(a === "Time study"))
+    .sort((a, b) => order(a) - order(b))
     .map((group) => (
       <fieldset key={group}>
         <legend>{group}</legend>
@@ -267,7 +273,14 @@ export function Inputs({
               : `Required · ${low} to ${high} · Default ${display(Number(f.example), f.unit) / scale} ${unit}`;
             return (
               <label key={k} title={help}>
-                <span>{title}</span>
+                <span>
+                  {title}
+                  {k === "base_temperature"
+                    ? " · " + String(data.base_name)
+                    : k === "cap_temperature"
+                      ? " · " + String(data.cap_name)
+                      : ""}
+                </span>
                 {f.enum ? (
                   <select
                     aria-label={title}
@@ -294,6 +307,18 @@ export function Inputs({
                   </div>
                 )}
                 <small>{help}</small>
+                {k === "side_h" && (
+                  <small>
+                    0 insulates every side. A positive film coefficient
+                    exchanges heat with the ambient air.
+                  </small>
+                )}
+                {s.id === "wedgeheat" && k === "generation" && (
+                  <small>
+                    Uniform heat per unit volume. Use at least two layers for
+                    internal heating or side cooling.
+                  </small>
+                )}
               </label>
             );
           })}

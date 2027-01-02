@@ -20,7 +20,16 @@ export type Boundary = {
   h?: number | string;
   value: number | string;
 };
+export type WedgeHeat = {
+  temperature: number[];
+  flux: [number, number, number][];
+  plane_mean: number[];
+  through: number[];
+  face_mean: number[];
+  outward: number[];
+};
 export type Extrusion = {
+  heat?: WedgeHeat | null;
   depth: number;
   layers: number;
   aspect: number[];
@@ -739,6 +748,52 @@ export function csv(run: Run) {
     const { points, triangles, areas, quality, thermal, extrusion } =
       run.result.mesh;
     if (extrusion) {
+      const heat = extrusion.heat;
+      if (heat) {
+        const dz = extrusion.depth / extrusion.layers;
+        const row = (
+          label: string,
+          key: string,
+          unit: string,
+          value: number,
+          z?: number,
+        ) => {
+          rows.push([
+            ...base,
+            label,
+            key,
+            unit,
+            String(value),
+            z === undefined ? "" : String(z),
+            z === undefined ? "" : "m",
+          ]);
+        };
+        heat.plane_mean.forEach((value, j) =>
+          row("Depth profile", "Plane mean", "K", value, j * dz),
+        );
+        heat.through.forEach((value, j) =>
+          row("Depth profile", "Power along +Z", "W", value, (j + 0.5) * dz),
+        );
+        heat.temperature.forEach((t, i) =>
+          row(
+            "volume node " + i,
+            "Temperature",
+            "K",
+            t,
+            Math.floor(i / points.length) * dz,
+          ),
+        );
+        heat.flux.forEach((v, i) => {
+          const z = (Math.floor(i / triangles.length) + 0.5) * dz;
+          v.forEach((q, j) =>
+            row("wedge " + i, "Heat flux " + "XYZ"[j], "W/m²", q, z),
+          );
+        });
+        heat.outward.forEach((v, i) => {
+          row("face " + (i + 1), "Outward power", "W", v);
+          row("face " + (i + 1), "Mean temperature", "K", heat.face_mean[i]);
+        });
+      }
       extrusion.faces.forEach((face, i) => {
         const label = "face " + (i + 1);
         rows.push(

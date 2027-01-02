@@ -94,3 +94,9 @@
 2. Generate upright wedges and outward faces. Check their area, signed volume and centroid independently. Bound work, flag slender elements and reject invalid outlines.
 3. Show selectable faces, dimensions and mesh quality. Round-trip the case, DXF, STL, VTU and CSV through the actual UI.
 4. Verify fresh reference cases, the full workspace and the portable Python 3.14 application before delivery.
+
+## Heat flow through a custom extrusion
+1. Extend the validated prism geometry in a separate steady thermal case with constant conductivity, fixed end temperatures and insulated sides. Support uniform generation and optional convection on the sides.
+2. Verify the linear field, signed end powers, source balance, convection and refinement before registration. Reject unresolved or invalid states.
+3. Show temperature and flux through successive layers, inspect boundary powers and export complete nodal and cell data. Preserve the original solid and end names.
+4. Check browser workflows, package a clean checkout and verify the GitHub platform matrix.

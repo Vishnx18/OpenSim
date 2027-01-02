@@ -31,3 +31,5 @@ Added cell-level Joule losses and per-section watts to 3D DC conduction. Heat fl
 Added 3D heat histories with editable power and voltage stages, time playback and full CSV export. Expanded the materials catalog to 14 metals. Added optional bonded 3D linear thermoelasticity for steady cases, editable end loads and supports, von Mises and stress fields, displacement scaling and nodal VTU output. Added five example cases, design sweeps, mass-based cost estimates, print reports and undo and redo for inputs.
 
 Added a separate sketch extrusion tool with dimension controls, editable end names, selectable faces and a layered wedge mesh. The 2D sketch and thermal panel can start a new solid. Export a saved SI case, DXF profile, closed STL, 3D VTU, CSV measurements or a printable report.
+
+Added steady 3D heat flow to custom extrusions. Start a separate case from a solid or choose one of five examples. Inspect temperature, flux vectors, boundary powers, interior slices and a depth profile. Added SI field exports, printed face results and analytical checks for insulation, uniform heating and convection.

@@ -60,6 +60,7 @@ export const iconFor = (id: string) =>
     network: <Network />,
     mesh: <Pentagon />,
     extrude: <Box />,
+    wedgeheat: <Flame />,
     thermal2d: <Flame />,
     fin: <Fan />,
     insulation: <Cylinder />,
@@ -147,6 +148,13 @@ export function Guide() {
         depth, layers and end names in Model setup, then choose Build solid.
         Click a face or use Inspect face. DXF saves the planar outline, STL
         saves the exterior and VTU saves the layered wedge mesh.
+      </p>
+      <p>
+        On a solid, choose Apply 3D heat to start a separate case. Enter the two
+        fixed temperatures and the conductivity. Set the side film coefficient
+        to zero for insulated edges. Use Slice depth to see the interior and
+        Inspect face for full boundary powers. Positive means heat leaves the
+        part.
       </p>
       <p>
         For heat flow, set a contact resistance between sections. Zero means

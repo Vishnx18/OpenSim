@@ -1,0 +1,33 @@
+{
+  "schema_version": "1",
+  "solver": "wedgeheat",
+  "version": "1.0.0",
+  "units": "SI",
+  "inputs": {
+    "vertices": [
+      {
+        "x": -0.06,
+        "y": -0.04
+      },
+      {
+        "x": 0.06,
+        "y": -0.04
+      },
+      {
+        "x": -0.06,
+        "y": 0.05
+      }
+    ],
+    "levels": 2,
+    "depth": 0.015,
+    "layers": 10,
+    "base_name": "Mount",
+    "cap_name": "Outer",
+    "conductivity": 10.0,
+    "generation": 8000000.0,
+    "base_temperature": 293.15,
+    "cap_temperature": 293.15,
+    "side_h": 0.0,
+    "ambient": 293.15
+  }
+}

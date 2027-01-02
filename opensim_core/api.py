@@ -42,6 +42,7 @@ from . import (
     transient,
     vibration,
     vtu,
+    wedge_heat,
 )
 from .sdk import Case, Context, Evidence, Result, Solver, Strict
 
@@ -78,6 +79,7 @@ registry: dict[str, Solver[Any]] = {
         round_stress.vessel,
         round_stress.disk,
         annular_flow.plugin,
+        wedge_heat.plugin,
     )
 }
 slots = BoundedSemaphore(2)
@@ -232,7 +234,7 @@ def calculate(case: Case) -> Run:
             "scipy": scipy.__version__,
             **(
                 {"shapely": shapely.__version__, "geos": shapely.geos_version_string}
-                if case.solver in {"mesh", "thermal2d", "extrude"}
+                if case.solver in {"mesh", "thermal2d", "extrude", "wedgeheat"}
                 else {}
             ),
             **({"networkx": nx.__version__} if case.solver == "network" else {}),
@@ -270,7 +272,7 @@ def verified_export(case: Case) -> Run:
 
 
 def export_outline(case: Case) -> Response:
-    if case.solver not in {"mesh", "thermal2d", "extrude"}:
+    if case.solver not in {"mesh", "thermal2d", "extrude", "wedgeheat"}:
         raise HTTPException(422, "DXF requires a polygon mesh case.")
     run = verified_export(case)
     from ezdxf import units
@@ -309,6 +311,7 @@ def export_fields(case: Case) -> Response:
         "elastic",
         "mesh",
         "extrude",
+        "wedgeheat",
         "thermal2d",
         "thermal3d",
         "electric3d",

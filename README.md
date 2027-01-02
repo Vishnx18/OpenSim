@@ -2,6 +2,25 @@
 
 **0.1.0a1 · unreleased · provisional name.** Build a model in your browser, run a numerical or analytical calculation locally, inspect its assumptions and export the case or the entire run. No account, paid services, cloud computation or telemetry. Designed for teaching and exploration. Engineering decisions require independent review.
 
+## Simulate heat through a custom solid
+
+Open **Examples → Heat through a solid**. The [bracket](examples/wedgeheat.json) starts at 100 °C on the base and 20 °C on the cap. Choose **Midplane** to cut the model at 30 mm. With insulated sides the slice reads **60 °C** and **622.933 W** flows toward the cap. Change either end temperature or the conductivity and choose **Run simulation**.
+
+Use **Heat examples** under Model setup to open another editable case. Each choice preserves your current case.
+
+| Example | What to check |
+| --- | --- |
+| [Cooled U-channel](docs/cases/cooled-channel-solid.json) | 432 W of internal heating plus 485.477 W from the base supply 146.139 W to the cap and 771.338 W to the sides. |
+| [Heated gusset](docs/cases/heated-gusset.json) | With both ends at 20 °C, the middle reaches 42.5 °C. Each end removes 324 W. |
+| [Reverse flow I-beam](docs/cases/beam-heat.json) | The hot cap supplies 54 W. The Z component of heat flux is negative. |
+| [Side-cooled cube](docs/cases/cooled-cube.json) | Cool all four sides. Compare the slice mean with the [analytical solution](docs/verification/wedge-heat-checks.md). |
+
+![A cooled U-channel cut at 60 mm with its temperature field, depth profile and boundary powers](docs/wedge-heat.png)
+
+Choose a field and drag **Slice depth**. Click the exposed surface to read a wedge's mean temperature and XYZ flux. **Inspect face** always describes a whole exterior face. Negative outward power means heat enters the part. Through power is measured along +Z at the centre of the last visible layer. The temperature scale uses the full model. The complete mesh and fields remain available through **Export → ParaView VTU** and **Results CSV**.
+
+This steady model uses one material, fixed end temperatures and one film coefficient shared by all sides. Zero insulates the sides. Internal heat is in W/m³. Use at least two layers for generation or convection, then refine the outline and depth to check convergence. See the [theory](docs/theory.md#steady-heat-flow-through-an-extrusion) and [file format](docs/api.md#steady-extrusion-heat).
+
 ## Build a solid from a sketch
 
 Choose **3D builder → Sketch extrusion** or **Examples → Extruded bracket**. This opens a separate geometry case. Select **Edit outline** and drag vertices or enter their coordinates in millimetres. To resize the entire sketch, enter the width and height and choose **Apply size**. The lower-left corner of its bounding box stays fixed.
@@ -10,7 +29,7 @@ Enter **Extrusion depth**, choose the number of layers, name the base and cap, t
 
 ![An L-shaped sketch extruded 60 mm with the cap selected](docs/extrusion.png)
 
-Use **STL · mm** for the closed exterior, **DXF outline** for the profile, **ParaView VTU** for volume elements in metres and **Case JSON** to edit the design later. The CSV and print report include face measurements. Extrusions support geometry and mesh inspection. The heat and structural assembly tools still require aligned sections.
+Use **STL · mm** for the closed exterior, **DXF outline** for the profile, **ParaView VTU** for volume elements in metres and **Case JSON** to edit the design later. The CSV and print report include face measurements. Choose **Apply 3D heat** to solve for temperature in a separate case that retains the outline, face names, depth and layers. The original geometry remains available in the case library.
 
 Try the [reversed U-channel](docs/cases/extrude-channel.json), [offset triangular gusset](docs/cases/extrude-gusset.json) or [I-beam](docs/cases/extrude-beam.json) through **Case library → Import case**. The beam illustrates quality warnings on thin webs. See the [reference values and mesh checks](docs/verification/extrusion-checks.md).
 
@@ -94,7 +113,7 @@ Each join has one uniform area-specific resistance between 0 and 1 m²·K/W. Spl
 
 [Two-block case](docs/cases/contact.json) · [Numerical checks](docs/verification/contact-checks.md) · [Equations and limitations](docs/theory.md)
 
-## Explore the 22 tools
+## Explore the 23 tools
 
 Choose **Examples** and search by model, solver, method or discipline. The six circular models link the section view, profile chart and 3D view. Move the station slider to inspect a value. Try selecting a second field, then rotate the part and toggle **Cutaway**. **STL · mm** exports the complete part at its specified dimensions. The annular flow example exports the fluid region.
 
@@ -143,7 +162,7 @@ Choose **3D builder**. The example joins a 120 mm copper block to a 120 mm alumi
 
 Each section STL has closed ends and keeps its position in the assembly. Use individual sections when joining an I-beam to a tube, channel or angle. Those combinations have edges where four surface triangles meet. OpenSim checks STL geometry before download and explains any blocked export. The volume calculations and full VTU export remain available. See the [QA report](docs/verification/desktop-checks.md).
 
-The 3D models accept 1–8 aligned prismatic sections with a common rectangular envelope. The ten earlier physics examples have interactive **3D view** controls. Their original dimensional assumptions remain in effect. The sketch tool can extrude an outline to STL. Freeform CAD import, assembly motion and arbitrary volumetric elasticity remain outside this version.
+The 3D assembly models accept 1–8 aligned prismatic sections with a common rectangular envelope. The ten earlier physics examples have interactive **3D view** controls. Their original dimensional assumptions remain in effect. The sketch tool can extrude an outline to STL. Freeform CAD import, assembly motion and arbitrary volumetric elasticity remain outside this version.
 
 ## Portable ZIP · Windows, macOS and Linux
 

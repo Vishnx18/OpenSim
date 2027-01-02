@@ -2568,3 +2568,61 @@ dialog.alloys {
     padding: 12px;
   }
 }
+
+.wedgeStudy {
+  border-block: 1px solid #dbe6ed;
+  padding: 12px 16px;
+  color: #52667b;
+  font-size: 12px;
+}
+.sliceControls,
+.depthPlot,
+.depthPlot > div > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.sliceControls input {
+  flex: 1;
+  min-width: 85px;
+  width: 100px;
+  accent-color: #087e78;
+}
+.sliceControls button {
+  padding: 5px 9px;
+  font-size: 12px;
+  border: 1px solid #c5d6de;
+  border-radius: 6px;
+  color: #165569;
+  background: white;
+}
+.sliceControls button:hover {
+  background: #e4f5f3;
+}
+.depthPlot {
+  margin-top: 14px;
+  justify-content: space-between;
+  gap: 18px;
+}
+.depthPlot > div {
+  flex: 1 1 200px;
+  max-width: 360px;
+}
+.depthPlot svg {
+  display: block;
+  width: 100%;
+}
+.depthPlot > div > div {
+  justify-content: space-between;
+  font-size: 11px;
+}
+.depthPlot b {
+  display: block;
+  color: #123355;
+  font-size: 16px;
+  margin-block: 4px;
+}
+.wedgeStudy .cellReadout {
+  margin: 10px 0 0;
+}

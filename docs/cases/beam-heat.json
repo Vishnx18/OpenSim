@@ -1,0 +1,69 @@
+{
+  "schema_version": "1",
+  "solver": "wedgeheat",
+  "version": "1.0.0",
+  "units": "SI",
+  "inputs": {
+    "vertices": [
+      {
+        "x": -0.06,
+        "y": 0.0
+      },
+      {
+        "x": 0.06,
+        "y": 0.0
+      },
+      {
+        "x": 0.06,
+        "y": 0.015
+      },
+      {
+        "x": 0.008,
+        "y": 0.015
+      },
+      {
+        "x": 0.008,
+        "y": 0.165
+      },
+      {
+        "x": 0.06,
+        "y": 0.165
+      },
+      {
+        "x": 0.06,
+        "y": 0.18
+      },
+      {
+        "x": -0.06,
+        "y": 0.18
+      },
+      {
+        "x": -0.06,
+        "y": 0.165
+      },
+      {
+        "x": -0.008,
+        "y": 0.165
+      },
+      {
+        "x": -0.008,
+        "y": 0.015
+      },
+      {
+        "x": -0.06,
+        "y": 0.015
+      }
+    ],
+    "levels": 2,
+    "depth": 0.3,
+    "layers": 12,
+    "base_name": "Support",
+    "cap_name": "Loaded end",
+    "conductivity": 45.0,
+    "generation": 0.0,
+    "base_temperature": 293.15,
+    "cap_temperature": 353.15,
+    "side_h": 0.0,
+    "ambient": 293.15
+  }
+}

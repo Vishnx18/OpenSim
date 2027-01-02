@@ -1,12 +1,56 @@
 import { useState } from "react";
 import { Ruler, Scan } from "lucide-react";
-import { fmt, type Extrusion, type Vertex } from "./data";
+import { fmt, type Extrusion, type Vertex, type Data } from "./data";
+import bracket from "../../examples/wedgeheat.json";
+import channel from "../../docs/cases/cooled-channel-solid.json";
+import gusset from "../../docs/cases/heated-gusset.json";
+import beam from "../../docs/cases/beam-heat.json";
+import cube from "../../docs/cases/cooled-cube.json";
+
+const cases = [
+  { name: "Insulated bracket", inputs: bracket.inputs },
+  { name: "Cooled U-channel", inputs: channel.inputs },
+  { name: "Heated gusset", inputs: gusset.inputs },
+  { name: "Reverse flow I-beam", inputs: beam.inputs },
+  { name: "Side-cooled cube", inputs: cube.inputs },
+];
+
+export function HeatExamples({
+  start,
+}: {
+  start: (name: string, inputs: Data) => void;
+}) {
+  return (
+    <label className="loads">
+      Heat examples
+      <select
+        aria-label="Heat examples"
+        value=""
+        onChange={(e) => {
+          const example = cases[Number(e.target.value)];
+          start(example.name, example.inputs);
+        }}
+      >
+        <option value="" disabled>
+          Start a separate case…
+        </option>
+        {cases.map(({ name }, i) => (
+          <option key={name} value={i}>
+            {name}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
 
 export function Dimensions({
+  thermal = false,
   vertices,
   update,
   busy,
 }: {
+  thermal?: boolean;
   vertices: Vertex[];
   update: (v: Vertex[]) => void;
   busy: boolean;
@@ -85,7 +129,9 @@ export function Dimensions({
       </button>
       <small>
         {valid
-          ? "Resizes about minimum X and Y. Choose Build solid to recompute."
+          ? "Resizes about minimum X and Y. Choose " +
+            (thermal ? "Run simulation" : "Build solid") +
+            " to recompute."
           : "Enter a complete outline with positive width and height."}
       </small>
     </form>
@@ -119,6 +165,17 @@ export function FaceInspector({
         </select>
       </label>
       <div aria-live="polite" className="faceFacts">
+        {solid.heat && (
+          <>
+            <span>
+              Mean temperature{" "}
+              <b>{fmt(solid.heat.face_mean[id] - 273.15)} °C</b>
+            </span>
+            <span>
+              Outward power <b>{fmt(solid.heat.outward[id])} W</b>
+            </span>
+          </>
+        )}
         <span>
           Area <b>{fmt(face.area * 1e6, 8)} mm²</b>
         </span>

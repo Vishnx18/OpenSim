@@ -1,3 +1,5 @@
+import { heatedPrism, wedgeFields } from "./wedgeScene";
+import { WedgeStudy } from "./WedgeStudy";
 import { FaceInspector } from "./Extrusion";
 import { atStep, Timeline } from "./TimeStudy";
 import { isCircular, circularCurve, type Selection } from "./circular";
@@ -64,8 +66,12 @@ export default function Studio({
     assembly && isParts(assembly.data.parts) ? assembly.data.parts : undefined;
   const grid = run?.result.mesh;
   const solid = grid?.extrusion;
+  const heat = solid?.heat;
+  const [until, setPlane] = useState<number | null>(null);
+  const plane = Math.min(until ?? solid?.layers ?? 1, solid?.layers ?? 1);
   const [face, selectFace] = useState(1);
   const faceId = solid && face < solid.faces.length ? face : 1;
+  const highlight = heat ? -1 : faceId;
   const depth = solid
     ? solid.depth * 1000
     : grid?.thermal
@@ -96,7 +102,10 @@ export default function Studio({
   );
   const hotspot = focus && focus.volume === volume ? focus.cell : undefined;
   const peaks = useMemo(() => (volume ? sectionPeaks(volume) : []), [volume]);
-  const panelFields = useMemo(() => (grid ? triangleFields(grid) : []), [grid]);
+  const panelFields = useMemo(
+    () => (heat ? wedgeFields(heat) : grid ? triangleFields(grid) : []),
+    [grid, heat],
+  );
   const round = run && isCircular(run.case.solver) ? run : undefined;
   const fields = round
     ? round.result.curves.map((c) => ({ label: c.title }))
@@ -123,12 +132,16 @@ export default function Studio({
         hotspot,
         magnification,
       );
-    if (grid?.extrusion) return prism(grid, wire, faceId);
+    if (grid?.extrusion?.heat)
+      return heatedPrism(grid, plane, panelFields[index], wire);
+    if (grid?.extrusion) return prism(grid, wire, highlight);
     if (grid) return extrude(grid, depth / 1000, wire, index);
     return legacy(run!, step, index, wire);
   }, [
     round,
-    faceId,
+    highlight,
+    plane,
+    panelFields,
     open,
     parts,
     volume,
@@ -160,7 +173,13 @@ export default function Studio({
     <section className="card studio">
       <header>
         <Box />
-        {solid ? "3D extrusion" : parts ? "3D assembly" : "3D view"}
+        {heat
+          ? "3D heat flow"
+          : solid
+            ? "3D extrusion"
+            : parts
+              ? "3D assembly"
+              : "3D view"}
         <div className="push">
           {(volume || fields.length > 0) && (
             <select
@@ -219,11 +238,19 @@ export default function Studio({
       )}
       <Viewport
         object={model.object}
-        pick={(index) =>
-          solid ? selectFace(index) : inspect({ index, object: model.object })
-        }
+        pick={(index) => {
+          if (solid && heat) {
+            const stride = solid.faces.length + 1;
+            const id = index % stride;
+            if (id < solid.faces.length) selectFace(id);
+            inspect({
+              index: Math.floor(index / stride),
+              object: model.object,
+            });
+          } else if (solid) selectFace(index);
+          else inspect({ index, object: model.object });
+        }}
       />
-      {solid && <FaceInspector solid={solid} id={faceId} select={selectFace} />}
       {history && (
         <Timeline
           history={history}
@@ -304,6 +331,10 @@ export default function Studio({
           <b>{fmt(display(scale.max, scale.unit), 4)}</b>
         </div>
       )}
+      {grid && heat && (
+        <WedgeStudy grid={grid} plane={plane} slice={setPlane} cell={cell} />
+      )}
+      {solid && <FaceInspector solid={solid} id={faceId} select={selectFace} />}
       <div className="sceneOptions">
         {!!frames && (
           <label>

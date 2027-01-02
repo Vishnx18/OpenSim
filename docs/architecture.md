@@ -56,3 +56,7 @@ For the steady heat case, use an optional small-strain linear elastic analysis o
 ## Decision · Store extrusions as a separate geometry case
 
 The planar mesh preview has no saved depth. Keep its file contract and give the new extrude tool its own case. Share the validated polygon triangulation and keep layer count, depth, boundary chains and face properties with the mesh. Repeat the positive triangles in Z for a conforming wedge mesh. The viewer, CSV and VTU writer use the same ordering. Coordinates in the case are authoritative. Resizing changes them about the minimum X or Y without a second scale transform on reload. The existing solvers accept aligned blocks, so they cannot analyze these wedges. This increment adds no dependencies.
+
+## Decision · Solve the layered heat equation on the extrusion mesh
+
+Keep the existing geometry case immutable. The thermal solver reuses the validated triangle mesh and equal depth intervals as a tensor product of linear triangle and line bases. Applying a discrete sine transform along the depth direction diagonalizes both interior line matrices. Sparse solves then use the profile nodes only. No unbounded 3D factorization or new dependency is needed. This relies on constant material and side film coefficients through the depth. The solver computes face powers from boundary reactions and checks total generation against outward power. Case and VTU ordering match the geometry tool.
