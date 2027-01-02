@@ -1,0 +1,44 @@
+{
+  "schema_version": "1",
+  "solver": "layerheat",
+  "version": "1.0.0",
+  "units": "SI",
+  "inputs": {
+    "vertices": [
+      {
+        "x": 0,
+        "y": 0
+      },
+      {
+        "x": 0.24,
+        "y": 0
+      },
+      {
+        "x": 0.24,
+        "y": 0.08
+      },
+      {
+        "x": 0.1,
+        "y": 0.08
+      },
+      {
+        "x": 0.1,
+        "y": 0.18
+      },
+      {
+        "x": 0,
+        "y": 0.18
+      }
+    ],
+    "levels": 2,
+    "depth": 0.06,
+    "layers": 8,
+    "base_name": "Base",
+    "cap_name": "Cap",
+    "base_temperature": 373.15,
+    "cap_temperature": 293.15,
+    "split": 4,
+    "base_k": 400.0,
+    "cap_k": 50.0
+  }
+}

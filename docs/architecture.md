@@ -60,3 +60,7 @@ The planar mesh preview has no saved depth. Keep its file contract and give the 
 ## Decision · Solve the layered heat equation on the extrusion mesh
 
 Keep the existing geometry case immutable. The thermal solver reuses the validated triangle mesh and equal depth intervals as a tensor product of linear triangle and line bases. Applying a discrete sine transform along the depth direction diagonalizes both interior line matrices. Sparse solves then use the profile nodes only. No unbounded 3D factorization or new dependency is needed. This relies on constant material and side film coefficients through the depth. The solver computes face powers from boundary reactions and checks total generation against outward power. Case and VTU ordering match the geometry tool.
+
+## Two bonded sections
+
+The layerheat plugin reuses the validated extrusion geometry, layer-major fields, slice controls and export path. The insulated constant-area problem has an exact piecewise linear solution. Evaluate it at the existing planes and repeat the signed axial flux across each profile. Material presets populate numeric conductivities so saved inputs remain reproducible. No new dependencies or network services are involved.

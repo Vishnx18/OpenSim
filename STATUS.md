@@ -2,11 +2,11 @@
 
 ## Current milestone
 
-Open **Examples → Heat through a solid**, then choose a case in **Heat examples**. To study your own profile, open **3D builder → Sketch extrusion**, build a solid and choose **Apply 3D heat**. The new case keeps the end names and dimensions. The steady solver uses a single conductivity, two fixed end temperatures and optional uniform side convection and heat generation. See the [walkthrough](README.md#simulate-heat-through-a-custom-solid).
+Open **Examples → Copper and steel bracket** or use **Split into two materials** on a built extrusion. Each section has its own conductivity. The interface is perfectly bonded and sides are insulated.
 
-Linux x86-64 with CPython 3.14.11 passed 521 pytest, 25 Vitest and 59 Chromium tests. Windows-targeted type checking passed on 56 files. The [verification report](docs/verification/wedge-heat-checks.md) covers all 97 reference comparisons across 23 tools. See [raw measurements](docs/verification/wedge-heat-measurements.txt). The local service matched the checkout and passed 23 defaults and 22 additional cases.
+On Linux x86-64 with Python 3.14.11, 540 Python tests, 25 web unit tests and 60 Chromium tests passed. The live service passed 24 defaults and 22 additional cases. See the [100 numerical checks](docs/verification/layer-checks.md).
 
-[Platform checks](https://github.com/Vishnx18/OpenSim/actions) cover Windows Server, macOS and Ubuntu. The [geometry milestone](https://github.com/Vishnx18/OpenSim/actions/runs/53273546423) passed all four jobs. Windows 11 client testing remains open. See [remaining work](ROADMAP.md).
+[Platform checks](https://github.com/Vishnx18/OpenSim/actions) cover Windows Server, macOS and Ubuntu. The [single-material heat milestone](https://github.com/Vishnx18/OpenSim/actions/runs/53290869515) passed all four jobs. Windows 11 client testing remains open. See [remaining work](ROADMAP.md).
 
 Source updates go to [Vishnx18/OpenSim on GitHub](https://github.com/Vishnx18/OpenSim) on the `main` branch. The project is an unreleased alpha. The cloud setup draft remains separate from the source repository.
 
@@ -21,7 +21,7 @@ To package a local commit run `python scripts/bundle.py ../OpenSim.zip` with a f
 A clean export of the Git index without generated outputs passed setup and verification with Python 3.12 and Node 24 on Linux. The service ran and returned the documented sample quantities. 65 backend, 2 web unit and 5 Chromium tests passed. See [verification](docs/verification/README.md) and [.opensim/progress.json](.opensim/progress.json). Pre-commit used a writable temporary cache on this cloud machine. The dependency advisory fallback and Starlette warning are documented.
 
 ## Resume
-In the cloud checkout run `.venv/bin/python dev.py verify` then `.venv/bin/python dev.py run` if the server is stopped. Review ROADMAP.md and .opensim/progress.json. Support different materials along the depth of a custom extrusion. Split at a layer boundary, assign a conductivity to each section and verify interface temperatures, flux continuity and total resistance against a two-material slab.
+In the cloud checkout run `.venv/bin/python dev.py verify` then `.venv/bin/python dev.py run` if the server is stopped. Review ROADMAP.md and .opensim/progress.json. Add optional thermal contact resistance to the join and check the temperature jump against heat flux times area-specific resistance.
 
 Before public release, resolve the naming conflict, confirm a private reporting channel, repeat OSV and license checks, obtain independent numerical review and exercise other platforms and accessibility tools.
 

@@ -14,10 +14,11 @@
 - Delivered one-parameter batch studies, mesh and time comparisons, peak temperature screening, selection of the lightest passing sample, separate cases, undo and redo and a browser print report.
 - Delivered 3D sketch extrusion with independent width and height, depth, named end faces, solid measurements, selectable face normals, layered wedge meshes and DXF, STL and VTU exports.
 - Delivered steady heat flow through custom extrusions, optional uniform side convection and generation, layer inspection, face powers and SI field exports.
+- Delivered two-material extrusions with a movable join, metal presets, custom conductivities and a verified series solution.
 
 ## Next increment
 
-Support different materials along the depth of a custom extrusion. Split at a layer boundary, assign a conductivity to each section and verify interface temperatures, flux continuity and total resistance against a two-material slab.
+Add optional thermal contact resistance to the join and check the temperature jump against heat flux times area-specific resistance.
 
 ## Remaining work by discipline
 

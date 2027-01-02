@@ -61,6 +61,7 @@ export const iconFor = (id: string) =>
     mesh: <Pentagon />,
     extrude: <Box />,
     wedgeheat: <Flame />,
+    layerheat: <Flame />,
     thermal2d: <Flame />,
     fin: <Fan />,
     insulation: <Cylinder />,

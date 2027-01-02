@@ -161,3 +161,9 @@ Use [wedgeheat 1.0.0](../examples/wedgeheat.json). Supply the geometry inputs ab
 In result.mesh.extrusion.heat, temperature holds nodal kelvins by plane then profile node. Flux vectors in flux are in W/m² by layer then profile triangle, in XYZ order. For N layers, plane_mean contains N + 1 area means in K from base to cap. Through powers in through are N values in W along +Z at layer centres. The face_mean (K) and outward (W) arrays use the same order as faces. Negative power enters the solid. Face powers and centre powers are distinct quantities.
 
 VTU adds point data temperature_K and wedge cell data heat_flux_W_m2. CSV includes the full fields and the depth profile. For volume node, wedge and depth profile rows, the x column holds Z in metres. Node and wedge IDs in these CSV rows are zero-based. Divide by the profile node or triangle count to obtain the plane or layer index and use the remainder as the profile index. The visual probe and CSV face labels count from one. A display slice never crops an export.
+
+## Two-material extrusion
+
+The [layerheat case](../examples/layerheat.json) uses the extrusion schema with 2–32 layers. Set split to the number of base layers, from 1 through layers − 1. Both base_k and cap_k are in W/(m·K), from 0.01 to 5000. Both base_temperature and cap_temperature are in K, from 1 to 3000. Geometry limits apply unchanged.
+
+The heat object uses the same ordering as wedgeheat. It adds split and conductivity, one value per layer. The VTU cell arrays section and conductivity_W_mK identify the base (1) and cap (2) regions and their conductivities. CSV stores conductivity at each layer centre. STL remains the closed outer surface.

@@ -95,6 +95,8 @@ class WedgeHeat(Strict):
 
     temperature: list[float]
     flux: list[list[float]]
+    conductivity: list[float] | None = None
+    split: int | None = None
     plane_mean: list[float]
     through: list[float]
     face_mean: list[float]

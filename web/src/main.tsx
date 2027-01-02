@@ -137,6 +137,7 @@ function Results({ s, run }: { s: Solver; run: Run }) {
                     </>
                   ) : (s.id === "mesh" ||
                       s.id === "extrude" ||
+                      s.id === "layerheat" ||
                       s.id === "elastic" ||
                       !!run.result.volume?.structure ||
                       isCircular(s.id)) &&
@@ -346,7 +347,8 @@ function App({ solvers, initial }: { solvers: Solver[]; initial: Saved }) {
     if (next.run) void save(next).catch(() => warn("Could not save new name."));
   }
   const launch = { solvers, start: open };
-  const prismCase = s.id === "extrude" || s.id === "wedgeheat";
+  const heatedSolid = s.id === "layerheat" || s.id === "wedgeheat";
+  const prismCase = s.id === "extrude" || heatedSolid;
   const assemblies = solvers.filter((t) => t.fields.parts);
   function build(next: Solver, keep: boolean) {
     if (
@@ -809,9 +811,37 @@ function App({ solvers, initial }: { solvers: Solver[]; initial: Saved }) {
                   Apply 3D heat
                 </button>
               )}
+              {s.id === "extrude" && run && (
+                <button
+                  className="outline heatTransfer"
+                  disabled={busy}
+                  onClick={() => {
+                    const target = solvers.find((t) => t.id === "layerheat")!;
+                    const layers = Math.max(2, Number(data.layers));
+                    open(
+                      fresh(
+                        "Layered · " + current.name,
+                        makeCase(
+                          target,
+                          {
+                            ...form(target),
+                            ...data,
+                            layers,
+                            split: Math.floor(layers / 2),
+                          },
+                          run.case.inputs,
+                        ),
+                      ),
+                    );
+                  }}
+                >
+                  <Layers />
+                  Split into two materials
+                </button>
+              )}
               {prismCase && (
                 <Dimensions
-                  thermal={s.id === "wedgeheat"}
+                  thermal={heatedSolid}
                   key={JSON.stringify(data.vertices)}
                   vertices={data.vertices}
                   busy={busy}
@@ -887,7 +917,7 @@ function App({ solvers, initial }: { solvers: Solver[]; initial: Saved }) {
                   <Layers />
                   {s.id === "extrude"
                     ? "Solid geometry"
-                    : s.id === "thermal2d" || s.id === "wedgeheat"
+                    : s.id === "thermal2d" || heatedSolid
                       ? "Heat flow"
                       : "Mesh results"}
                 </header>
@@ -897,7 +927,7 @@ function App({ solvers, initial }: { solvers: Solver[]; initial: Saved }) {
                       ? "Checking the mesh…"
                       : s.id === "extrude"
                         ? "Build solid to update the 3D view, face measurements and wedge mesh."
-                        : s.id === "thermal2d" || s.id === "wedgeheat"
+                        : s.id === "thermal2d" || heatedSolid
                           ? "Run the simulation to update temperatures and heat flux."
                           : "Generate the mesh to check the outline and view element quality.")}
                 </p>

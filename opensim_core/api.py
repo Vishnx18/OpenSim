@@ -31,6 +31,7 @@ from . import (
     extrusion,
     forced,
     heat,
+    layer_heat,
     mesh,
     network,
     pipe,
@@ -80,6 +81,7 @@ registry: dict[str, Solver[Any]] = {
         round_stress.disk,
         annular_flow.plugin,
         wedge_heat.plugin,
+        layer_heat.plugin,
     )
 }
 slots = BoundedSemaphore(2)
@@ -234,7 +236,7 @@ def calculate(case: Case) -> Run:
             "scipy": scipy.__version__,
             **(
                 {"shapely": shapely.__version__, "geos": shapely.geos_version_string}
-                if case.solver in {"mesh", "thermal2d", "extrude", "wedgeheat"}
+                if case.solver in {"mesh", "thermal2d", "extrude", "wedgeheat", "layerheat"}
                 else {}
             ),
             **({"networkx": nx.__version__} if case.solver == "network" else {}),
@@ -272,7 +274,7 @@ def verified_export(case: Case) -> Run:
 
 
 def export_outline(case: Case) -> Response:
-    if case.solver not in {"mesh", "thermal2d", "extrude", "wedgeheat"}:
+    if case.solver not in {"mesh", "thermal2d", "extrude", "wedgeheat", "layerheat"}:
         raise HTTPException(422, "DXF requires a polygon mesh case.")
     run = verified_export(case)
     from ezdxf import units
@@ -312,6 +314,7 @@ def export_fields(case: Case) -> Response:
         "mesh",
         "extrude",
         "wedgeheat",
+        "layerheat",
         "thermal2d",
         "thermal3d",
         "electric3d",

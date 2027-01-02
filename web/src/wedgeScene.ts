@@ -10,6 +10,17 @@ export function wedgeFields(heat: WedgeHeat) {
       unit: "W/m²",
       values: heat.flux.map((q) => Math.hypot(...q)),
     },
+    ...(heat.conductivity
+      ? [
+          {
+            label: "Conductivity",
+            unit: "W/(m·K)",
+            values: heat.conductivity.flatMap((k) =>
+              Array<number>(heat.flux.length / heat.through.length).fill(k),
+            ),
+          },
+        ]
+      : []),
     ...["X", "Y", "Z"].map((axis, i) => ({
       label: "Heat flux " + axis,
       unit: "W/m²",
@@ -94,7 +105,9 @@ export function heatedPrism(
     note:
       (nodal
         ? "Colors show face means on the full nodal temperature scale."
-        : "Colors show the adjacent wedge’s mean heat flux.") +
+        : field.label === "Conductivity"
+          ? "Colors show the two section conductivities."
+          : "Colors show the adjacent wedge’s mean heat flux.") +
       " Select a surface to probe a wedge. Face totals and exports always use the full solid.",
   };
 }

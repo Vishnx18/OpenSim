@@ -33,3 +33,5 @@ Added 3D heat histories with editable power and voltage stages, time playback an
 Added a separate sketch extrusion tool with dimension controls, editable end names, selectable faces and a layered wedge mesh. The 2D sketch and thermal panel can start a new solid. Export a saved SI case, DXF profile, closed STL, 3D VTU, CSV measurements or a printable report.
 
 Added steady 3D heat flow to custom extrusions. Start a separate case from a solid or choose one of five examples. Inspect temperature, flux vectors, boundary powers, interior slices and a depth profile. Added SI field exports, printed face results and analytical checks for insulation, uniform heating and convection.
+
+Added two-material heat studies on custom extrusions with 14 metal presets, custom conductivity, an adjustable interface and layer data in CSV and VTU.

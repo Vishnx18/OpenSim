@@ -27,6 +27,7 @@ def test_catalog() -> None:
         "mesh",
         "extrude",
         "wedgeheat",
+        "layerheat",
         "thermal2d",
         "fin",
         "insulation",

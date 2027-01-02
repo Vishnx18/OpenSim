@@ -2,6 +2,18 @@
 
 **0.1.0a1 · unreleased · provisional name.** Build a model in your browser, run a numerical or analytical calculation locally, inspect its assumptions and export the case or the entire run. No account, paid services, cloud computation or telemetry. Designed for teaching and exploration. Engineering decisions require independent review.
 
+## Split a solid into two materials
+
+Open **Examples → Copper and steel bracket**. For your own outline, choose **3D builder → Sketch extrusion**, build the solid and select **Split into two materials**. This creates a separate study. A one-layer solid gets two layers so each section has positive thickness.
+
+1. Choose the base and cap materials from 14 illustrative metals or type a custom conductivity. The case saves the actual values in W/(m·K).
+2. Set **Depth layers** and **Join after layer**. For example, joining after layer 2 of 8 gives the base 25% of the depth and the cap 75%.
+3. Choose **Run simulation → Interface** to inspect the join. Switch the 3D field to **Conductivity** to see the two sections.
+
+In the [default bracket](examples/layerheat.json), 30 mm of copper followed by 30 mm of steel carries **3,460.74 W** from 100 °C to 20 °C. The interface reaches **91.11 °C**. Steel has one eighth the conductivity of copper, so its temperature drop is eight times larger.
+
+The model assumes perfect contact, insulated sides, a constant profile and no internal heat source. See the [checks](docs/verification/layer-checks.md). Use **Heat through a solid** for single-material side cooling and generation.
+
 ## Simulate heat through a custom solid
 
 Open **Examples → Heat through a solid**. The [bracket](examples/wedgeheat.json) starts at 100 °C on the base and 20 °C on the cap. Choose **Midplane** to cut the model at 30 mm. With insulated sides the slice reads **60 °C** and **622.933 W** flows toward the cap. Change either end temperature or the conductivity and choose **Run simulation**.
@@ -113,7 +125,7 @@ Each join has one uniform area-specific resistance between 0 and 1 m²·K/W. Spl
 
 [Two-block case](docs/cases/contact.json) · [Numerical checks](docs/verification/contact-checks.md) · [Equations and limitations](docs/theory.md)
 
-## Explore the 23 tools
+## Explore the 24 tools
 
 Choose **Examples** and search by model, solver, method or discipline. The six circular models link the section view, profile chart and 3D view. Move the station slider to inspect a value. Try selecting a second field, then rotate the part and toggle **Cutaway**. **STL · mm** exports the complete part at its specified dimensions. The annular flow example exports the fluid region.
 

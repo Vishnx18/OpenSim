@@ -1,5 +1,9 @@
 # Local verification record · 0.1.0a1
 
+## Two-material extrusions
+
+See [100 comparisons across 24 tools](layer-checks.md) including a bonded slab and signed flux checks.
+
 ## Thermal extrusions
 
 The [numerical report](wedge-heat-checks.md) covers 97 comparisons across 23 tools. It includes insulated and heated prisms, a Robin boundary series, depth and profile refinement, browser inspection, exports and [raw measurements](wedge-heat-measurements.txt).

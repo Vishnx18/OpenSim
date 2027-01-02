@@ -1,6 +1,6 @@
 {
   "version": "0.1.0a1",
-  "milestone": "Steady 3D heat on custom extruded solids with optional side cooling, volumetric generation and layer inspection",
+  "milestone": "Two-material steady heat on a custom extrusion",
   "publication": "GitHub source repository, unreleased alpha",
   "repository": {
     "url": "https://github.com/Vishnx18/OpenSim",
@@ -49,7 +49,8 @@
     "Added extrude as a separate geometry tool with adjustable width, height and depth. Polygon and heat sketches start separate solids with their existing depth and refinement.",
     "Added a selectable face inspector, area normals, centroid measurements and mesh quality checks. Verified DXF, STL, CSV, saved SI cases and layered wedge VTU exports.",
     "Added wedgeheat with signed end reactions, profile and layer means, integrated side losses, independent residual checks and SI exports.",
-    "Added five editable examples, separate conversion from a solid, layer slicing, an interactive wedge probe, temperature and heat flux fields, whole-face powers and print output."
+    "Added five editable examples, separate conversion from a solid, layer slicing, an interactive wedge probe, temperature and heat flux fields, whole-face powers and print output.",
+    "Added layerheat with 14 metal presets, two editable conductivities, a join on a mesh plane, interface inspection and layer exports."
   ],
   "commands": [
     {
@@ -303,16 +304,24 @@
     {
       "command": "python -m mypy --platform win32 opensim_core tests benchmarks dev.py start.py scripts",
       "result": "Passed on 56 Python files."
+    },
+    {
+      "command": "python dev.py bench",
+      "result": "100 comparisons passed for 24 tools."
+    },
+    {
+      "command": "python dev.py run",
+      "result": "All 24 defaults and 22 additional cases passed on loopback."
     }
   ],
   "tests": {
-    "pytest": 521,
+    "pytest": 540,
     "vitest": 25,
-    "playwright": 59,
+    "playwright": 60,
     "failed": 0,
     "skipped": 0,
     "other": "Ruff, mypy, Bandit, ESLint, Prettier, TypeScript, Vite passed",
-    "live_references": 97
+    "live_references": 100
   },
   "limitations": [
     "Hosted checks cover Windows Server, macOS and Ubuntu. Windows 11 client and Windows ARM64 execution pending.",
@@ -330,7 +339,8 @@
     "Each thermal film applies to all exposed faces sharing one section and outward normal, including cavity walls. The fluid temperature and coefficient are prescribed, with no airflow or radiation model.",
     "Thermal studies allow steady or staged manual and DC heat, with fixed properties and no temperature feedback. 160 steps, 4096 cells and 240000 stored values maximum.",
     "Steady structural cases assume bonded small-strain isotropic linear elasticity, 1600 bricks maximum. Stress peaks can be mesh dependent. No dynamics, plasticity or certification.",
-    "Design studies sample a single parameter. Cost estimates require user prices and exclude processing costs."
+    "Design studies sample a single parameter. Cost estimates require user prices and exclude processing costs.",
+    "Two-material extrusion assumes insulated sides, perfect thermal contact and no generation."
   ],
   "remaining": [
     "Remaining capabilities and candidate integrations in ROADMAP.md",
@@ -339,7 +349,7 @@
     "independent verification and dependency review",
     "phase 4 research roadmap"
   ],
-  "next": "Support different materials along the depth of a custom extrusion. Split at a layer boundary, assign a conductivity to each section and verify interface temperatures, flux continuity and total resistance against a two-material slab.",
+  "next": "Add optional thermal contact resistance to the join and check the temperature jump against heat flux times area-specific resistance.",
   "resume": ".venv/bin/python dev.py verify",
   "windows11": {
     "target": "Windows 11 x64, CPython 3.14, Node 24",
@@ -390,6 +400,6 @@
     "check": "python3.14 start.py --check",
     "locked_runtime_wheels_per_target": 27,
     "verification": "docs/verification/workspace-review.md",
-    "numerical_verification": "docs/verification/wedge-heat-checks.md"
+    "numerical_verification": "docs/verification/layer-checks.md"
   }
 }

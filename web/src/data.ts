@@ -21,6 +21,8 @@ export type Boundary = {
   value: number | string;
 };
 export type WedgeHeat = {
+  split?: number | null;
+  conductivity?: number[] | null;
   temperature: number[];
   flux: [number, number, number][];
   plane_mean: number[];
@@ -209,6 +211,7 @@ export type Case = {
   inputs: Data;
 };
 export type Field = {
+  metals?: Record<string, number>;
   title: string;
   group: string;
   unit: string;
@@ -768,6 +771,9 @@ export function csv(run: Run) {
             z === undefined ? "" : "m",
           ]);
         };
+        heat.conductivity?.forEach((v, j) =>
+          row("Depth profile", "Conductivity", "W/(m·K)", v, (j + 0.5) * dz),
+        );
         heat.plane_mean.forEach((value, j) =>
           row("Depth profile", "Plane mean", "K", value, j * dz),
         );

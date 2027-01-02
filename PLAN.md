@@ -100,3 +100,6 @@
 2. Verify the linear field, signed end powers, source balance, convection and refinement before registration. Reject unresolved or invalid states.
 3. Show temperature and flux through successive layers, inspect boundary powers and export complete nodal and cell data. Preserve the original solid and end names.
 4. Check browser workflows, package a clean checkout and verify the GitHub platform matrix.
+
+## Two-material extrusion
+Use the exact series solution for two perfectly bonded sections of one profile. Keep the join on a mesh plane. Verify total resistance, interface temperature, flux continuity and exports before delivery.

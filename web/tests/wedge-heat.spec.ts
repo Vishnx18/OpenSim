@@ -143,3 +143,32 @@ test("built-in heat examples open separate editable studies", async ({
   );
   await expect(page.locator(".faceFacts")).toContainText("324 W");
 });
+
+test("two-material split, interface, custom values and persistence", async ({
+  page,
+}) => {
+  await example(page, /Extruded bracket/);
+  await button(page, "Split into two materials").click();
+  const field = (name: string) => page.getByLabel(name, { exact: true });
+  await expect(field("Depth layers")).toHaveValue("3");
+  await expect(field("Join after layer")).toHaveValue("1");
+  await field("Depth layers").fill("8");
+  await field("Join after layer").fill("4");
+  await field("Cap material").selectOption({ label: "Aluminium" });
+  await expect(field("Cap conductivity")).toHaveValue("205");
+  await field("Cap conductivity").fill("100");
+  await button(page, "Run simulation").click();
+  await button(page, "Interface").click();
+  await expect(field("Slice depth")).toHaveValue("4");
+  await expect(page.locator(".depthPlot")).toContainText("84 °C");
+  await field("3D field").selectOption({ label: "Conductivity" });
+  await expect(page.locator(".viewLegend")).toContainText("400");
+  expect(await download(page, "Results CSV")).toContain(
+    '"Depth profile","Conductivity","W/(m·K)","100"',
+  );
+  await page.reload();
+  await expect(field("Cap conductivity")).toHaveValue("100");
+  await field("Join after layer").fill("8");
+  await button(page, "Run simulation").click();
+  await expect(page.getByRole("status")).toContainText("before the last layer");
+});

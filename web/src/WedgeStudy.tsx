@@ -53,6 +53,11 @@ export function WedgeStudy({
         <span>
           Layer {plane} / {steps}
         </span>
+        {heat.split != null && (
+          <button type="button" onClick={() => slice(heat.split!)}>
+            Interface
+          </button>
+        )}
         {steps > 1 && (
           <button type="button" onClick={() => slice(Math.ceil(steps / 2))}>
             {steps % 2 ? "Middle layer" : "Midplane"}

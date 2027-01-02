@@ -81,6 +81,13 @@ def _wedges(grid: TriangleMesh, solid: Extrusion) -> meshio.Mesh:
     )
     if solid.heat:
         output.point_data["temperature_K"] = np.asarray(solid.heat.temperature)
+        if solid.heat.conductivity and solid.heat.split:
+            output.cell_data["conductivity_W_mK"] = [
+                np.repeat(solid.heat.conductivity, len(grid.triangles))
+            ]
+            output.cell_data["section"] = [
+                np.repeat(np.where(np.arange(layers) < solid.heat.split, 1, 2), len(grid.triangles))
+            ]
         output.cell_data["heat_flux_W_m2"] = [np.asarray(solid.heat.flux)]
     return output
 

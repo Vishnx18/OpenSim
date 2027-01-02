@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { ScheduleEditor } from "./TimeStudy";
 import { CoolingEditor } from "./Cooling";
 import { changeOutline, Conditions } from "./Boundary";
@@ -35,7 +36,9 @@ export function Inputs({
   const priority =
     s.id === "wedgeheat"
       ? ["Fixed temperatures", "Thermal material", "Side cooling"]
-      : ["Time study"];
+      : s.id === "layerheat"
+        ? ["Section materials", "Fixed temperatures"]
+        : ["Time study"];
   const order = (group: string) =>
     priority.includes(group) ? priority.indexOf(group) : priority.length;
   return [...new Set(fields.map(([, f]) => f.group))]
@@ -272,54 +275,94 @@ export function Inputs({
               ? "Default " + f.example
               : `Required · ${low} to ${high} · Default ${display(Number(f.example), f.unit) / scale} ${unit}`;
             return (
-              <label key={k} title={help}>
-                <span>
-                  {title}
-                  {k === "base_temperature"
-                    ? " · " + String(data.base_name)
-                    : k === "cap_temperature"
-                      ? " · " + String(data.cap_name)
-                      : ""}
-                </span>
-                {f.enum ? (
-                  <select
-                    aria-label={title}
-                    value={value}
-                    onChange={(e) => update(e.target.value)}
-                  >
-                    {f.enum.map((v) => (
-                      <option key={v}>{v}</option>
-                    ))}
-                  </select>
-                ) : (
-                  <div className="number">
-                    <input
+              <Fragment key={k}>
+                {f.metals && (
+                  <label>
+                    {k === "base_k" ? "Base material" : "Cap material"}
+                    <select
+                      aria-label={
+                        k === "base_k" ? "Base material" : "Cap material"
+                      }
+                      value={
+                        Object.values(f.metals).includes(Number(value))
+                          ? String(Number(value))
+                          : ""
+                      }
+                      onChange={(e) => update(e.target.value)}
+                    >
+                      <option value="">Custom</option>
+                      {Object.entries(f.metals).map(([name, k]) => (
+                        <option key={name} value={k}>
+                          {name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                <label title={help}>
+                  <span>
+                    {title}
+                    {k === "base_temperature"
+                      ? " · " + String(data.base_name)
+                      : k === "cap_temperature"
+                        ? " · " + String(data.cap_name)
+                        : ""}
+                  </span>
+                  {f.enum ? (
+                    <select
                       aria-label={title}
-                      required
-                      type="number"
-                      step={f.type === "integer" ? 1 : "any"}
-                      min={low}
-                      max={high}
                       value={value}
                       onChange={(e) => update(e.target.value)}
-                    />
-                    <span>{unit}</span>
-                  </div>
-                )}
-                <small>{help}</small>
-                {k === "side_h" && (
-                  <small>
-                    0 insulates every side. A positive film coefficient
-                    exchanges heat with the ambient air.
-                  </small>
-                )}
-                {s.id === "wedgeheat" && k === "generation" && (
-                  <small>
-                    Uniform heat per unit volume. Use at least two layers for
-                    internal heating or side cooling.
-                  </small>
-                )}
-              </label>
+                    >
+                      {f.enum.map((v) => (
+                        <option key={v}>{v}</option>
+                      ))}
+                    </select>
+                  ) : (
+                    <div className="number">
+                      <input
+                        aria-label={title}
+                        required
+                        type="number"
+                        step={f.type === "integer" ? 1 : "any"}
+                        min={low}
+                        max={high}
+                        value={value}
+                        onChange={(e) => update(e.target.value)}
+                      />
+                      <span>{unit}</span>
+                    </div>
+                  )}
+                  <small>{help}</small>
+                  {k === "side_h" && (
+                    <small>
+                      0 insulates every side. A positive film coefficient
+                      exchanges heat with the ambient air.
+                    </small>
+                  )}
+                  {s.id === "wedgeheat" && k === "generation" && (
+                    <small>
+                      Uniform heat per unit volume. Use at least two layers for
+                      internal heating or side cooling.
+                    </small>
+                  )}
+                </label>
+                {k === "split" &&
+                  Number(value) > 0 &&
+                  Number(value) < Number(data.layers) && (
+                    <p>
+                      Base{" "}
+                      {Math.round(
+                        (1000 * Number(value)) / Number(data.layers),
+                      ) / 10}
+                      % · Cap{" "}
+                      {Math.round(
+                        1000 * (1 - Number(value) / Number(data.layers)),
+                      ) / 10}
+                      %
+                    </p>
+                  )}
+              </Fragment>
             );
           })}
       </fieldset>
