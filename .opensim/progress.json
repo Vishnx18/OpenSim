@@ -1,6 +1,6 @@
 {
   "version": "0.1.0a1",
-  "milestone": "Transient 3D heating, steady thermoelastic bricks, material and parameter studies",
+  "milestone": "Dimensioned sketch extrusion with named faces, solid measurements and layered wedge meshes",
   "publication": "GitHub source repository, unreleased alpha",
   "repository": {
     "url": "https://github.com/Vishnx18/OpenSim",
@@ -45,7 +45,9 @@
     "Verified DC and manual staged heating with 3D temperature playback, step history, energy tracking and frame CSV.",
     "Expanded material presets to 14 metals. Added search, comparison, editable heat capacities and elastic inputs and a section cost calculator.",
     "Added one-way steady thermoelasticity, 3D solid end loads, three supports, yield utilization, nodal displacement, adjustable deformation and VTU vectors.",
-    "Added sequential design studies, mesh and time refinement, temperature screening, CSV comparisons, input undo and redo and printable reports."
+    "Added sequential design studies, mesh and time refinement, temperature screening, CSV comparisons, input undo and redo and printable reports.",
+    "Added extrude as a separate geometry tool with adjustable width, height and depth. Polygon and heat sketches start separate solids with their existing depth and refinement.",
+    "Added a selectable face inspector, area normals, centroid measurements and mesh quality checks. Verified DXF, STL, CSV, saved SI cases and layered wedge VTU exports."
   ],
   "commands": [
     {
@@ -271,24 +273,36 @@
     {
       "command": "python dev.py run",
       "result": "Served web files and source digests matched. All 21 defaults and 15 additional cases passed on loopback."
+    },
+    {
+      "command": "python dev.py verify",
+      "result": "572 passed on CPython 3.14.11 Linux x86-64 including 55 Chromium tests."
+    },
+    {
+      "command": "python dev.py bench",
+      "result": "90 checks passed across 22 tools. See docs/verification/extrusion-checks.md and docs/verification/extrusion-measurements.txt."
+    },
+    {
+      "command": "python dev.py run",
+      "result": "Served web assets and source digests matched. All 22 defaults and 18 additional cases passed on loopback."
     }
   ],
   "tests": {
-    "pytest": 469,
-    "vitest": 22,
-    "playwright": 51,
+    "pytest": 494,
+    "vitest": 23,
+    "playwright": 55,
     "failed": 0,
     "skipped": 0,
     "other": "Ruff, mypy, Bandit, ESLint, Prettier, TypeScript, Vite passed",
-    "live_references": 84
+    "live_references": 90
   },
   "limitations": [
-    "Hosted Windows Server, macOS and Ubuntu passed the heated assembly build. Windows 11 client and Windows ARM64 execution pending.",
+    "Hosted checks cover Windows Server, macOS and Ubuntu. Windows 11 client and Windows ARM64 execution pending.",
     "Local bounded synchronous requests, cooperative deadline, latest result per browser case",
     "Educational assumptions, no professional validation",
     "Provisional name conflict, OSV unreachable, Starlette TestClient deprecation",
     "Thin rectangular linear plane stress, mesh-dependent clamp corners. VTU round trips tested without the ParaView GUI.",
-    "NetworkX excludes Python 3.14.1. Pipe networks exclude transitional flow, fittings, pumps and elevation changes.",
+    "One simple profile without holes, 32,768 wedges maximum. Extrusions support geometry and mesh inspection only. CAD import, wedge field solvers and third-party GUI verification remain pending.",
     "Sketch accepts one polygon without holes. Extrusion depth is a view setting. CAD import, arbitrary solid mechanics and third-party GUI validation remain pending.",
     "Volume models join 1–8 aligned sections in a common envelope. 4 × 4 profiles, one uniform thermal resistance per join, ideal DC contact and constant illustrative properties. Earlier tools have spatial views of their original equations.",
     "Use separate section STLs or full VTU when joints have non-manifold surfaces. Surface checks do not guarantee printability.",
@@ -307,7 +321,7 @@
     "independent verification and dependency review",
     "phase 4 research roadmap"
   ],
-  "next": "Build a dimensioned closed polygon and extrusion with verified volume, centroid and face normals. Preserve units on save and reload.",
+  "next": "Solve steady heat conduction on extruded wedges. Verify linear temperature and equal and opposite end powers with insulated sides before exposing the analysis.",
   "resume": ".venv/bin/python dev.py verify",
   "windows11": {
     "target": "Windows 11 x64, CPython 3.14, Node 24",
@@ -331,7 +345,8 @@
       "Surface cooling passed mypy --platform win32 on 46 files.",
       "Hashed 27 locked runtime wheels each for Windows x64 and ARM64. Checked the packaged Windows launcher on windows-latest in run 53107118645. The heated build passed mypy --platform win32 on 47 files.",
       "DC heating passed Windows-targeted type checking on 48 Python files. The hosted Windows job uses Windows Server.",
-      "The transient and structural study build passed mypy --platform win32 on 52 files."
+      "The transient and structural study build passed mypy --platform win32 on 52 files.",
+      "The extrusion build passed mypy --platform win32 on 54 Python files."
     ],
     "resume": "py -3.14 scripts/check_windows11.py",
     "output": "windows11-test.log",
@@ -356,6 +371,6 @@
     "check": "python3.14 start.py --check",
     "locked_runtime_wheels_per_target": 27,
     "verification": "docs/verification/workspace-review.md",
-    "numerical_verification": "docs/verification/study-checks.md"
+    "numerical_verification": "docs/verification/extrusion-checks.md"
   }
 }

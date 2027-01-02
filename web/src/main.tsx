@@ -1,3 +1,4 @@
+import { Dimensions } from "./Extrusion";
 import { Report } from "./Report";
 import { Studies } from "./Studies";
 import stressDemo from "../../docs/cases/bridge-stress.json";
@@ -125,11 +126,17 @@ function Results({ s, run }: { s: Solver; run: Run }) {
                     <>
                       {fmt(m.value / 1e6)} <em>MPa</em>
                     </>
-                  ) : s.id === "mesh" && m.unit === "m²" ? (
+                  ) : s.id === "extrude" && m.unit === "m³" ? (
+                    <>
+                      {fmt(m.value * 1e9, 9)} <em>mm³</em>
+                    </>
+                  ) : (s.id === "mesh" || s.id === "extrude") &&
+                    m.unit === "m²" ? (
                     <>
                       {fmt(m.value * 1e6)} <em>mm²</em>
                     </>
                   ) : (s.id === "mesh" ||
+                      s.id === "extrude" ||
                       s.id === "elastic" ||
                       !!run.result.volume?.structure ||
                       isCircular(s.id)) &&
@@ -486,9 +493,11 @@ function App({ solvers, initial }: { solvers: Solver[]; initial: Saved }) {
           <Play fill="currentColor" />
           {busy
             ? "Running…"
-            : s.id === "mesh"
-              ? "Generate mesh"
-              : "Run simulation"}
+            : s.id === "extrude"
+              ? "Build solid"
+              : s.id === "mesh"
+                ? "Generate mesh"
+                : "Run simulation"}
         </button>
       </div>
       {warning && (
@@ -676,6 +685,16 @@ function App({ solvers, initial }: { solvers: Solver[]; initial: Saved }) {
                     Stress demo
                   </button>
                 )}
+                <button
+                  disabled={busy}
+                  title="Start a separate geometry case from a sketch"
+                  onClick={() => {
+                    const target = solvers.find((t) => t.id === "extrude")!;
+                    open(fresh(target.example, makeCase(target, form(target))));
+                  }}
+                >
+                  Sketch extrusion
+                </button>
               </div>
               <Space
                 key={
@@ -756,6 +775,14 @@ function App({ solvers, initial }: { solvers: Solver[]; initial: Saved }) {
         ) : isVertices(data.vertices) ? (
           <>
             <div className="center">
+              {s.id === "extrude" && (
+                <Dimensions
+                  key={JSON.stringify(data.vertices)}
+                  vertices={data.vertices}
+                  busy={busy}
+                  update={(vertices) => edit({ ...data, vertices })}
+                />
+              )}
               {s.id === "mesh" && run && (
                 <button
                   className="outline heatTransfer"
@@ -779,7 +806,32 @@ function App({ solvers, initial }: { solvers: Solver[]; initial: Saved }) {
                   <Thermometer /> Apply heat flow
                 </button>
               )}
-              <Spatial run={run} key={current.id}>
+              <Spatial
+                run={run}
+                key={s.id === "extrude" && run ? run.fingerprint : current.id}
+                extrude={
+                  s.id === "extrude" || busy
+                    ? undefined
+                    : (previewDepth) => {
+                        const target = solvers.find((t) => t.id === "extrude")!;
+                        const values: Data = {
+                          ...form(target),
+                          vertices: data.vertices,
+                          levels: data.levels,
+                          depth:
+                            s.id === "thermal2d"
+                              ? data.thickness
+                              : previewDepth,
+                        };
+                        open(
+                          fresh(
+                            "Solid · " + current.name,
+                            makeCase(target, values, current.item.inputs),
+                          ),
+                        );
+                      }
+                }
+              >
                 <SketchView
                   edges={isEdges(data.edges) ? data.edges : undefined}
                   setEdges={(edges) => edit({ ...data, edges })}
@@ -796,15 +848,21 @@ function App({ solvers, initial }: { solvers: Solver[]; initial: Saved }) {
               <aside className="card sketchNote" role="status">
                 <header>
                   <Layers />
-                  {s.id === "thermal2d" ? "Heat flow" : "Mesh results"}
+                  {s.id === "extrude"
+                    ? "Solid geometry"
+                    : s.id === "thermal2d"
+                      ? "Heat flow"
+                      : "Mesh results"}
                 </header>
                 <p className={error ? "warning" : ""}>
                   {error ||
                     (busy
                       ? "Checking the mesh…"
-                      : s.id === "thermal2d"
-                        ? "Run the simulation to update temperatures and heat flux."
-                        : "Generate the mesh to check the outline and view element quality.")}
+                      : s.id === "extrude"
+                        ? "Build solid to update the 3D view, face measurements and wedge mesh."
+                        : s.id === "thermal2d"
+                          ? "Run the simulation to update temperatures and heat flux."
+                          : "Generate the mesh to check the outline and view element quality.")}
                 </p>
               </aside>
             )}

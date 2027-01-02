@@ -275,3 +275,11 @@ For a thin annular disk with two traction-free rims, let C = ρω²/8. Under pla
 For a steady Newtonian fluid between two stationary cylinders, G = Δp/L and S = (b²−a²)/ln(b/a). Integrating the axial momentum equation with no slip gives u = G[b²−r²−S ln(b/r)]/(4μ), μ du/dr = G(−2r+S/r)/4 and mean speed G(a²+b²−S)/(8μ). Peak velocity occurs at r = √(S/2). Volume flow is the cross-sectional area times mean speed. Pressure force must equal wall drag. The model restricts hydraulic-diameter Reynolds number to 2000. Actual transition depends on inlet conditions. An entrance-length estimate 0.05 Re · 2(b−a) flags short passages. Only fully developed flow is solved.
 
 See the [reference checks](verification/circular-checks.md) for direct comparisons, balance tests and numerical tolerances.
+
+## Straight extrusion of a polygon
+
+Triangulate one simple polygon in the XY plane. Each positive triangle of area Aᵢ forms a right triangular prism per layer of height h. Volume is the sum of Aᵢ h over all layers. The XY centroid is the area-weighted average of triangle centroids. Its Z coordinate is half the extrusion depth. Exterior area is twice the base area plus the perimeter times depth.
+
+Follow each side in the counterclockwise boundary direction. For an edge vector (dx, dy), the outward normal is (dy, −dx, 0) divided by edge length. End normals are −Z and +Z. The solver checks the net area vector and the volume from the flux of position relative to the centroid. It also compares the XY centroid with the polygon centroid. Relative discrepancies above 10⁻⁸ are rejected, with centroid error scaled by perimeter.
+
+For a triangle with longest edge L, its shortest altitude is a = 2 Aᵢ / L. The reported aspect ratio is max(L, h) / min(a, h). Ratios above 20 trigger a warning and ratios above 10⁶ are rejected. Refining only the outline can increase the ratio if layers are too tall. Inspect the wedge mesh in ParaView. This geometry check does not qualify elements for a particular physical analysis.

@@ -20,7 +20,20 @@ export type Boundary = {
   h?: number | string;
   value: number | string;
 };
+export type Extrusion = {
+  depth: number;
+  layers: number;
+  aspect: number[];
+  faces: {
+    name: string;
+    normal: [number, number, number];
+    center: [number, number, number];
+    area: number;
+    path: number[];
+  }[];
+};
 export type Mesh = {
+  extrusion?: Extrusion | null;
   thermal?: { temperature: number[]; flux: [number, number][] } | null;
   points: [number, number][];
   triangles: [number, number, number][];
@@ -298,6 +311,7 @@ export function fmt(n: number, digits = 6) {
   });
 }
 export const inputScale = (key: string, field: Field) =>
+  (field.group === "Extrusion" && key === "depth") ||
   field.group === "Circular geometry" ||
   field.group === "Envelope" ||
   (field.group === "Panel" && key === "thickness")
@@ -543,7 +557,7 @@ export function makeCase(s: Solver, data: Data, original: Data = {}): Case {
     }
     const prev = original[key];
     inputs[key] =
-      f.enum || key === "support3d"
+      f.enum || f.type === "string" || key === "support3d"
         ? v
         : typeof prev === "number" &&
             v === display(prev, f.unit) / inputScale(key, f)
@@ -722,7 +736,53 @@ export function csv(run: Run) {
       rows.push([...base, "input", k, run.input_units[k], String(v), "", ""]);
   }
   if (run.result.mesh) {
-    const { points, triangles, areas, quality, thermal } = run.result.mesh;
+    const { points, triangles, areas, quality, thermal, extrusion } =
+      run.result.mesh;
+    if (extrusion) {
+      extrusion.faces.forEach((face, i) => {
+        const label = "face " + (i + 1);
+        rows.push(
+          [...base, label, "name", "1", face.name, "", ""],
+          [...base, label, "area", "m²", String(face.area), "", ""],
+        );
+        face.normal.forEach((v, j) => {
+          rows.push(
+            [...base, label, "normal " + "XYZ"[j], "1", String(v), "", ""],
+            [
+              ...base,
+              label,
+              "centroid " + "XYZ"[j],
+              "m",
+              String(face.center[j]),
+              "",
+              "",
+            ],
+          );
+        });
+      });
+      extrusion.aspect.forEach((v, i) => {
+        rows.push(
+          [
+            ...base,
+            "triangle " + i,
+            "wedge aspect ratio",
+            "1",
+            String(v),
+            "",
+            "",
+          ],
+          [
+            ...base,
+            "triangle " + i,
+            "volume per layer",
+            "m³",
+            String(areas[i] * (extrusion.depth / extrusion.layers)),
+            "",
+            "",
+          ],
+        );
+      });
+    }
     if (thermal) {
       thermal.temperature.forEach((t, i) =>
         rows.push([

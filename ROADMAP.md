@@ -12,10 +12,11 @@
 - Delivered a searchable 14-metal catalog, editable elastic constants and a mass-based cost calculator with user-supplied prices.
 - Delivered bonded 3D thermoelastic bricks on aligned sections with end loads, thermal expansion, six stress components, von Mises stress, yield utilization, amplified deformation and VTU vectors.
 - Delivered one-parameter batch studies, mesh and time comparisons, peak temperature screening, selection of the lightest passing sample, separate cases, undo and redo and a browser print report.
+- Delivered 3D sketch extrusion with independent width and height, depth, named end faces, solid measurements, selectable face normals, layered wedge meshes and DXF, STL and VTU exports.
 
 ## Next increment
 
-Build a parametric sketch-to-solid workflow. First support a dimensioned closed polygon, extrusion depth and named end faces. Verify the volume, centroid and face normals against independent examples. Preserve units across save, reload and surface export. Add a quality-checked volume mesh before enabling analysis on new geometry. The present 3D solvers require aligned sections.
+Add steady heat conduction on extruded wedge meshes. Start with constant conductivity, fixed end temperatures and insulated sides. Check a linear temperature field, equal and opposite end powers and mesh refinement before exposing the analysis. Preserve the geometry case and its face names.
 
 ## Remaining work by discipline
 

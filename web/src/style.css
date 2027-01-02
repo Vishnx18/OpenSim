@@ -2490,3 +2490,81 @@ dialog.alloys {
     max-height: none;
   }
 }
+
+.dimensions,
+.dimensions strong,
+.faceInspect,
+.faceFacts {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.dimensions {
+  margin-bottom: 12px;
+  padding: 13px 16px;
+  gap: 8px 14px;
+}
+.dimensions strong {
+  font-size: 13px;
+}
+.dimensions label,
+.faceInspect label {
+  margin: 0;
+}
+.dimensions .number {
+  width: 98px;
+}
+.dimensions small {
+  width: 100%;
+  font-size: 12px;
+  color: #516789;
+}
+.dimensions .outline {
+  min-height: 34px;
+}
+.faceInspect {
+  padding: 14px 18px;
+  border-block: 1px solid var(--line);
+  background: #f8fbff;
+}
+.faceInspect label {
+  justify-content: flex-start;
+  max-width: 100%;
+  font-weight: 620;
+}
+.faceInspect label svg {
+  color: #c26b0c;
+}
+.faceInspect select {
+  width: auto;
+  max-width: 100%;
+  min-width: 122px;
+}
+.faceFacts {
+  gap: 12px 24px;
+  font-size: 12px;
+  color: #526887;
+  font-variant-numeric: tabular-nums;
+}
+.faceFacts b {
+  display: block;
+  color: #182e4b;
+  font-weight: 600;
+  margin-top: 4px;
+}
+@media (max-width: 600px) {
+  .dimensions strong {
+    width: 100%;
+  }
+  .dimensions label {
+    flex: 1;
+    min-width: 100px;
+  }
+  .dimensions .number {
+    width: 100%;
+  }
+  .faceInspect {
+    padding: 12px;
+  }
+}

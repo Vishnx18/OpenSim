@@ -81,6 +81,22 @@ class ThermalField(Strict):
     flux: list[list[float]]
 
 
+class PrismFace(Strict):
+    name: str
+    area: float
+    normal: list[float]
+    center: list[float]
+    # Side chains follow the positive outline, regardless of entered winding.
+    path: list[int] = []
+
+
+class Extrusion(Strict):
+    depth: float
+    layers: int
+    faces: list[PrismFace]
+    aspect: list[float]
+
+
 class TriangleMesh(Strict):
     """SI nodes and positively oriented elements with zero-based node indices."""
 
@@ -89,6 +105,7 @@ class TriangleMesh(Strict):
     areas: list[float]
     quality: list[float]
     thermal: ThermalField | None = None
+    extrusion: Extrusion | None = None
 
 
 class CellField(Strict):

@@ -1,3 +1,4 @@
+import { FaceInspector } from "./Extrusion";
 import { atStep, Timeline } from "./TimeStudy";
 import { isCircular, circularCurve, type Selection } from "./circular";
 import { roundSolid } from "./roundSolid";
@@ -20,6 +21,7 @@ import {
   draft,
   exportModel,
   extrude,
+  prism,
   palette,
   solidModel,
   sectionPeaks,
@@ -32,16 +34,21 @@ import { swatches } from "./Parts";
 export type StudioProps = {
   run?: Run;
   selection?: Selection;
+  preview?: { depth: number; thicken: (depth: number) => void };
   assembly?: { data: Data; field: Field };
 };
-export default function Studio({ run, assembly, selection }: StudioProps) {
+export default function Studio({
+  run,
+  assembly,
+  selection,
+  preview,
+}: StudioProps) {
   const [open, cutOpen] = useState(true);
   const [roundFailed, reportFailure] = useState(false);
   const [wire, mesh] = useState(false),
     [gap, explode] = useState(false),
     [cut, slice] = useState(100);
-  const [sketchDepth, thicken] = useState(25),
-    [step, scrub] = useState(0),
+  const [step, scrub] = useState(0),
     [selected, choose] = useState(
       run?.result.volume?.history
         ? 0
@@ -56,9 +63,14 @@ export default function Studio({ run, assembly, selection }: StudioProps) {
   const parts =
     assembly && isParts(assembly.data.parts) ? assembly.data.parts : undefined;
   const grid = run?.result.mesh;
-  const depth = grid?.thermal
-    ? Number(run?.case.inputs.thickness) * 1000
-    : sketchDepth;
+  const solid = grid?.extrusion;
+  const [face, selectFace] = useState(1);
+  const faceId = solid && face < solid.faces.length ? face : 1;
+  const depth = solid
+    ? solid.depth * 1000
+    : grid?.thermal
+      ? Number(run?.case.inputs.thickness) * 1000
+      : (preview?.depth ?? 25);
   const data = assembly?.data,
     field = assembly?.field;
   const history = run?.result.volume?.history;
@@ -111,10 +123,12 @@ export default function Studio({ run, assembly, selection }: StudioProps) {
         hotspot,
         magnification,
       );
+    if (grid?.extrusion) return prism(grid, wire, faceId);
     if (grid) return extrude(grid, depth / 1000, wire, index);
     return legacy(run!, step, index, wire);
   }, [
     round,
+    faceId,
     open,
     parts,
     volume,
@@ -146,7 +160,7 @@ export default function Studio({ run, assembly, selection }: StudioProps) {
     <section className="card studio">
       <header>
         <Box />
-        {parts ? "3D assembly" : "3D view"}
+        {solid ? "3D extrusion" : parts ? "3D assembly" : "3D view"}
         <div className="push">
           {(volume || fields.length > 0) && (
             <select
@@ -205,8 +219,11 @@ export default function Studio({ run, assembly, selection }: StudioProps) {
       )}
       <Viewport
         object={model.object}
-        pick={(index) => inspect({ index, object: model.object })}
+        pick={(index) =>
+          solid ? selectFace(index) : inspect({ index, object: model.object })
+        }
       />
+      {solid && <FaceInspector solid={solid} id={faceId} select={selectFace} />}
       {history && (
         <Timeline
           history={history}
@@ -328,7 +345,14 @@ export default function Studio({ run, assembly, selection }: StudioProps) {
           </label>
         )}
         {grid?.thermal && <span>Panel · {fmt(depth)} mm</span>}
-        {grid && !grid.thermal && (
+        {solid && (
+          <span>
+            Depth {fmt(depth)} mm · {solid.layers}{" "}
+            {solid.layers === 1 ? "layer" : "layers"} ·{" "}
+            {fmt((solid.depth * 1000) / solid.layers)} mm each
+          </span>
+        )}
+        {grid && !grid.thermal && !solid && (
           <label>
             Depth
             <input
@@ -337,7 +361,7 @@ export default function Studio({ run, assembly, selection }: StudioProps) {
               min="1"
               max="200"
               value={depth}
-              onChange={(e) => thicken(Number(e.target.value))}
+              onChange={(e) => preview?.thicken(Number(e.target.value))}
             />
             {depth} mm
           </label>
@@ -456,9 +480,11 @@ function SurfaceDownload({
   const [warning, setWarning] = useState("");
   const multiple = parts && parts.length > 1;
   function save() {
-    const model = grid
-      ? extrude(grid, depth / 1000, false)
-      : exportModel(volume!, parts!, section);
+    const model = grid?.extrusion
+      ? prism(grid, false, -1)
+      : grid
+        ? extrude(grid, depth / 1000, false)
+        : exportModel(volume!, parts!, section);
     if (saveSolid(model, section)) setWarning("");
     else
       setWarning(

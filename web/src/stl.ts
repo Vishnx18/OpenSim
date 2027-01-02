@@ -1,6 +1,6 @@
 // Check the generated binary STL in its final millimetre precision. Each oriented
 // triangle contributes one edge to the ring of neighbours around each vertex.
-export function closedSurface(stl: DataView) {
+export function closedSurface(stl: DataView, volumeMM3?: number) {
   if (stl.byteLength < 84) return false;
   const count = stl.getUint32(80, true);
   if (!count || 84 + 50 * count !== stl.byteLength) return false;
@@ -25,6 +25,11 @@ export function closedSurface(stl: DataView) {
     ring.set(from, to);
     return true;
   }
+  // Translate the origin close to the shell before summing signed tetrahedra.
+  let sixVolume = 0;
+  const ox = stl.getFloat32(96, true),
+    oy = stl.getFloat32(100, true),
+    oz = stl.getFloat32(104, true);
   for (let i = 0; i < count; i++) {
     const start = 96 + 50 * i;
     const a = point(start),
@@ -36,6 +41,11 @@ export function closedSurface(stl: DataView) {
     const ex = c.x - a.x,
       ey = c.y - a.y,
       ez = c.z - a.z;
+    if (volumeMM3 !== undefined)
+      sixVolume +=
+        (a.x - ox) * (dy * ez - dz * ey) +
+        (a.y - oy) * (dz * ex - dx * ez) +
+        (a.z - oz) * (dx * ey - dy * ex);
     const area2 = Math.hypot(
       dy * ez - dz * ey,
       dz * ex - dx * ez,
@@ -49,6 +59,11 @@ export function closedSurface(stl: DataView) {
     )
       return false;
   }
+  if (
+    volumeMM3 !== undefined &&
+    Math.abs(sixVolume / 6 - volumeMM3) > volumeMM3 * 1e-5
+  )
+    return false;
   // Every vertex must have one complete ring. Two separate rings would mean
   // that pieces touch only at a point, even when every edge is paired.
   for (const ring of rings) {

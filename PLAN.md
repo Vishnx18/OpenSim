@@ -88,3 +88,9 @@
 3. Run the existing tools and new examples through the API, browser, portable build and platform matrix. Keep subsequent disciplines on the roadmap until each has verification evidence.
 4. With the time solver and material workflow verified, extend steady assemblies with a bounded, bonded 3D thermoelastic calculation. Check analytical traction, free expansion, restrained stress, equilibrium and export geometry before exposing the controls.
 5. Run bounded comparisons of assembly variants and export the actual results. Each sampled design must use the same validated service as an individual run.
+
+## Dimensioned extrusion
+1. Turn an existing outline into a separate 3D case. Keep the original coordinates, add depth, layers and end names and allow independent X and Y resizing.
+2. Generate upright wedges and outward faces. Check their area, signed volume and centroid independently. Bound work, flag slender elements and reject invalid outlines.
+3. Show selectable faces, dimensions and mesh quality. Round-trip the case, DXF, STL, VTU and CSV through the actual UI.
+4. Verify fresh reference cases, the full workspace and the portable Python 3.14 application before delivery.

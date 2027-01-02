@@ -25,6 +25,7 @@ def test_catalog() -> None:
         "pipe",
         "network",
         "mesh",
+        "extrude",
         "thermal2d",
         "fin",
         "insulation",

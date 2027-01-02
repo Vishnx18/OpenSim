@@ -21,12 +21,16 @@ export function Spatial({
   run,
   children,
   selection,
+  extrude,
 }: {
   run?: Run;
   children: ReactNode;
   selection?: Selection;
+  extrude?: (depth: number) => void;
 }) {
-  const [active, set] = useState(false);
+  const [tab, set] = useState<boolean | null>(null);
+  const [depth, thicken] = useState(25);
+  const active = tab ?? !!run?.result.mesh?.extrusion;
   return (
     <>
       {run && (
@@ -38,9 +42,18 @@ export function Spatial({
             <Box />
             3D view
           </button>
+          {extrude && (
+            <button onClick={() => extrude(depth)}>
+              <Box /> Extrude sketch
+            </button>
+          )}
         </div>
       )}
-      {run && active ? <Space run={run} selection={selection} /> : children}
+      {run && active ? (
+        <Space run={run} selection={selection} preview={{ depth, thicken }} />
+      ) : (
+        children
+      )}
     </>
   );
 }

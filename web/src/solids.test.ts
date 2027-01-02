@@ -159,3 +159,23 @@ test("magnification moves only displayed points, leaving STL and nodal data unch
   );
   dispose(mesh.object);
 });
+
+test("STL export rejects a closed shell with the wrong signed volume", () => {
+  function tetrahedron() {
+    const f = new Faces();
+    const o: Point = [0, 0, 0],
+      a: Point = [0.003, 0, 0],
+      b: Point = [0, 0.004, 0],
+      c: Point = [0, 0, 0.005];
+    for (const [x, y, z] of [
+      [a, b, c],
+      [o, c, b],
+      [o, a, c],
+      [o, b, a],
+    ])
+      f.triangle(x, y, z, "#abcdef");
+    return { object: f.finish(false), note: "" };
+  }
+  expect(solidBytes({ ...tetrahedron(), volumeMM3: 10 })).toBeTruthy();
+  expect(solidBytes({ ...tetrahedron(), volumeMM3: 10.01 })).toBeNull();
+});

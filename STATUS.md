@@ -1,11 +1,12 @@
 # OpenSim local alpha · 0.1.0a1
 
 ## Current milestone
-The 3D builder now supports a transient heat schedule, or an optional steady bonded elastic calculation with thermal strain and end loads. Start **Pulse demo** or **Stress demo**. Search 14 materials, edit part properties, compare meshes and loads in **Design studies** and estimate material cost. All tools have undo and redo for input changes and a printable report.
 
-The clean Linux x86-64 checkout with CPython 3.14.11 passed 469 pytest, 22 Vitest and 51 Chromium tests. Windows-targeted type checks passed on 52 files. The [verification report](docs/verification/study-checks.md) covers 84 numerical comparisons across 21 tools and separate mesh and time checks. See [raw measurements](docs/verification/study-measurements.txt). The [running server check](docs/verification/workspace-review.md) matched all 21 default and 15 additional cases to the checkout.
+Open **3D builder → Sketch extrusion** or **Examples → Extruded bracket**. Set the profile dimensions and depth, build a solid, inspect faces and export the volume mesh. Previous assembly studies, thermal panels and planar mesh cases keep their existing inputs. The new wedge geometry supports measurements and mesh export only. The present physical assembly solvers require aligned sections.
 
-[Current platform checks](https://github.com/Vishnx18/OpenSim/actions) cover Windows Server, macOS and Ubuntu. The [prior DC milestone](https://github.com/Vishnx18/OpenSim/actions/runs/53169974229) passed all four jobs. Windows 11 client testing remains open. Fixed properties, bonded linear elasticity and aligned rectangular cells limit applicability. See [remaining work](ROADMAP.md).
+Linux x86-64 with CPython 3.14.11 passed 494 pytest, 23 Vitest and 55 Chromium tests. Windows-targeted type checking passed on 54 files. The [verification report](docs/verification/extrusion-checks.md) covers all 90 reference comparisons across 22 tools. See [raw measurements](docs/verification/extrusion-measurements.txt). The running server matched the checkout and passed 22 defaults and 18 additional cases.
+
+[Platform checks](https://github.com/Vishnx18/OpenSim/actions) cover Windows Server, macOS and Ubuntu. The [previous study milestone](https://github.com/Vishnx18/OpenSim/actions/runs/53211757718) passed all four jobs. Windows 11 client testing remains open. See [remaining work](ROADMAP.md).
 
 Source updates go to [Vishnx18/OpenSim on GitHub](https://github.com/Vishnx18/OpenSim) on the `main` branch. The project is an unreleased alpha. The cloud setup draft remains separate from the source repository.
 

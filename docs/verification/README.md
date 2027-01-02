@@ -1,5 +1,9 @@
 # Local verification record · 0.1.0a1
 
+## Dimensioned solids
+
+See [90 comparisons across 22 tools](extrusion-checks.md) and [raw results](extrusion-measurements.txt). The extrusion checks cover both outline directions, a translated triangle, a concave bracket, side normals, volume mesh connectivity, geometry exports and reopening cases.
+
 ## Time studies, materials and 3D stress
 
 See [84 numerical comparisons for all 21 registered tools](study-checks.md) and [raw results](study-measurements.txt). The new tests include a cooling slab series solution, heat balance at every frame, constant strain and rigid motion, signed axial loads, thermal expansion and restraint, cantilever refinement, VTU nodal displacements and browser exports.

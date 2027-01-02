@@ -59,6 +59,7 @@ export const iconFor = (id: string) =>
     pipe: <Waves />,
     network: <Network />,
     mesh: <Pentagon />,
+    extrude: <Box />,
     thermal2d: <Flame />,
     fin: <Fan />,
     insulation: <Cylinder />,
@@ -139,6 +140,13 @@ export function Guide() {
         averages creates an editable copy with uniform watts per section.
         Electrical contacts are ideal and the current is independent of
         temperature.
+      </p>
+      <p>
+        Choose Examples → Extruded bracket or open a polygon and choose Extrude
+        sketch. Resize the profile in millimetres or edit its vertices. Set
+        depth, layers and end names in Model setup, then choose Build solid.
+        Click a face or use Inspect face. DXF saves the planar outline, STL
+        saves the exterior and VTU saves the layered wedge mesh.
       </p>
       <p>
         For heat flow, set a contact resistance between sections. Zero means

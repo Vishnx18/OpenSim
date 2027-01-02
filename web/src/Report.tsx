@@ -49,6 +49,31 @@ export function Report({
       {run.result.warnings.map((w) => (
         <p key={w}>{w}</p>
       ))}
+      {run.result.mesh?.extrusion && (
+        <>
+          <h3>Exterior faces</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>Face</th>
+                <th>Area (m²)</th>
+                <th>Centroid (m)</th>
+                <th>Outward normal</th>
+              </tr>
+            </thead>
+            <tbody>
+              {run.result.mesh.extrusion.faces.map((f) => (
+                <tr key={f.name}>
+                  <th>{f.name}</th>
+                  <td>{fmt(f.area, 8)}</td>
+                  <td>{f.center.map((v) => fmt(v)).join(", ")}</td>
+                  <td>{f.normal.map((v) => fmt(v)).join(", ")}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      )}
       <h3>Assumptions</h3>
       <p>{run.theory.equations}</p>
       <p>

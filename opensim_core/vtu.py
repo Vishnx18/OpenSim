@@ -6,7 +6,7 @@ from tempfile import TemporaryDirectory
 import meshio
 import numpy as np
 
-from .sdk import Case, Result, Volume
+from .sdk import Case, Extrusion, Result, TriangleMesh, Volume
 from .solid_stress import nodes as solid_nodes
 
 
@@ -57,12 +57,38 @@ def _solid(grid: Volume) -> meshio.Mesh:
     return meshio.Mesh(points, [("hexahedron", cells)], point_data=vectors, cell_data=fields)
 
 
+def _wedges(grid: TriangleMesh, solid: Extrusion) -> meshio.Mesh:
+    xy = np.asarray(grid.points)
+    n = len(xy)
+    triangles = np.asarray(grid.triangles, dtype=np.int64)
+    layers = solid.layers
+    z = np.linspace(0.0, solid.depth, layers + 1)
+    points = np.column_stack((np.tile(xy, (layers + 1, 1)), np.repeat(z, n)))
+    bottom = triangles[None, :, :] + n * np.arange(layers)[:, None, None]
+    cells = np.concatenate((bottom, bottom + n), axis=2).reshape((-1, 6))
+    return meshio.Mesh(
+        points,
+        [("wedge", cells)],
+        cell_data={
+            "layer": [np.repeat(np.arange(1, layers + 1), len(triangles))],
+            "volume_m3": [np.tile(np.asarray(grid.areas) * (solid.depth / layers), layers)],
+            "aspect_ratio": [np.tile(solid.aspect, layers)],
+            "triangle_quality": [np.tile(grid.quality, layers)],
+        },
+        point_data={
+            "end_face": np.repeat(np.where(z == 0, 1, np.where(z == solid.depth, 2, 0)), n)
+        },
+    )
+
+
 def encode(case: Case, result: Result) -> bytes:
     grid = result.mesh
     if result.volume is not None:
         mesh = _solid(result.volume)
     elif grid is None:
         mesh = _rectangular(case, result)
+    elif grid.extrusion:
+        mesh = _wedges(grid, grid.extrusion)
     else:
         points = np.column_stack((grid.points, np.zeros(len(grid.points))))
         mesh = meshio.Mesh(

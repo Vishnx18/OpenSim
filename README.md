@@ -2,6 +2,18 @@
 
 **0.1.0a1 · unreleased · provisional name.** Build a model in your browser, run a numerical or analytical calculation locally, inspect its assumptions and export the case or the entire run. No account, paid services, cloud computation or telemetry. Designed for teaching and exploration. Engineering decisions require independent review.
 
+## Build a solid from a sketch
+
+Choose **3D builder → Sketch extrusion** or **Examples → Extruded bracket**. This opens a separate geometry case. Select **Edit outline** and drag vertices or enter their coordinates in millimetres. To resize the entire sketch, enter the width and height and choose **Apply size**. The lower-left corner of its bounding box stays fixed.
+
+Enter **Extrusion depth**, choose the number of layers, name the base and cap, then choose **Build solid**. Click a face or select **Inspect face** to see its area, centroid and outward unit normal. The selected face is orange. Toggle **Mesh** to see the outer faces of the wedge elements.
+
+![An L-shaped sketch extruded 60 mm with the cap selected](docs/extrusion.png)
+
+Use **STL · mm** for the closed exterior, **DXF outline** for the profile, **ParaView VTU** for volume elements in metres and **Case JSON** to edit the design later. The CSV and print report include face measurements. Extrusions support geometry and mesh inspection. The heat and structural assembly tools still require aligned sections.
+
+Try the [reversed U-channel](docs/cases/extrude-channel.json), [offset triangular gusset](docs/cases/extrude-gusset.json) or [I-beam](docs/cases/extrude-beam.json) through **Case library → Import case**. The beam illustrates quality warnings on thin webs. See the [reference values and mesh checks](docs/verification/extrusion-checks.md).
+
 ## Heat a part, cool it and inspect the stresses
 
 Open **3D builder**. **Pulse demo** and **Stress demo** each start a new case using the same copper and Nichrome geometry.
@@ -82,7 +94,7 @@ Each join has one uniform area-specific resistance between 0 and 1 m²·K/W. Spl
 
 [Two-block case](docs/cases/contact.json) · [Numerical checks](docs/verification/contact-checks.md) · [Equations and limitations](docs/theory.md)
 
-## Explore the 21 tools
+## Explore the 22 tools
 
 Choose **Examples** and search by model, solver, method or discipline. The six circular models link the section view, profile chart and 3D view. Move the station slider to inspect a value. Try selecting a second field, then rotate the part and toggle **Cutaway**. **STL · mm** exports the complete part at its specified dimensions. The annular flow example exports the fluid region.
 
@@ -181,6 +193,8 @@ The first visit solves the illustrative aluminum rod. Change the length from 1 t
 | [Water bridge](examples/network.json) | Junctions A and B at 40 Pa and 30 Pa, supply 1.1781 L/min | Five pipes, fixed supply and outlet total pressure |
 | [L-bracket](examples/mesh.json) | Area 29,200 mm², perimeter 840 mm | One polygon, 45 nodes and 64 triangles at level 2 |
 
+The [extruded bracket](examples/extrude.json) has a volume of 1,752,000 mm³ and a surface area of 108,800 mm². The 60 mm extrusion has 192 wedges in three layers.
+
 The [heated bracket](examples/thermal2d.json) uses triangular elements. Its mean temperature is 74.2286 °C at level 2.
 
 The three volume examples use [thermal conduction](examples/thermal3d.json), [DC conduction](examples/electric3d.json) and [mass properties](examples/mass3d.json). The default medium grids give 406.717 W, 499.572 A and 7.2384 kg respectively. Each case has separate [analytical reference checks](docs/verification/solid-checks.md).
@@ -199,7 +213,7 @@ Select **Generate mesh** after editing. **Quality** colours each triangle by sha
 - **Export → ParaView VTU** writes triangles in metres with per-element area and quality. In ParaView, try *Surface With Edges* and colour by *quality*.
 - **Case JSON** saves editable coordinates in metres. **Run manifest** and **Results CSV** also include the mesh and metrics.
 
-Select **3D view**, set a depth and choose **STL · mm** to export a closed extrusion. Depth is a local view setting. Use one simple outline of 3–24 vertices, without holes. Choose **Apply heat flow** to use these triangles in a thermal analysis with a physical thickness. The rectangular plate and plane stress tools retain their own meshes.
+Select **3D view**, set a depth and choose **STL · mm** to export a closed extrusion. The 2D mesh stores no depth. Choose **Extrude sketch** to save a separate solid using the current preview depth. On a thermal panel this copies its thickness and leaves the boundary conditions in the panel case. Use one simple outline of 3–24 vertices, without holes. Choose **Apply heat flow** to use these triangles in a thermal analysis with a physical thickness. The rectangular plate and plane stress tools retain their own meshes.
 
 ### Explore a pipe network
 

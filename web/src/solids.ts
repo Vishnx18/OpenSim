@@ -7,7 +7,12 @@ import { swatches } from "./Parts";
 
 export type Point = [number, number, number];
 export type Scale = { min: number; max: number; label: string; unit: string };
-export type SceneModel = { object: T.Group; note: string; scale?: Scale };
+export type SceneModel = {
+  object: T.Group;
+  note: string;
+  volumeMM3?: number;
+  scale?: Scale;
+};
 export function range(values: number[], label: string, unit: string): Scale {
   return { min: Math.min(...values), max: Math.max(...values), label, unit };
 }
@@ -293,6 +298,36 @@ export function solidModel(
   };
 }
 
+// Boundary paths are oriented by the solver. Cap triangles already point along +Z.
+export function prism(grid: Mesh, wire: boolean, selected: number): SceneModel {
+  const solid = grid.extrusion!;
+  const faces = new Faces();
+  const color = (i: number) =>
+    i === selected ? "#ffb040" : i < 2 ? "#69aaf0" : "#4486ce";
+  const at = (i: number, j: number): Point => [
+    ...grid.points[i],
+    solid.depth * (j / solid.layers),
+  ];
+  const n = solid.layers;
+  for (const [a, b, c] of grid.triangles) {
+    faces.triangle(at(a, 0), at(c, 0), at(b, 0), color(0), 0);
+    faces.triangle(at(a, n), at(b, n), at(c, n), color(1), 1);
+  }
+  solid.faces.forEach(({ path }, i) => {
+    for (let j = 1; j < path.length; j++) {
+      const a = path[j - 1],
+        b = path[j];
+      for (let k = 0; k < n; k++)
+        faces.quad(at(a, k), at(b, k), at(b, k + 1), at(a, k + 1), color(i), i);
+    }
+  });
+  return {
+    object: faces.finish(wire),
+    volumeMM3: grid.areas.reduce((a, b) => a + b, 0) * solid.depth * 1e9,
+    note: "Select a face on the solid or use Inspect face. Mesh shows the outside of each layer. VTU contains the full wedge mesh.",
+  };
+}
+
 export function extrude(
   grid: Mesh,
   depth: number,
@@ -359,7 +394,9 @@ export function solidBytes(model: SceneModel) {
     model.object.scale.setScalar(1000);
     model.object.updateMatrixWorld(true);
     const bytes = new STLExporter().parse(model.object, { binary: true });
-    return closedSurface(bytes) ? new Uint8Array(bytes.buffer) : null;
+    return closedSurface(bytes, model.volumeMM3)
+      ? new Uint8Array(bytes.buffer)
+      : null;
   } finally {
     dispose(model.object);
   }

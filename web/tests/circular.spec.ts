@@ -84,7 +84,7 @@ test("catalog search, discipline and recoverable input errors", async ({
   await page.getByLabel("Search examples").fill("fin cooling");
   await expect(page.locator(".example")).toHaveCount(0);
   await btn(page, "Clear filters").click();
-  await expect(page.locator(".example")).toHaveCount(21);
+  await expect(page.locator(".example")).toHaveCount(22);
   await page.getByLabel("Search examples").fill("shaft");
   await page.locator(".example").click();
   await expect(page.getByLabel("Shear modulus")).toHaveValue("80");

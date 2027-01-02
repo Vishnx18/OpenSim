@@ -28,6 +28,7 @@ from . import (
     beam,
     brayton,
     elastic,
+    extrusion,
     forced,
     heat,
     mesh,
@@ -66,6 +67,7 @@ registry: dict[str, Solver[Any]] = {
         pipe.plugin,
         network.plugin,
         mesh.plugin,
+        extrusion.plugin,
         solid.thermal,
         solid.electric,
         solid.mass,
@@ -230,7 +232,7 @@ def calculate(case: Case) -> Run:
             "scipy": scipy.__version__,
             **(
                 {"shapely": shapely.__version__, "geos": shapely.geos_version_string}
-                if case.solver in {"mesh", "thermal2d"}
+                if case.solver in {"mesh", "thermal2d", "extrude"}
                 else {}
             ),
             **({"networkx": nx.__version__} if case.solver == "network" else {}),
@@ -268,7 +270,7 @@ def verified_export(case: Case) -> Run:
 
 
 def export_outline(case: Case) -> Response:
-    if case.solver not in {"mesh", "thermal2d"}:
+    if case.solver not in {"mesh", "thermal2d", "extrude"}:
         raise HTTPException(422, "DXF requires a polygon mesh case.")
     run = verified_export(case)
     from ezdxf import units
@@ -306,6 +308,7 @@ def export_fields(case: Case) -> Response:
         "plate",
         "elastic",
         "mesh",
+        "extrude",
         "thermal2d",
         "thermal3d",
         "electric3d",

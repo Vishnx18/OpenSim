@@ -52,3 +52,7 @@ Factor the shifted sparse matrix for each distinct time step and check the exist
 ## ADR 010 · Bonded solid mechanics
 
 For the steady heat case, use an optional small-strain linear elastic analysis on the same occupied hexahedra. Share the VTK node order between the finite element calculation and the exporter. Use full integration and stress-free thermal strains at cell temperatures. Restrict the mesh and boundary choices to reproducible, bounded cases. Keep nodal displacement separate from the display scale. The transient mode retains a separate temperature history and has no quasi-static or dynamic stress results.
+
+## Decision · Store extrusions as a separate geometry case
+
+The planar mesh preview has no saved depth. Keep its file contract and give the new extrude tool its own case. Share the validated polygon triangulation and keep layer count, depth, boundary chains and face properties with the mesh. Repeat the positive triangles in Z for a conforming wedge mesh. The viewer, CSV and VTU writer use the same ordering. Coordinates in the case are authoritative. Resizing changes them about the minimum X or Y without a second scale transform on reload. The existing solvers accept aligned blocks, so they cannot analyze these wedges. This increment adds no dependencies.

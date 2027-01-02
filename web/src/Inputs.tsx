@@ -230,6 +230,26 @@ export function Inputs({
                 ? "Ambient temperature"
                 : f.title;
             const update = (v: string) => edit({ ...data, [k]: v });
+            if (k === "base_name" || k === "cap_name")
+              return (
+                <label key={k}>
+                  {title}
+                  <input
+                    className="text"
+                    type="text"
+                    aria-label={title}
+                    value={value}
+                    required
+                    maxLength={24}
+                    pattern="[A-Za-z][A-Za-z0-9 _\-]{0,23}"
+                    onChange={(e) => update(e.target.value)}
+                  />
+                  <small>
+                    {k === "base_name" ? "Z = 0" : "Z = depth"} · Start with a
+                    letter. Use letters, numbers, spaces, _ or -.
+                  </small>
+                </label>
+              );
             const scale = inputScale(k, f);
             const unit =
               scale === 1e9
